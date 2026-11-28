@@ -8,8 +8,12 @@ function safeRelativeRedirect(raw: string | null): string | null {
   return raw;
 }
 
+function isAdminPanel(rol: MeResponse["rol"]): boolean {
+  return rol === "ADMIN" || rol === "SUPER_ADMIN";
+}
+
 export function resolveAccountHomeUrl(me: MeResponse): string {
-  if (me.rol === "ADMIN") {
+  if (isAdminPanel(me.rol)) {
     return `${getAdminAppUrl()}/`;
   }
 
