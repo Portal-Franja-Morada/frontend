@@ -1,4 +1,5 @@
-export type Role = "PUBLIC" | "STUDENT" | "VERIFIED_STUDENT" | "ADMIN";
+export type Role =
+  "PUBLIC" | "STUDENT" | "VERIFIED_STUDENT" | "ADMIN" | "SUPER_ADMIN";
 
 export type MeResponse = {
   id: string;
