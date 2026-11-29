@@ -9,7 +9,7 @@ const DEV_STATES: ConfirmEmailDevState[] = [
 ];
 
 export function readConfirmEmailDevState(): ConfirmEmailDevState | null {
-  if (!import.meta.env.DEV) {
+  if (!import.meta.env.DEV || typeof window === "undefined") {
     return null;
   }
   const value = new URLSearchParams(window.location.search).get("estado");
