@@ -22,7 +22,7 @@ export function resolveAccountHomeUrl(me: MeResponse): string {
   }
 
   if (!me.emailVerificado) {
-    return "/verificacion";
+    return "/confirmar-email";
   }
 
   return `${getWebAppUrl()}/perfil`;

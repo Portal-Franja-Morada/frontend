@@ -149,7 +149,7 @@ export function VerificationPage() {
       const me = await fetchMeVerification();
       setMeLoaded(true);
       if (!me.emailVerificado) {
-        setPhase("email");
+        window.location.replace("/confirmar-email");
         return;
       }
       const { estado, motivo, motivoRechazo } = me.verificacion;

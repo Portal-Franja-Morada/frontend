@@ -131,7 +131,7 @@ export function RegisterPage() {
         consentimiento: true,
         versionTerminos: TERMS_VERSION,
       });
-      setSuccess(true);
+      window.location.assign("/confirmar-email");
     } catch (error) {
       if (error instanceof ApiError && error.status === 409) {
         setEmailDuplicate(true);
@@ -498,10 +498,10 @@ function SuccessPanel() {
         Ya casi está. Ahora verificá que sos estudiante de la facultad.
       </p>
       <a
-        href="/verificacion"
+        href="/confirmar-email"
         className="mt-8 flex h-12 w-full items-center justify-center rounded-lg bg-franja-morada text-sm font-bold text-white hover:bg-franja-morada/90"
       >
-        Verificar ahora
+        Confirmar email
       </a>
     </div>
   );
