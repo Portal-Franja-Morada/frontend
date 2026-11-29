@@ -66,7 +66,7 @@ export function RegisterPage() {
     devState === "terminos" ? false : devState !== null,
   );
   const [loading, setLoading] = useState(devState === "cargando");
-  const [success, setSuccess] = useState(devState === "cuenta-creada");
+  const success = devState === "cuenta-creada";
   const [emailDuplicate, setEmailDuplicate] = useState(
     devState === "email-duplicado",
   );
