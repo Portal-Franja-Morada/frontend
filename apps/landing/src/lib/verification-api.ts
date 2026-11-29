@@ -6,6 +6,7 @@ export type VerificationStatus =
   "sin_enviar" | "pendiente" | "verificado" | "rechazado";
 
 export type MeVerification = {
+  email: string;
   emailVerificado: boolean;
   verificacion: {
     estado: VerificationStatus;
@@ -52,6 +53,13 @@ export async function resendEmailVerification(): Promise<void> {
   const response = await apiFetch("/auth/resend-verification", {
     method: "POST",
   });
+  if (!response.ok) {
+    throw await readApiError(response);
+  }
+}
+
+export async function logout(): Promise<void> {
+  const response = await apiFetch("/auth/logout", { method: "POST" });
   if (!response.ok) {
     throw await readApiError(response);
   }
