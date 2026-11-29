@@ -13,7 +13,7 @@ export function GuestRoute({ children }: { children: React.ReactNode }) {
     );
   }
 
-  if (user?.rol === "ADMIN") {
+  if (user?.rol === "ADMIN" || user?.rol === "SUPER_ADMIN") {
     return <Navigate to="/" replace />;
   }
 

@@ -2,12 +2,32 @@ import { FETCH_TIMEOUT_MS } from "./constants";
 import { TERMS_VERSION } from "./auth-constants";
 import { getApiBaseUrl } from "./fetch-home";
 
+export type Role =
+  "PUBLIC" | "STUDENT" | "VERIFIED_STUDENT" | "ADMIN" | "SUPER_ADMIN";
+
+export type MeResponse = {
+  id: string;
+  email: string;
+  rol: Role;
+  emailVerificado: boolean;
+};
+
 export type RegisterPayload = {
   email: string;
   password: string;
   consentimiento: true;
   versionTerminos: typeof TERMS_VERSION;
 };
+
+function isMeResponse(data: unknown): data is MeResponse {
+  if (!data || typeof data !== "object") return false;
+  const record = data as Record<string, unknown>;
+  return (
+    typeof record.id === "string" &&
+    typeof record.email === "string" &&
+    typeof record.rol === "string"
+  );
+}
 
 export class ApiError extends Error {
   readonly status: number;
@@ -105,6 +125,42 @@ export async function apiFetch(
   }
 }
 
+export async function fetchCurrentUser(): Promise<MeResponse | null> {
+  const response = await apiFetch("/auth/me");
+  if (response.status === 401) {
+    return null;
+  }
+  if (!response.ok) {
+    return null;
+  }
+  const data: unknown = await response.json();
+  if (!isMeResponse(data)) {
+    return null;
+  }
+  return data;
+}
+
+export async function login(
+  email: string,
+  password: string,
+): Promise<MeResponse> {
+  const response = await apiFetch("/auth/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email: email.trim().toLowerCase(), password }),
+  });
+
+  if (!response.ok) {
+    throw await readApiError(response);
+  }
+
+  const data: unknown = await response.json();
+  if (!isMeResponse(data)) {
+    throw new Error("Respuesta de login inválida");
+  }
+  return data;
+}
+
 export async function register(payload: RegisterPayload): Promise<void> {
   const response = await apiFetch("/auth/register", {
     method: "POST",
@@ -122,6 +178,33 @@ export async function forgotPassword(email: string): Promise<void> {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ email: email.trim().toLowerCase() }),
+  });
+
+  if (!response.ok) {
+    throw await readApiError(response);
+  }
+}
+
+export async function verifyEmailToken(token: string): Promise<void> {
+  const response = await apiFetch("/auth/verify-email", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ token }),
+  });
+
+  if (!response.ok) {
+    throw await readApiError(response);
+  }
+}
+
+export async function resetPassword(
+  token: string,
+  password: string,
+): Promise<void> {
+  const response = await apiFetch("/auth/reset-password", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ token, password }),
   });
 
   if (!response.ok) {

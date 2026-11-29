@@ -16,8 +16,14 @@ import {
   publishEvent,
   updateEvent,
 } from "../lib/events-api";
-import { uploadImage, validateImageFile } from "../lib/upload-api";
-import type { AdminEvent, ContentEstado } from "../types/content";
+import type {
+  AdminEvent,
+  ContentEstado,
+  GaleriaImagen,
+} from "../types/content";
+import { useEditorGallery } from "./use-editor-gallery";
+import { useEditorImage } from "./use-editor-image";
+import { useUnsavedImageGuard } from "./use-unsaved-image-guard";
 
 type EventEditorMode = "create" | "edit";
 
@@ -76,7 +82,7 @@ function resolveDataState(
   return "ok";
 }
 
-function buildPayload(form: FormState) {
+function buildPayload(form: FormState, galeria: GaleriaImagen[]) {
   const inicio = argentinaLocalToIso(form.fecha, form.horaInicio);
   const fin = form.horaFin
     ? argentinaLocalToIso(form.fecha, form.horaFin)
@@ -89,6 +95,7 @@ function buildPayload(form: FormState) {
     fin,
     imagenUrl: form.imagenUrl,
     imagenPublicId: form.imagenPublicId,
+    galeria,
   };
 }
 
@@ -102,8 +109,8 @@ function validateForDraft(form: FormState): boolean {
   );
 }
 
-function validateForPublish(form: FormState): boolean {
-  if (!validateForDraft(form) || !form.imagenUrl) {
+function validateForPublish(form: FormState, hasImage: boolean): boolean {
+  if (!validateForDraft(form) || !hasImage) {
     return false;
   }
   if (isFinBeforeInicio(form.fecha, form.horaInicio, form.horaFin)) {
@@ -135,8 +142,6 @@ export function useEventEditor() {
   );
   const [notFound, setNotFound] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [uploadingImage, setUploadingImage] = useState(false);
-  const [uploadError, setUploadError] = useState<string | null>(null);
   const [uiState, setUiState] = useState<EditorUiState>(previewUi);
   const [showValidation, setShowValidation] = useState(
     previewUi === "validacion",
@@ -144,6 +149,41 @@ export function useEventEditor() {
   const [selection, setSelection] = useState({ start: 0, end: 0 });
 
   const bodyRef = useRef<HTMLTextAreaElement | null>(null);
+
+  const {
+    imageError,
+    saveError,
+    previewUrl,
+    hasUnsavedImage,
+    hasImage: hasSelectedImage,
+    handleImageSelect,
+    handleRemoveImage,
+    ensureImageUploaded,
+    markSaveFailed,
+    clearSaveError,
+  } = useEditorImage("evento");
+
+  const {
+    items: galleryItems,
+    previewUrls: galleryPreviewUrls,
+    galleryError,
+    hasUnsavedGallery,
+    setFromSaved: setGalleryFromSaved,
+    addFiles: addGalleryFiles,
+    removeAt: removeGalleryAt,
+    move: moveGalleryItem,
+    ensureGalleryUploaded,
+    markGalleryCommitted,
+    clearGalleryError,
+  } = useEditorGallery("evento");
+
+  const { confirmLeave } = useUnsavedImageGuard(
+    (hasUnsavedImage || hasUnsavedGallery) && !previewDataState,
+  );
+
+  const applyImageFields = useCallback((patch: Partial<FormState>) => {
+    setForm((current) => ({ ...current, ...patch }));
+  }, []);
 
   const loadEvent = useCallback(async () => {
     if (mode !== "edit" || !id) {
@@ -165,12 +205,13 @@ export function useEventEditor() {
       setEventId(event.id);
       setEstado(event.estado);
       setForm(eventToForm(event));
+      setGalleryFromSaved(event.galeria ?? []);
       setLastSavedAt(new Date(event.updatedAt));
       setFetchState("ok");
     } catch {
       setFetchState("error");
     }
-  }, [id, mode]);
+  }, [id, mode, setGalleryFromSaved]);
 
   useEffect(() => {
     if (previewDataState) {
@@ -179,9 +220,17 @@ export function useEventEditor() {
     void loadEvent();
   }, [loadEvent, previewDataState]);
 
+  useEffect(() => {
+    if (seeded && seeded.id === id) {
+      setGalleryFromSaved(seeded.galeria ?? []);
+    }
+  }, [id, seeded, setGalleryFromSaved]);
+
   const applyForm = useCallback((patch: Partial<FormState>) => {
     setForm((current) => ({ ...current, ...patch }));
   }, []);
+
+  const imageReady = hasSelectedImage(form);
 
   const persistDraft = useCallback(async (): Promise<AdminEvent | null> => {
     if (!validateForDraft(form)) {
@@ -192,17 +241,32 @@ export function useEventEditor() {
       setShowValidation(true);
       return null;
     }
-    const payload = buildPayload(form);
     setBusy(true);
+    clearSaveError();
+    clearGalleryError();
     try {
+      const formForSave = await ensureImageUploaded(form, applyImageFields);
+      if (!formForSave) {
+        return null;
+      }
+      const galeriaForSave = await ensureGalleryUploaded();
+      if (galeriaForSave === null) {
+        return null;
+      }
+
+      const payload = buildPayload({ ...form, ...formForSave }, galeriaForSave);
       if (eventId) {
         const event = await updateEvent(eventId, payload);
+        setGalleryFromSaved(event.galeria ?? []);
+        markGalleryCommitted();
         setLastSavedAt(new Date(event.updatedAt));
         setEstado(event.estado);
         return event;
       }
       const event = await createEvent(payload);
       setEventId(event.id);
+      setGalleryFromSaved(event.galeria ?? []);
+      markGalleryCommitted();
       setLastSavedAt(new Date(event.updatedAt));
       setEstado(event.estado);
       navigate(`/eventos/${event.id}/editar`, {
@@ -210,43 +274,76 @@ export function useEventEditor() {
         state: { event },
       });
       return event;
+    } catch {
+      markSaveFailed();
+      return null;
     } finally {
       setBusy(false);
     }
-  }, [eventId, form, navigate]);
+  }, [
+    applyImageFields,
+    clearGalleryError,
+    clearSaveError,
+    ensureGalleryUploaded,
+    ensureImageUploaded,
+    eventId,
+    form,
+    markGalleryCommitted,
+    markSaveFailed,
+    navigate,
+    setGalleryFromSaved,
+  ]);
 
   const handleSaveDraft = useCallback(() => {
     void persistDraft();
   }, [persistDraft]);
 
   const handlePublishClick = useCallback(() => {
-    if (!validateForPublish(form)) {
+    if (!validateForPublish(form, imageReady)) {
       setShowValidation(true);
       return;
     }
     setUiState("confirmar");
-  }, [form]);
+  }, [form, imageReady]);
 
   const handlePublishConfirm = useCallback(async () => {
-    if (!validateForPublish(form)) {
+    if (!validateForPublish(form, imageReady)) {
       setUiState(null);
       setShowValidation(true);
       return;
     }
     setBusy(true);
+    clearSaveError();
+    clearGalleryError();
     try {
-      const payload = buildPayload(form);
+      const formForSave = await ensureImageUploaded(form, applyImageFields);
+      if (!formForSave || !formForSave.imagenUrl) {
+        setUiState(null);
+        setShowValidation(true);
+        return;
+      }
+      const galeriaForSave = await ensureGalleryUploaded();
+      if (galeriaForSave === null) {
+        setUiState(null);
+        return;
+      }
+
+      const payload = buildPayload({ ...form, ...formForSave }, galeriaForSave);
       let currentId = eventId;
       if (!currentId) {
         const created = await createEvent(payload);
         currentId = created.id;
         setEventId(created.id);
+        setGalleryFromSaved(created.galeria ?? []);
+        markGalleryCommitted();
         navigate(`/eventos/${created.id}/editar`, {
           replace: true,
           state: { event: created },
         });
       } else {
         const updated = await updateEvent(currentId, payload);
+        setGalleryFromSaved(updated.galeria ?? []);
+        markGalleryCommitted();
         setLastSavedAt(new Date(updated.updatedAt));
       }
       const published = await publishEvent(currentId);
@@ -254,44 +351,48 @@ export function useEventEditor() {
       setLastSavedAt(new Date(published.updatedAt));
       setUiState("listo");
     } catch {
+      markSaveFailed();
       setUiState(null);
-      setFetchState("error");
     } finally {
       setBusy(false);
     }
-  }, [eventId, form, navigate]);
+  }, [
+    applyImageFields,
+    clearGalleryError,
+    clearSaveError,
+    ensureGalleryUploaded,
+    ensureImageUploaded,
+    eventId,
+    form,
+    imageReady,
+    markGalleryCommitted,
+    markSaveFailed,
+    navigate,
+    setGalleryFromSaved,
+  ]);
 
   const handleImageChange = useCallback(
     (file: File | null) => {
-      if (!file) {
-        return;
-      }
-      const validation = validateImageFile(file);
-      if (validation) {
-        setUploadError(validation);
-        return;
-      }
-      setUploadError(null);
-      setUploadingImage(true);
-      void (async () => {
-        try {
-          const result = await uploadImage(file);
-          applyForm({
-            imagenUrl: result.url,
-            imagenPublicId: result.publicId,
-          });
-        } catch (error) {
-          setUploadError(
-            error instanceof Error
-              ? error.message
-              : "No pudimos cargar la imagen.",
-          );
-        } finally {
-          setUploadingImage(false);
-        }
-      })();
+      handleImageSelect(file);
     },
-    [applyForm],
+    [handleImageSelect],
+  );
+
+  const handleClearImage = useCallback(() => {
+    handleRemoveImage(applyImageFields);
+  }, [applyImageFields, handleRemoveImage]);
+
+  const handleCancelNavigate = useCallback(
+    (event: { preventDefault: () => void }) => {
+      if (!hasUnsavedImage && !hasUnsavedGallery) {
+        return;
+      }
+      event.preventDefault();
+      if (confirmLeave()) {
+        navigate("/eventos");
+      }
+    },
+    [confirmLeave, hasUnsavedGallery, hasUnsavedImage, navigate],
   );
 
   const retry = useCallback(() => {
@@ -312,8 +413,17 @@ export function useEventEditor() {
     applyForm,
     dataState,
     busy,
-    uploadingImage,
-    uploadError,
+    imageError,
+    saveError,
+    galleryError,
+    galleryItems,
+    galleryPreviewUrls,
+    imagePreviewUrl: previewUrl(form.imagenUrl),
+    hasImage: imageReady,
+    addGalleryFiles,
+    removeGalleryAt,
+    moveGalleryUp: (index: number) => moveGalleryItem(index, -1),
+    moveGalleryDown: (index: number) => moveGalleryItem(index, 1),
     lastSavedLabel: lastSavedAt
       ? `Guardado por última vez a las ${formatLastSavedTime(lastSavedAt)} h`
       : null,
@@ -329,6 +439,8 @@ export function useEventEditor() {
     handlePublishClick,
     handlePublishConfirm,
     handleImageChange,
+    handleClearImage,
+    handleCancelNavigate,
     retry,
   };
 }

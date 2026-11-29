@@ -7,6 +7,10 @@ import { EventosPage } from "./pages/EventosPage";
 import { NovedadEditorPage } from "./pages/NovedadEditorPage";
 import { NovedadesPage } from "./pages/NovedadesPage";
 import { PanelPage } from "./pages/PanelPage";
+import { ApuntesPage } from "./pages/ApuntesPage";
+import { ImportarApuntesPage } from "./pages/ImportarApuntesPage";
+import { ImportarPadronPage } from "./pages/ImportarPadronPage";
+import { PendientesPage } from "./pages/PendientesPage";
 
 export function App() {
   return (
@@ -72,6 +76,38 @@ export function App() {
         element={
           <ProtectedRoute>
             <EventoEditorPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/pendientes"
+        element={
+          <ProtectedRoute>
+            <PendientesPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/importar-padron"
+        element={
+          <ProtectedRoute>
+            <ImportarPadronPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/apuntes"
+        element={
+          <ProtectedRoute>
+            <ApuntesPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/importar-apuntes"
+        element={
+          <ProtectedRoute>
+            <ImportarApuntesPage />
           </ProtectedRoute>
         }
       />

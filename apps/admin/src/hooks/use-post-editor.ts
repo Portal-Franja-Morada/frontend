@@ -11,8 +11,10 @@ import {
   publishPost,
   updatePost,
 } from "../lib/posts-api";
-import { uploadImage, validateImageFile } from "../lib/upload-api";
-import type { AdminPost, ContentEstado } from "../types/content";
+import type { AdminPost, ContentEstado, GaleriaImagen } from "../types/content";
+import { useEditorGallery } from "./use-editor-gallery";
+import { useEditorImage } from "./use-editor-image";
+import { useUnsavedImageGuard } from "./use-unsaved-image-guard";
 
 type PostEditorMode = "create" | "edit";
 
@@ -50,22 +52,19 @@ function resolveDataState(
   return "ok";
 }
 
-function buildPayload(form: FormState) {
+function buildPayload(form: FormState, galeria: GaleriaImagen[]) {
   return {
     titulo: form.titulo.trim(),
     resumen: deriveResumen(form.cuerpo),
     cuerpo: form.cuerpo.trim(),
     imagenUrl: form.imagenUrl,
     imagenPublicId: form.imagenPublicId,
+    galeria,
   };
 }
 
 function validateForDraft(form: FormState): boolean {
   return Boolean(form.titulo.trim() && form.cuerpo.trim());
-}
-
-function validateForPublish(form: FormState): boolean {
-  return validateForDraft(form) && Boolean(form.imagenUrl);
 }
 
 export function usePostEditor() {
@@ -98,8 +97,6 @@ export function usePostEditor() {
   );
   const [notFound, setNotFound] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [uploadingImage, setUploadingImage] = useState(false);
-  const [uploadError, setUploadError] = useState<string | null>(null);
   const [uiState, setUiState] = useState<EditorUiState>(previewUi);
   const [showValidation, setShowValidation] = useState(
     previewUi === "validacion",
@@ -107,6 +104,41 @@ export function usePostEditor() {
   const [selection, setSelection] = useState({ start: 0, end: 0 });
 
   const bodyRef = useRef<HTMLTextAreaElement | null>(null);
+
+  const {
+    imageError,
+    saveError,
+    previewUrl,
+    hasUnsavedImage,
+    hasImage,
+    handleImageSelect,
+    handleRemoveImage,
+    ensureImageUploaded,
+    markSaveFailed,
+    clearSaveError,
+  } = useEditorImage("novedad");
+
+  const {
+    items: galleryItems,
+    previewUrls: galleryPreviewUrls,
+    galleryError,
+    hasUnsavedGallery,
+    setFromSaved: setGalleryFromSaved,
+    addFiles: addGalleryFiles,
+    removeAt: removeGalleryAt,
+    move: moveGalleryItem,
+    ensureGalleryUploaded,
+    markGalleryCommitted,
+    clearGalleryError,
+  } = useEditorGallery("novedad");
+
+  const { confirmLeave } = useUnsavedImageGuard(
+    (hasUnsavedImage || hasUnsavedGallery) && !previewDataState,
+  );
+
+  const applyImageFields = useCallback((patch: Partial<FormState>) => {
+    setForm((current) => ({ ...current, ...patch }));
+  }, []);
 
   const loadPost = useCallback(async () => {
     if (mode !== "edit" || !id) {
@@ -133,12 +165,13 @@ export function usePostEditor() {
         imagenUrl: post.imagenUrl,
         imagenPublicId: post.imagenPublicId,
       });
+      setGalleryFromSaved(post.galeria ?? []);
       setLastSavedAt(new Date(post.updatedAt));
       setFetchState("ok");
     } catch {
       setFetchState("error");
     }
-  }, [id, mode]);
+  }, [id, mode, setGalleryFromSaved]);
 
   useEffect(() => {
     if (previewDataState) {
@@ -146,6 +179,12 @@ export function usePostEditor() {
     }
     void loadPost();
   }, [loadPost, previewDataState]);
+
+  useEffect(() => {
+    if (seeded && seeded.id === id) {
+      setGalleryFromSaved(seeded.galeria ?? []);
+    }
+  }, [id, seeded, setGalleryFromSaved]);
 
   const applyForm = useCallback((patch: Partial<FormState>) => {
     setForm((current) => ({ ...current, ...patch }));
@@ -156,17 +195,32 @@ export function usePostEditor() {
       setShowValidation(true);
       return null;
     }
-    const payload = buildPayload(form);
     setBusy(true);
+    clearSaveError();
+    clearGalleryError();
     try {
+      const formForSave = await ensureImageUploaded(form, applyImageFields);
+      if (!formForSave) {
+        return null;
+      }
+      const galeriaForSave = await ensureGalleryUploaded();
+      if (galeriaForSave === null) {
+        return null;
+      }
+
+      const payload = buildPayload({ ...form, ...formForSave }, galeriaForSave);
       if (postId) {
         const post = await updatePost(postId, payload);
+        setGalleryFromSaved(post.galeria ?? []);
+        markGalleryCommitted();
         setLastSavedAt(new Date(post.updatedAt));
         setEstado(post.estado);
         return post;
       }
       const post = await createPost(payload);
       setPostId(post.id);
+      setGalleryFromSaved(post.galeria ?? []);
+      markGalleryCommitted();
       setLastSavedAt(new Date(post.updatedAt));
       setEstado(post.estado);
       navigate(`/novedades/${post.id}/editar`, {
@@ -174,43 +228,76 @@ export function usePostEditor() {
         state: { post },
       });
       return post;
+    } catch {
+      markSaveFailed();
+      return null;
     } finally {
       setBusy(false);
     }
-  }, [form, navigate, postId]);
+  }, [
+    applyImageFields,
+    clearGalleryError,
+    clearSaveError,
+    ensureGalleryUploaded,
+    ensureImageUploaded,
+    form,
+    markGalleryCommitted,
+    markSaveFailed,
+    navigate,
+    postId,
+    setGalleryFromSaved,
+  ]);
 
   const handleSaveDraft = useCallback(() => {
     void persistDraft();
   }, [persistDraft]);
 
   const handlePublishClick = useCallback(() => {
-    if (!validateForPublish(form)) {
+    if (!validateForDraft(form) || !hasImage(form)) {
       setShowValidation(true);
       return;
     }
     setUiState("confirmar");
-  }, [form]);
+  }, [form, hasImage]);
 
   const handlePublishConfirm = useCallback(async () => {
-    if (!validateForPublish(form)) {
+    if (!validateForDraft(form) || !hasImage(form)) {
       setUiState(null);
       setShowValidation(true);
       return;
     }
     setBusy(true);
+    clearSaveError();
+    clearGalleryError();
     try {
-      const payload = buildPayload(form);
+      const formForSave = await ensureImageUploaded(form, applyImageFields);
+      if (!formForSave || !formForSave.imagenUrl) {
+        setUiState(null);
+        setShowValidation(true);
+        return;
+      }
+      const galeriaForSave = await ensureGalleryUploaded();
+      if (galeriaForSave === null) {
+        setUiState(null);
+        return;
+      }
+
+      const payload = buildPayload({ ...form, ...formForSave }, galeriaForSave);
       let currentId = postId;
       if (!currentId) {
         const created = await createPost(payload);
         currentId = created.id;
         setPostId(created.id);
+        setGalleryFromSaved(created.galeria ?? []);
+        markGalleryCommitted();
         navigate(`/novedades/${created.id}/editar`, {
           replace: true,
           state: { post: created },
         });
       } else {
         const updated = await updatePost(currentId, payload);
+        setGalleryFromSaved(updated.galeria ?? []);
+        markGalleryCommitted();
         setLastSavedAt(new Date(updated.updatedAt));
       }
       const published = await publishPost(currentId);
@@ -218,44 +305,48 @@ export function usePostEditor() {
       setLastSavedAt(new Date(published.updatedAt));
       setUiState("listo");
     } catch {
+      markSaveFailed();
       setUiState(null);
-      setFetchState("error");
     } finally {
       setBusy(false);
     }
-  }, [form, navigate, postId]);
+  }, [
+    applyImageFields,
+    clearGalleryError,
+    clearSaveError,
+    ensureGalleryUploaded,
+    ensureImageUploaded,
+    form,
+    hasImage,
+    markGalleryCommitted,
+    markSaveFailed,
+    navigate,
+    postId,
+    setGalleryFromSaved,
+  ]);
 
   const handleImageChange = useCallback(
     (file: File | null) => {
-      if (!file) {
-        return;
-      }
-      const validation = validateImageFile(file);
-      if (validation) {
-        setUploadError(validation);
-        return;
-      }
-      setUploadError(null);
-      setUploadingImage(true);
-      void (async () => {
-        try {
-          const result = await uploadImage(file);
-          applyForm({
-            imagenUrl: result.url,
-            imagenPublicId: result.publicId,
-          });
-        } catch (error) {
-          setUploadError(
-            error instanceof Error
-              ? error.message
-              : "No pudimos cargar la imagen.",
-          );
-        } finally {
-          setUploadingImage(false);
-        }
-      })();
+      handleImageSelect(file);
     },
-    [applyForm],
+    [handleImageSelect],
+  );
+
+  const handleClearImage = useCallback(() => {
+    handleRemoveImage(applyImageFields);
+  }, [applyImageFields, handleRemoveImage]);
+
+  const handleCancelNavigate = useCallback(
+    (event: { preventDefault: () => void }) => {
+      if (!hasUnsavedImage && !hasUnsavedGallery) {
+        return;
+      }
+      event.preventDefault();
+      if (confirmLeave()) {
+        navigate("/novedades");
+      }
+    },
+    [confirmLeave, hasUnsavedGallery, hasUnsavedImage, navigate],
   );
 
   const retry = useCallback(() => {
@@ -276,8 +367,17 @@ export function usePostEditor() {
     applyForm,
     dataState,
     busy,
-    uploadingImage,
-    uploadError,
+    imageError,
+    saveError,
+    galleryError,
+    galleryItems,
+    galleryPreviewUrls,
+    imagePreviewUrl: previewUrl(form.imagenUrl),
+    hasImage: hasImage(form),
+    addGalleryFiles,
+    removeGalleryAt,
+    moveGalleryUp: (index: number) => moveGalleryItem(index, -1),
+    moveGalleryDown: (index: number) => moveGalleryItem(index, 1),
     lastSavedLabel: lastSavedAt
       ? `Guardado por última vez a las ${formatLastSavedTime(lastSavedAt)} h`
       : null,
@@ -293,6 +393,8 @@ export function usePostEditor() {
     handlePublishClick,
     handlePublishConfirm,
     handleImageChange,
+    handleClearImage,
+    handleCancelNavigate,
     retry,
     navigate,
   };

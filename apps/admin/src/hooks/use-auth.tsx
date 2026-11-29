@@ -27,7 +27,7 @@ type AuthContextValue = {
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 function isAdmin(user: AuthUser | null): user is AuthUser {
-  return user?.rol === "ADMIN";
+  return user?.rol === "ADMIN" || user?.rol === "SUPER_ADMIN";
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -60,7 +60,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(async (email: string, password: string) => {
     const me = await loginApi(email, password);
-    if (me.rol !== "ADMIN") {
+    if (me.rol !== "ADMIN" && me.rol !== "SUPER_ADMIN") {
       await logoutApi();
       const error = new Error(
         "Esta cuenta no tiene permisos de administración",

@@ -2,8 +2,11 @@ import { EmptyState } from "@franja/ui/components/empty-state";
 import { ErrorState } from "@franja/ui/components/error-state";
 import { LoadingState } from "@franja/ui/components/loading-state";
 import { cn } from "@franja/ui/lib/utils";
-import { Link } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { AdminLayout } from "../components/AdminLayout";
+import { ContentActionToast } from "../components/ContentActionToast";
+import { DeleteContentDialog } from "../components/DeleteContentDialog";
+import { EditorGallerySection } from "../components/EditorGallerySection";
 import { MarkdownToolbar } from "../components/MarkdownToolbar";
 import {
   PublishConfirmOverlay,
@@ -12,12 +15,15 @@ import {
 } from "../components/PostEditorOverlays";
 import { PostEditorPreview } from "../components/PostEditorPreview";
 import { PostStatusBadge } from "../components/PostStatusBadge";
+import { useDeleteContent } from "../hooks/use-delete-content";
 import { usePostEditor } from "../hooks/use-post-editor";
 
 const fieldClassName =
   "h-14 w-full rounded-lg border border-franja-border bg-white px-4 text-base text-franja-dark outline-none transition-colors placeholder:text-franja-muted focus:border-franja-morada";
 
 export function NovedadEditorPage() {
+  const navigate = useNavigate();
+  const { id: routePostId } = useParams<{ id: string }>();
   const {
     mode,
     estado,
@@ -25,8 +31,10 @@ export function NovedadEditorPage() {
     applyForm,
     dataState,
     busy,
-    uploadingImage,
-    uploadError,
+    imageError,
+    saveError,
+    imagePreviewUrl,
+    hasImage,
     lastSavedLabel,
     confirmOpen,
     showSuccess,
@@ -40,9 +48,42 @@ export function NovedadEditorPage() {
     handlePublishClick,
     handlePublishConfirm,
     handleImageChange,
+    handleClearImage,
+    handleCancelNavigate,
+    galleryError,
+    galleryItems,
+    galleryPreviewUrls,
+    addGalleryFiles,
+    removeGalleryAt,
+    moveGalleryUp,
+    moveGalleryDown,
     retry,
   } = usePostEditor();
 
+  const {
+    deleteOpen,
+    deleteTitulo,
+    deleting,
+    dialogError,
+    toast,
+    openDelete,
+    closeDelete,
+    confirmDelete,
+    dismissToast,
+  } = useDeleteContent({
+    kind: "post",
+    onDeleted: () => {
+      const label = form.titulo.trim() || "Sin título";
+      navigate("/novedades", {
+        state: { deletedToast: `Eliminamos «${label}».` },
+      });
+    },
+    onRefresh: () => {
+      navigate("/novedades");
+    },
+  });
+
+  const formBusy = busy || deleting;
   const isCreate = mode === "create";
   const heading = isCreate ? "CREAR NOVEDAD" : "EDITAR NOVEDAD";
   const breadcrumbTail = isCreate ? "Nueva publicación" : "Editar publicación";
@@ -105,7 +146,7 @@ export function NovedadEditorPage() {
                         applyForm({ titulo: event.target.value })
                       }
                       className={cn(fieldClassName, "mt-2")}
-                      disabled={busy}
+                      disabled={formBusy}
                     />
                   </div>
 
@@ -113,9 +154,9 @@ export function NovedadEditorPage() {
                     <span className="text-sm font-bold text-franja-dark">
                       Imagen destacada *
                     </span>
-                    {form.imagenUrl ? (
+                    {imagePreviewUrl ? (
                       <img
-                        src={form.imagenUrl}
+                        src={imagePreviewUrl}
                         alt=""
                         className="mt-2 h-[200px] w-full rounded-lg object-cover"
                       />
@@ -124,32 +165,65 @@ export function NovedadEditorPage() {
                         Sin imagen seleccionada
                       </div>
                     )}
-                    <label className="mt-3 inline-flex h-12 cursor-pointer items-center justify-center rounded-lg border border-franja-border bg-white px-5 text-sm font-bold text-franja-morada hover:bg-franja-surface">
-                      {uploadingImage ? "Subiendo…" : "Cambiar imagen"}
-                      <input
-                        type="file"
-                        accept="image/jpeg,image/png,image/webp"
-                        className="sr-only"
-                        disabled={busy || uploadingImage}
-                        onChange={(event) =>
-                          handleImageChange(event.target.files?.[0] ?? null)
-                        }
-                      />
-                    </label>
+                    <div className="mt-3 flex flex-wrap gap-3">
+                      <label className="inline-flex h-12 cursor-pointer items-center justify-center rounded-lg border border-franja-border bg-white px-5 text-sm font-bold text-franja-morada hover:bg-franja-surface">
+                        {hasImage ? "Cambiar imagen" : "Elegir imagen"}
+                        <input
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          className="sr-only"
+                          disabled={formBusy}
+                          onChange={(event) =>
+                            handleImageChange(event.target.files?.[0] ?? null)
+                          }
+                        />
+                      </label>
+                      {hasImage ? (
+                        <button
+                          type="button"
+                          disabled={formBusy}
+                          onClick={handleClearImage}
+                          className="inline-flex h-12 items-center justify-center rounded-lg border border-franja-border bg-white px-5 text-sm font-bold text-franja-morada hover:bg-franja-surface disabled:opacity-50"
+                        >
+                          Quitar imagen
+                        </button>
+                      ) : null}
+                    </div>
                     <p className="mt-2 text-[13px] text-franja-muted">
                       JPG, PNG o WEBP · Hasta 2 MB
                       <br />
                       Recomendado: 1200 × 700 px
+                      <br />
+                      La imagen se sube al guardar o publicar.
                     </p>
-                    {uploadError ? (
+                    {imageError ? (
                       <p
                         className="mt-2 text-sm text-franja-error"
                         role="alert"
                       >
-                        {uploadError}
+                        {imageError}
+                      </p>
+                    ) : null}
+                    {saveError ? (
+                      <p
+                        className="mt-2 text-sm text-franja-error"
+                        role="alert"
+                      >
+                        {saveError}
                       </p>
                     ) : null}
                   </div>
+
+                  <EditorGallerySection
+                    items={galleryItems}
+                    previewUrls={galleryPreviewUrls}
+                    disabled={formBusy}
+                    galleryError={galleryError}
+                    onAddFiles={addGalleryFiles}
+                    onRemove={removeGalleryAt}
+                    onMoveUp={moveGalleryUp}
+                    onMoveDown={moveGalleryDown}
+                  />
 
                   <div>
                     <label
@@ -160,7 +234,7 @@ export function NovedadEditorPage() {
                     </label>
                     <div className="mt-2 overflow-hidden rounded-lg border border-franja-border">
                       <MarkdownToolbar
-                        disabled={busy}
+                        disabled={formBusy}
                         value={form.cuerpo}
                         selectionStart={selection.start}
                         selectionEnd={selection.end}
@@ -192,7 +266,7 @@ export function NovedadEditorPage() {
                           });
                         }}
                         className="w-full resize-y border-0 bg-white px-4 py-3 text-base text-franja-dark outline-none"
-                        disabled={busy}
+                        disabled={formBusy}
                       />
                     </div>
                   </div>
@@ -207,24 +281,35 @@ export function NovedadEditorPage() {
                 <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
                   <button
                     type="button"
-                    disabled={busy}
+                    disabled={formBusy}
                     onClick={handlePublishClick}
                     className="inline-flex h-12 items-center justify-center rounded-lg bg-franja-morada px-5 text-sm font-bold text-white transition-colors hover:bg-franja-morada/90 disabled:opacity-50"
                   >
-                    Publicar novedad
+                    {formBusy ? "Guardando…" : "Publicar novedad"}
                   </button>
                   <button
                     type="button"
-                    disabled={busy}
+                    disabled={formBusy}
                     onClick={handleSaveDraft}
                     className="inline-flex h-12 items-center justify-center rounded-lg border border-franja-border bg-white px-5 text-sm font-bold text-franja-morada transition-colors hover:bg-franja-surface disabled:opacity-50"
                   >
-                    Guardar borrador
+                    {formBusy ? "Guardando…" : "Guardar borrador"}
                   </button>
+                  {!isCreate && routePostId ? (
+                    <button
+                      type="button"
+                      disabled={formBusy}
+                      onClick={() => openDelete(routePostId, form.titulo)}
+                      className="inline-flex h-12 items-center justify-center rounded-lg border border-franja-error/40 bg-white px-5 text-sm font-bold text-franja-error transition-colors hover:bg-franja-error/5 disabled:opacity-50"
+                    >
+                      Eliminar
+                    </button>
+                  ) : null}
                 </div>
 
                 <Link
                   to="/novedades"
+                  onClick={handleCancelNavigate}
                   className="mt-4 inline-block text-sm font-bold text-franja-morada"
                 >
                   Cancelar y volver al listado
@@ -234,7 +319,7 @@ export function NovedadEditorPage() {
               <PostEditorPreview
                 titulo={form.titulo}
                 cuerpo={form.cuerpo}
-                imagenUrl={form.imagenUrl}
+                imagenUrl={imagePreviewUrl}
               />
             </div>
           </>
@@ -243,10 +328,24 @@ export function NovedadEditorPage() {
 
       {confirmOpen ? (
         <PublishConfirmOverlay
-          busy={busy}
+          busy={formBusy}
           onCancel={() => setUiState(null)}
           onConfirm={() => void handlePublishConfirm()}
         />
+      ) : null}
+
+      {deleteOpen ? (
+        <DeleteContentDialog
+          titulo={deleteTitulo}
+          busy={deleting}
+          error={dialogError}
+          onCancel={closeDelete}
+          onConfirm={() => void confirmDelete()}
+        />
+      ) : null}
+
+      {toast ? (
+        <ContentActionToast message={toast} onDismiss={dismissToast} />
       ) : null}
     </AdminLayout>
   );

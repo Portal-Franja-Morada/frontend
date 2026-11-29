@@ -14,7 +14,7 @@ export function ProtectedRoute({ children }: { children: React.ReactNode }) {
     );
   }
 
-  if (!user || user.rol !== "ADMIN") {
+  if (!user || (user.rol !== "ADMIN" && user.rol !== "SUPER_ADMIN")) {
     return <Navigate to="/login" replace state={{ from: location.pathname }} />;
   }
 
