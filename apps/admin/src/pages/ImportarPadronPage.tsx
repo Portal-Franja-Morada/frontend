@@ -3,7 +3,10 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { AdminLayout } from "../components/AdminLayout";
 import { useAdminPadronImportPage } from "../hooks/use-admin-padron-import-page";
-import type { PadronImportFilaReport, PadronImportResult } from "../types/padron";
+import type {
+  PadronImportFilaReport,
+  PadronImportResult,
+} from "../types/padron";
 
 const ACCEPT = ".csv,.xlsx";
 const FILAS_POR_PAGINA = 20;
@@ -259,8 +262,7 @@ function FilaReporteTable({
 
   const borde =
     tono === "error" ? "border-franja-error/30" : "border-amber-500/40";
-  const tituloClass =
-    tono === "error" ? "text-franja-error" : "text-amber-800";
+  const tituloClass = tono === "error" ? "text-franja-error" : "text-amber-800";
 
   return (
     <div className={cn("mt-8 rounded-lg border p-4", borde)}>

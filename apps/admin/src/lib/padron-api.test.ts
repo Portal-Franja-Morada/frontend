@@ -21,10 +21,14 @@ describe("validatePadronFile", () => {
 
   it("rechaza xls, pdf y archivos grandes", () => {
     expect(
-      validatePadronFile(new File([""], "padron.xls", { type: "application/vnd.ms-excel" })),
+      validatePadronFile(
+        new File([""], "padron.xls", { type: "application/vnd.ms-excel" }),
+      ),
     ).toMatch(/Formato no soportado/);
     expect(
-      validatePadronFile(new File([""], "padron.pdf", { type: "application/pdf" })),
+      validatePadronFile(
+        new File([""], "padron.pdf", { type: "application/pdf" }),
+      ),
     ).toMatch(/Formato no soportado/);
     expect(
       validatePadronFile(
@@ -43,9 +47,9 @@ describe("isPadronImportResult", () => {
 
   it("rechaza respuestas sin warnings o con filas inválidas", () => {
     expect(isPadronImportResult(null)).toBe(false);
-    expect(isPadronImportResult({ ...DEMO_IMPORT_RESULT, warnings: undefined })).toBe(
-      false,
-    );
+    expect(
+      isPadronImportResult({ ...DEMO_IMPORT_RESULT, warnings: undefined }),
+    ).toBe(false);
     expect(
       isPadronImportResult({
         ...DEMO_IMPORT_RESULT,

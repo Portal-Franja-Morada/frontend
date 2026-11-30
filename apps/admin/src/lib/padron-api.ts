@@ -1,4 +1,7 @@
-import type { PadronImportFilaReport, PadronImportResult } from "../types/padron";
+import type {
+  PadronImportFilaReport,
+  PadronImportResult,
+} from "../types/padron";
 import { getApiBaseUrl, readApiError } from "./api";
 
 export const MAX_PADRON_BYTES = 5 * 1024 * 1024;
@@ -12,7 +15,9 @@ function isFilaReport(value: unknown): value is PadronImportFilaReport {
   return typeof record.fila === "number" && typeof record.motivo === "string";
 }
 
-export function isPadronImportResult(data: unknown): data is PadronImportResult {
+export function isPadronImportResult(
+  data: unknown,
+): data is PadronImportResult {
   if (!data || typeof data !== "object") return false;
   const record = data as Record<string, unknown>;
   return (
