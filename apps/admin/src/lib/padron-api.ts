@@ -1,15 +1,30 @@
-import { FETCH_TIMEOUT_MS } from "./constants";
-import type { PadronImportResult } from "../types/padron";
+import type { PadronImportFilaReport, PadronImportResult } from "../types/padron";
 import { getApiBaseUrl, readApiError } from "./api";
 
 export const MAX_PADRON_BYTES = 5 * 1024 * 1024;
+export const IMPORT_PADRON_TIMEOUT_MS = 60_000;
 
-const ALLOWED_EXTENSIONS = /\.(csv|xlsx|xls)$/i;
+const ALLOWED_EXTENSIONS = /\.(csv|xlsx)$/i;
 
-function isPadronImportResult(data: unknown): data is PadronImportResult {
+function isFilaReport(value: unknown): value is PadronImportFilaReport {
+  if (!value || typeof value !== "object") return false;
+  const record = value as Record<string, unknown>;
+  return typeof record.fila === "number" && typeof record.motivo === "string";
+}
+
+export function isPadronImportResult(data: unknown): data is PadronImportResult {
   if (!data || typeof data !== "object") return false;
   const record = data as Record<string, unknown>;
-  return typeof record.insertados === "number" && Array.isArray(record.errores);
+  return (
+    typeof record.insertados === "number" &&
+    typeof record.actualizados === "number" &&
+    typeof record.reverificados === "number" &&
+    typeof record.diferencias === "number" &&
+    Array.isArray(record.errores) &&
+    record.errores.every(isFilaReport) &&
+    Array.isArray(record.warnings) &&
+    record.warnings.every(isFilaReport)
+  );
 }
 
 export function validatePadronFile(file: File): string | null {
@@ -17,7 +32,7 @@ export function validatePadronFile(file: File): string | null {
     return "El archivo pesa más de 5 MB.";
   }
   if (!ALLOWED_EXTENSIONS.test(file.name)) {
-    return "Formato no soportado, subí un CSV o Excel.";
+    return "Formato no soportado, subí un CSV o Excel (.xlsx).";
   }
   return null;
 }
@@ -36,7 +51,10 @@ export async function importPadron(file: File): Promise<PadronImportResult> {
   }
 
   const controller = new AbortController();
-  const timeout = window.setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+  const timeout = window.setTimeout(
+    () => controller.abort(),
+    IMPORT_PADRON_TIMEOUT_MS,
+  );
 
   try {
     const body = new FormData();
@@ -69,8 +87,15 @@ export const DEMO_IMPORT_RESULT: PadronImportResult = {
   reverificados: 98,
   diferencias: 4,
   errores: [
-    { fila: 14, motivo: "Falta el DNI" },
-    { fila: 52, motivo: "La carrera no coincide con ninguna cargada" },
-    { fila: 87, motivo: "DNI repetido en la planilla" },
+    { fila: 14, motivo: "dni: DNI inválido" },
+    { fila: 52, motivo: "apellido: Requerido" },
+  ],
+  warnings: [
+    {
+      fila: 8,
+      motivo: "Carrera no reconocida: Licenciatura en Psicología",
+    },
+    { fila: 21, motivo: "CECE: valor no reconocido (quizás)" },
+    { fila: 33, motivo: "dni: repetido (reemplazado por fila 34)" },
   ],
 };
