@@ -9,6 +9,28 @@ import {
 import { readPadronImportDevState } from "../lib/padron-import-dev-state";
 import type { PadronImportResult } from "../types/padron";
 
+function importErrorMessage(error: unknown): string {
+  if (error instanceof DOMException && error.name === "AbortError") {
+    return "La importación tardó demasiado (más de 60 s). Probá de nuevo.";
+  }
+  if (error instanceof ApiError) {
+    if (error.code === "PAYLOAD_TOO_LARGE" || error.status === 413) {
+      return "El archivo supera los 5 MB.";
+    }
+    if (error.status >= 500) {
+      return "Error del servidor al importar. Probá de nuevo en unos minutos.";
+    }
+    return error.message;
+  }
+  if (isNetworkError(error)) {
+    return "No pudimos importar el padrón. Revisá la conexión e intentá de nuevo.";
+  }
+  if (error instanceof Error) {
+    return error.message;
+  }
+  return "No pudimos importar el padrón. Probá de nuevo.";
+}
+
 export function useAdminPadronImportPage() {
   const devState = useMemo(() => readPadronImportDevState(), []);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -21,12 +43,14 @@ export function useAdminPadronImportPage() {
             type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
           })
         : devState === "resultado"
-          ? new File([""], "padron_ejemplo.csv", { type: "text/csv" })
+          ? new File([""], "padron_ejemplo.xlsx", {
+              type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            })
           : null,
   );
   const [fileError, setFileError] = useState<string | null>(() => {
     if (devState === "formato-invalido") {
-      return "Formato no soportado, subí un CSV o Excel.";
+      return "Formato no soportado, subí un CSV o Excel (.xlsx).";
     }
     if (devState === "archivo-grande") {
       return "El archivo pesa más de 5 MB.";
@@ -87,15 +111,7 @@ export function useAdminPadronImportPage() {
       const data = await importPadron(file);
       setResult(data);
     } catch (error) {
-      if (error instanceof ApiError) {
-        setImportError(error.message);
-      } else if (isNetworkError(error)) {
-        setImportError("No pudimos importar el padrón. Probá de nuevo.");
-      } else if (error instanceof Error) {
-        setImportError(error.message);
-      } else {
-        setImportError("No pudimos importar el padrón. Probá de nuevo.");
-      }
+      setImportError(importErrorMessage(error));
     } finally {
       setImporting(false);
     }
