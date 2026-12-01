@@ -26,24 +26,28 @@ export function AdminSidebar({ user, onLogout }: AdminSidebarProps) {
         </p>
 
         <nav className="flex flex-col gap-3" aria-label="Menú de gestión">
-          {adminNavItems.map((item) => {
-            const isActive = isAdminNavActive(location.pathname, item.to);
+          {adminNavItems
+            .filter(
+              (item) => !item.superAdminOnly || user.rol === "SUPER_ADMIN",
+            )
+            .map((item) => {
+              const isActive = isAdminNavActive(location.pathname, item.to);
 
-            return (
-              <Link
-                key={item.label}
-                to={item.to}
-                className={cn(
-                  "rounded-lg border px-[18px] py-[13px] text-sm font-bold",
-                  isActive
-                    ? "border-franja-morada bg-franja-morada text-white"
-                    : "border-franja-border bg-white text-franja-morada",
-                )}
-              >
-                {item.label}
-              </Link>
-            );
-          })}
+              return (
+                <Link
+                  key={item.label}
+                  to={item.to}
+                  className={cn(
+                    "rounded-lg border px-[18px] py-[13px] text-sm font-bold",
+                    isActive
+                      ? "border-franja-morada bg-franja-morada text-white"
+                      : "border-franja-border bg-white text-franja-morada",
+                  )}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
         </nav>
 
         <div className="mt-auto flex flex-col gap-3">
@@ -54,7 +58,9 @@ export function AdminSidebar({ user, onLogout }: AdminSidebarProps) {
           <p className="text-[13px] font-normal leading-snug text-franja-muted">
             {adminDisplayName(user)}
             <br />
-            Administradora
+            {user.rol === "SUPER_ADMIN"
+              ? "Super administradora"
+              : "Administradora"}
           </p>
 
           <button

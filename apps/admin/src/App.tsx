@@ -11,6 +11,8 @@ import { ApuntesPage } from "./pages/ApuntesPage";
 import { ImportarApuntesPage } from "./pages/ImportarApuntesPage";
 import { ImportarPadronPage } from "./pages/ImportarPadronPage";
 import { PendientesPage } from "./pages/PendientesPage";
+import { AdministradoresPage } from "./pages/AdministradoresPage";
+import { SuperAdminRoute } from "./components/SuperAdminRoute";
 
 export function App() {
   return (
@@ -108,6 +110,16 @@ export function App() {
         element={
           <ProtectedRoute>
             <ImportarApuntesPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/administradores"
+        element={
+          <ProtectedRoute>
+            <SuperAdminRoute>
+              <AdministradoresPage />
+            </SuperAdminRoute>
           </ProtectedRoute>
         }
       />
