@@ -1,4 +1,10 @@
-export const adminNavItems = [
+export type AdminNavItem = {
+  label: string;
+  to: string;
+  superAdminOnly?: boolean;
+};
+
+export const adminNavItems: AdminNavItem[] = [
   { label: "Resumen", to: "/" },
   { label: "Novedades", to: "/novedades" },
   { label: "Eventos", to: "/eventos" },
@@ -6,7 +12,8 @@ export const adminNavItems = [
   { label: "Importar padrón", to: "/importar-padron" },
   { label: "Banco de apuntes", to: "/apuntes" },
   { label: "Importar apuntes", to: "/importar-apuntes" },
-] as const;
+  { label: "Administradores", to: "/administradores", superAdminOnly: true },
+];
 
 export function isAdminNavActive(pathname: string, to: string): boolean {
   if (to === "/") {
