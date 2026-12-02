@@ -1,6 +1,7 @@
 import { LoadingState } from "@franja/ui/components/loading-state";
 import { getLandingSiteUrl } from "../lib/constants";
 import { useAuth } from "../hooks/use-auth";
+import { AdminPortalGate } from "./AdminPortalGate";
 
 export function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { status } = useAuth();
@@ -19,6 +20,10 @@ export function ProtectedRoute({ children }: { children: React.ReactNode }) {
   if (status === "anonymous") {
     window.location.href = loginUrl;
     return null;
+  }
+
+  if (status === "admin_unverified") {
+    return <AdminPortalGate />;
   }
 
   if (status === "unverified") {

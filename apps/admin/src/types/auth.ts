@@ -8,6 +8,7 @@ export type MeResponse = {
   emailVerificado: boolean;
   perfil?: {
     nombreParaMostrar: string;
+    estadoVerificacion?: "pendiente" | "verificado" | "rechazado";
   } | null;
 };
 

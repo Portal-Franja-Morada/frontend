@@ -1,6 +1,7 @@
 import { cn } from "@franja/ui/lib/utils";
 import { Link, useLocation } from "react-router-dom";
 import { adminNavItems, isAdminNavActive } from "../lib/admin-nav";
+import { getWebAppUrl } from "../lib/site-urls";
 import { adminDisplayName } from "../lib/user-display";
 import type { AuthUser } from "../types/auth";
 
@@ -11,6 +12,9 @@ type AdminSidebarProps = {
 
 export function AdminSidebar({ user, onLogout }: AdminSidebarProps) {
   const location = useLocation();
+  const webAppUrl = getWebAppUrl();
+  const showStudentPortalLink =
+    user.perfil?.estadoVerificacion === "verificado";
 
   return (
     <aside className="flex w-full shrink-0 px-5 py-8 lg:w-auto lg:px-8 lg:py-10">
@@ -49,6 +53,15 @@ export function AdminSidebar({ user, onLogout }: AdminSidebarProps) {
               );
             })}
         </nav>
+
+        {showStudentPortalLink ? (
+          <a
+            href={webAppUrl}
+            className="rounded-lg border border-franja-border bg-white px-[18px] py-[13px] text-sm font-bold text-franja-morada"
+          >
+            Ir a mi portal
+          </a>
+        ) : null}
 
         <div className="mt-auto flex flex-col gap-3">
           <p className="text-xs font-bold uppercase tracking-wide text-franja-muted">

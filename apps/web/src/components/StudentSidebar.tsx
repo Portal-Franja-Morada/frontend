@@ -1,5 +1,7 @@
 import { cn } from "@franja/ui/lib/utils";
 import { Link, useLocation } from "react-router-dom";
+import { isAdminPanelRole } from "../lib/auth-roles";
+import { getAdminAppUrl } from "../lib/site-urls";
 import { isStudentNavActive, studentNavItems } from "../lib/student-nav";
 import { studentDisplayName } from "../lib/user-display";
 import type { AuthUser } from "../types/auth";
@@ -11,6 +13,8 @@ type StudentSidebarProps = {
 
 export function StudentSidebar({ user, onLogout }: StudentSidebarProps) {
   const location = useLocation();
+  const adminPanelUrl = getAdminAppUrl();
+  const showAdminPanelLink = isAdminPanelRole(user.rol);
 
   return (
     <aside className="flex w-full shrink-0 px-5 py-8 lg:w-auto lg:px-8 lg:py-10">
@@ -45,6 +49,15 @@ export function StudentSidebar({ user, onLogout }: StudentSidebarProps) {
             );
           })}
         </nav>
+
+        {showAdminPanelLink ? (
+          <a
+            href={adminPanelUrl}
+            className="rounded-lg border border-franja-border bg-white px-[18px] py-[13px] text-sm font-bold text-franja-morada"
+          >
+            Panel de administración
+          </a>
+        ) : null}
 
         <div className="mt-auto flex flex-col gap-3">
           <p className="text-[13px] font-normal leading-snug text-franja-muted">
