@@ -8,9 +8,11 @@ import {
   type ReactNode,
 } from "react";
 import { fetchCurrentUser, logout as logoutApi } from "../lib/auth-api";
+import { canUseStudentPortal, isAdminPanelRole } from "../lib/auth-roles";
 import type { AuthUser } from "../types/auth";
 
-type AuthStatus = "loading" | "anonymous" | "unverified" | "authenticated";
+type AuthStatus =
+  "loading" | "anonymous" | "unverified" | "admin_unverified" | "authenticated";
 
 type RefreshOptions = {
   /** Actualiza el usuario sin pantalla de carga (no desmonta la página actual). */
@@ -36,17 +38,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     try {
       const me = await fetchCurrentUser();
-      if (me?.rol === "VERIFIED_STUDENT") {
+      if (!me) {
+        setUser(null);
+        setStatus("anonymous");
+        return;
+      }
+      if (canUseStudentPortal(me)) {
         setUser(me);
         setStatus("authenticated");
         return;
       }
-      if (me?.rol === "STUDENT") {
+      if (me.rol === "STUDENT") {
         setUser(me);
         setStatus("unverified");
         return;
       }
-      if (me) await logoutApi();
+      if (isAdminPanelRole(me.rol)) {
+        setUser(me);
+        setStatus("admin_unverified");
+        return;
+      }
+      await logoutApi();
       setUser(null);
       setStatus("anonymous");
     } catch {
