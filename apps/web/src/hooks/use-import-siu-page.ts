@@ -7,6 +7,7 @@ import {
   type ImportSiuDevState,
 } from "../lib/import-siu-dev-state";
 import type { AcademicHistoryUploadResponse } from "../types/academic-history";
+import { canUseStudentPortal } from "../lib/auth-roles";
 import type { MeResponse } from "../types/auth";
 
 export const MAX_PDF_BYTES = 2 * 1024 * 1024;
@@ -86,23 +87,18 @@ function devVerificationGate(state: ImportSiuDevState): VerificationGate {
 }
 
 function verificationGateForUser(user: MeResponse): VerificationGate {
-  if (user.rol !== "VERIFIED_STUDENT") {
-    if (user.perfil?.estadoVerificacion === "rechazado") return "rechazado";
-    if (
-      user.perfil?.estadoVerificacion === "pendiente" ||
-      user.verificacion.estado === "pendiente"
-    ) {
-      return "pendiente";
-    }
-    return "sin-enviar";
+  if (canUseStudentPortal(user)) {
+    if (!user.emailVerificado) return "sin-enviar";
+    return null;
   }
-  if (user.perfil?.estadoVerificacion !== "verificado") {
-    if (user.perfil?.estadoVerificacion === "rechazado") return "rechazado";
-    if (user.perfil?.estadoVerificacion === "pendiente") return "pendiente";
-    return "sin-enviar";
+  if (user.perfil?.estadoVerificacion === "rechazado") return "rechazado";
+  if (
+    user.perfil?.estadoVerificacion === "pendiente" ||
+    user.verificacion.estado === "pendiente"
+  ) {
+    return "pendiente";
   }
-  if (!user.emailVerificado) return "sin-enviar";
-  return null;
+  return "sin-enviar";
 }
 
 function mapApiError(error: ApiError): ImportUiState {
