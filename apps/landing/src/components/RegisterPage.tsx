@@ -1,8 +1,12 @@
 import { Button } from "@franja/ui/components/button";
 import { cn } from "@franja/ui/lib/utils";
-import { type FormEvent, useId, useMemo, useState } from "react";
-import { Footer } from "./Footer";
-import { Header } from "./Header";
+import {
+  type FormEvent,
+  type MouseEvent,
+  useId,
+  useMemo,
+  useState,
+} from "react";
 import {
   ApiError,
   isNetworkError,
@@ -43,7 +47,13 @@ function PasswordToggle({
   );
 }
 
-export function RegisterPage() {
+type RegisterFormProps = {
+  /** Solo la vista que abrió la página lee los estados `?estado=` de DEV. */
+  devActive: boolean;
+  onSwitch: (event: MouseEvent<HTMLAnchorElement>) => void;
+};
+
+export function RegisterForm({ devActive, onSwitch }: RegisterFormProps) {
   const formId = useId();
   const emailId = `${formId}-email`;
   const passwordId = `${formId}-password`;
@@ -51,8 +61,8 @@ export function RegisterPage() {
   const termsId = `${formId}-terms`;
 
   const devState = useMemo(
-    () => (import.meta.env.DEV ? readRegisterDevState() : null),
-    [],
+    () => (devActive && import.meta.env.DEV ? readRegisterDevState() : null),
+    [devActive],
   );
 
   const [email, setEmail] = useState(
@@ -168,320 +178,268 @@ export function RegisterPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-white">
-      <Header currentPath="/registro" />
+    <>
+      {success ? (
+        <SuccessPanel />
+      ) : emailDuplicate ? (
+        <DuplicateEmailPanel
+          email={email || "este email"}
+          onSwitch={onSwitch}
+        />
+      ) : (
+        <>
+          <p className="text-xs font-bold uppercase tracking-wide text-franja-morada">
+            NUEVA CUENTA
+          </p>
+          <h2 className="mt-3 text-[26px] font-bold text-franja-dark">
+            Sumate al portal
+          </h2>
+          <p className="mt-2 text-base text-franja-muted">
+            Usá un email al que tengas acceso: ahí te llegan los avisos de tu
+            cuenta.
+          </p>
 
-      <section className="bg-franja-morada px-5 py-14 text-white lg:px-20 lg:py-16">
-        <div className="mx-auto w-full max-w-[1280px]">
-          <p className="text-[13px] text-white/90">Inicio / Crear cuenta</p>
-          <h1 className="mt-3 text-[26px] font-bold leading-tight lg:text-[36px]">
-            CREÁ TU CUENTA.
-          </h1>
-        </div>
-      </section>
+          <form
+            className="mt-8 space-y-5"
+            onSubmit={(event) => void handleSubmit(event)}
+            noValidate
+          >
+            <div className="space-y-2">
+              <label
+                htmlFor={emailId}
+                className="text-sm font-bold text-franja-dark"
+              >
+                Email
+              </label>
+              <input
+                id={emailId}
+                name="email"
+                type="email"
+                autoComplete="email"
+                required
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                placeholder="nombre@email.com"
+                className={authInputClassName}
+                disabled={loading}
+              />
+            </div>
 
-      <section className="bg-franja-surface px-5 py-10 lg:px-20 lg:py-14">
-        <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-8 lg:flex-row lg:items-start lg:gap-8">
-          <div className="w-full rounded-xl bg-white p-6 shadow-sm lg:max-w-[560px] lg:p-10">
-            {success ? (
-              <SuccessPanel />
-            ) : emailDuplicate ? (
-              <DuplicateEmailPanel email={email || "este email"} />
-            ) : (
-              <>
-                <p className="text-xs font-bold uppercase tracking-wide text-franja-morada">
-                  NUEVA CUENTA
-                </p>
-                <h2 className="mt-3 text-[26px] font-bold text-franja-dark">
-                  Sumate al portal
-                </h2>
-                <p className="mt-2 text-base text-franja-muted">
-                  Usá un email al que tengas acceso: ahí te llegan los avisos de
-                  tu cuenta.
-                </p>
-
-                <form
-                  className="mt-8 space-y-5"
-                  onSubmit={(event) => void handleSubmit(event)}
-                  noValidate
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-3">
+                <label
+                  htmlFor={passwordId}
+                  className="text-sm font-bold text-franja-dark"
                 >
-                  <div className="space-y-2">
-                    <label
-                      htmlFor={emailId}
-                      className="text-sm font-bold text-franja-dark"
-                    >
-                      Email
-                    </label>
-                    <input
-                      id={emailId}
-                      name="email"
-                      type="email"
-                      autoComplete="email"
-                      required
-                      value={email}
-                      onChange={(event) => setEmail(event.target.value)}
-                      placeholder="nombre@email.com"
-                      className={authInputClassName}
-                      disabled={loading}
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between gap-3">
-                      <label
-                        htmlFor={passwordId}
-                        className="text-sm font-bold text-franja-dark"
-                      >
-                        Contraseña
-                      </label>
-                      <PasswordToggle
-                        visible={showPassword}
-                        onToggle={() => setShowPassword((value) => !value)}
-                        disabled={loading}
-                      />
-                    </div>
-                    <input
-                      id={passwordId}
-                      name="password"
-                      type={showPassword ? "text" : "password"}
-                      autoComplete="new-password"
-                      required
-                      value={password}
-                      onChange={(event) => {
-                        setPassword(event.target.value);
-                        if (fieldErrors.password) {
-                          setFieldErrors((current) => ({
-                            ...current,
-                            password: undefined,
-                          }));
-                        }
-                      }}
-                      placeholder="Creá una contraseña"
-                      className={cn(
-                        authInputClassName,
-                        fieldErrors.password && authInputErrorClassName,
-                      )}
-                      disabled={loading}
-                      aria-invalid={Boolean(fieldErrors.password)}
-                      aria-describedby={
-                        fieldErrors.password
-                          ? `${passwordId}-error`
-                          : passwordId
-                      }
-                    />
-                    {fieldErrors.password ? (
-                      <p
-                        id={`${passwordId}-error`}
-                        className="text-sm text-franja-error"
-                        role="alert"
-                      >
-                        {fieldErrors.password}
-                      </p>
-                    ) : (
-                      <p
-                        id={passwordId}
-                        className="text-[13px] text-franja-muted"
-                      >
-                        {PASSWORD_HINT}
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between gap-3">
-                      <label
-                        htmlFor={confirmId}
-                        className="text-sm font-bold text-franja-dark"
-                      >
-                        Confirmar contraseña
-                      </label>
-                      <PasswordToggle
-                        visible={showConfirmPassword}
-                        onToggle={() =>
-                          setShowConfirmPassword((value) => !value)
-                        }
-                        disabled={loading}
-                      />
-                    </div>
-                    <input
-                      id={confirmId}
-                      name="confirmPassword"
-                      type={showConfirmPassword ? "text" : "password"}
-                      autoComplete="new-password"
-                      required
-                      value={confirmPassword}
-                      onChange={(event) => {
-                        setConfirmPassword(event.target.value);
-                        if (fieldErrors.confirmPassword) {
-                          setFieldErrors((current) => ({
-                            ...current,
-                            confirmPassword: undefined,
-                          }));
-                        }
-                      }}
-                      placeholder="Repetí la contraseña"
-                      className={cn(
-                        authInputClassName,
-                        fieldErrors.confirmPassword && authInputErrorClassName,
-                      )}
-                      disabled={loading}
-                      aria-invalid={Boolean(fieldErrors.confirmPassword)}
-                      aria-describedby={
-                        fieldErrors.confirmPassword
-                          ? `${confirmId}-error`
-                          : undefined
-                      }
-                    />
-                    {fieldErrors.confirmPassword ? (
-                      <p
-                        id={`${confirmId}-error`}
-                        className="text-sm text-franja-error"
-                        role="alert"
-                      >
-                        {fieldErrors.confirmPassword}
-                      </p>
-                    ) : null}
-                  </div>
-
-                  <div className="rounded-lg bg-franja-rose px-4 py-4">
-                    <p className="text-xs font-bold uppercase tracking-wide text-franja-morada">
-                      DESPUÉS, VERIFICAMOS QUE SEAS ESTUDIANTE
-                    </p>
-                    <p className="mt-2 text-[13px] text-franja-dark">
-                      Al terminar te vamos a pedir tu número de DNI para
-                      confirmar que estudiás en la facultad.
-                    </p>
-                  </div>
-
-                  <label
-                    htmlFor={termsId}
-                    className="flex min-h-11 cursor-pointer items-start gap-3 py-1"
-                  >
-                    <input
-                      id={termsId}
-                      type="checkbox"
-                      checked={termsAccepted}
-                      onChange={(event) => {
-                        setTermsAccepted(event.target.checked);
-                        if (fieldErrors.terms) {
-                          setFieldErrors((current) => ({
-                            ...current,
-                            terms: undefined,
-                          }));
-                        }
-                      }}
-                      className="mt-1 size-4 shrink-0 accent-franja-morada"
-                      disabled={loading}
-                    />
-                    <span className="text-[13px] leading-snug text-franja-dark">
-                      Leí y acepto los{" "}
-                      <a
-                        href="/terminos"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="font-bold text-franja-morada"
-                        onClick={(event) => event.stopPropagation()}
-                      >
-                        Términos y Condiciones
-                      </a>{" "}
-                      y la{" "}
-                      <a
-                        href="/privacidad"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="font-bold text-franja-morada"
-                        onClick={(event) => event.stopPropagation()}
-                      >
-                        Política de Privacidad
-                      </a>
-                    </span>
-                  </label>
-                  {fieldErrors.password ||
-                  fieldErrors.confirmPassword ||
-                  fieldErrors.terms ? (
-                    <p className="text-sm font-bold text-franja-dark">
-                      Revisá los campos
-                    </p>
-                  ) : null}
-
-                  {fieldErrors.terms ? (
-                    <p className="text-sm text-franja-error" role="alert">
-                      {fieldErrors.terms}
-                    </p>
-                  ) : null}
-
-                  {requestError ? (
-                    <RequestErrorPanel
-                      title="Algo no salió bien"
-                      message={requestError}
-                      onRetry={resetErrors}
-                    />
-                  ) : null}
-
-                  <Button
-                    type="submit"
-                    disabled={loading}
-                    className={cn(
-                      "h-12 w-full rounded-lg bg-franja-morada text-sm font-bold text-white hover:bg-franja-morada/90",
-                    )}
-                  >
-                    {loading ? "Creando cuenta…" : "Crear cuenta"}
-                  </Button>
-                </form>
-
-                <div className="mt-6 flex items-center gap-4">
-                  <span
-                    className="h-px flex-1 bg-franja-border"
-                    aria-hidden="true"
-                  />
-                  <span className="text-[13px] text-franja-muted">o</span>
-                  <span
-                    className="h-px flex-1 bg-franja-border"
-                    aria-hidden="true"
-                  />
-                </div>
-
-                <p className="mt-6 text-center text-[13px] text-franja-muted">
-                  ¿Ya te registraste?
+                  Contraseña
+                </label>
+                <PasswordToggle
+                  visible={showPassword}
+                  onToggle={() => setShowPassword((value) => !value)}
+                  disabled={loading}
+                />
+              </div>
+              <input
+                id={passwordId}
+                name="password"
+                type={showPassword ? "text" : "password"}
+                autoComplete="new-password"
+                required
+                value={password}
+                onChange={(event) => {
+                  setPassword(event.target.value);
+                  if (fieldErrors.password) {
+                    setFieldErrors((current) => ({
+                      ...current,
+                      password: undefined,
+                    }));
+                  }
+                }}
+                placeholder="Creá una contraseña"
+                className={cn(
+                  authInputClassName,
+                  fieldErrors.password && authInputErrorClassName,
+                )}
+                disabled={loading}
+                aria-invalid={Boolean(fieldErrors.password)}
+                aria-describedby={
+                  fieldErrors.password ? `${passwordId}-error` : passwordId
+                }
+              />
+              {fieldErrors.password ? (
+                <p
+                  id={`${passwordId}-error`}
+                  className="text-sm text-franja-error"
+                  role="alert"
+                >
+                  {fieldErrors.password}
                 </p>
-                <div className="mt-3">
-                  <a
-                    href="/ingresar"
-                    className="flex h-[50px] w-full items-center justify-center rounded-lg border border-franja-border bg-white text-sm font-bold text-franja-morada"
-                  >
-                    Ya tengo cuenta
-                  </a>
-                </div>
-              </>
-            )}
+              ) : (
+                <p id={passwordId} className="text-[13px] text-franja-muted">
+                  {PASSWORD_HINT}
+                </p>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-3">
+                <label
+                  htmlFor={confirmId}
+                  className="text-sm font-bold text-franja-dark"
+                >
+                  Confirmar contraseña
+                </label>
+                <PasswordToggle
+                  visible={showConfirmPassword}
+                  onToggle={() => setShowConfirmPassword((value) => !value)}
+                  disabled={loading}
+                />
+              </div>
+              <input
+                id={confirmId}
+                name="confirmPassword"
+                type={showConfirmPassword ? "text" : "password"}
+                autoComplete="new-password"
+                required
+                value={confirmPassword}
+                onChange={(event) => {
+                  setConfirmPassword(event.target.value);
+                  if (fieldErrors.confirmPassword) {
+                    setFieldErrors((current) => ({
+                      ...current,
+                      confirmPassword: undefined,
+                    }));
+                  }
+                }}
+                placeholder="Repetí la contraseña"
+                className={cn(
+                  authInputClassName,
+                  fieldErrors.confirmPassword && authInputErrorClassName,
+                )}
+                disabled={loading}
+                aria-invalid={Boolean(fieldErrors.confirmPassword)}
+                aria-describedby={
+                  fieldErrors.confirmPassword ? `${confirmId}-error` : undefined
+                }
+              />
+              {fieldErrors.confirmPassword ? (
+                <p
+                  id={`${confirmId}-error`}
+                  className="text-sm text-franja-error"
+                  role="alert"
+                >
+                  {fieldErrors.confirmPassword}
+                </p>
+              ) : null}
+            </div>
+
+            <div className="rounded-lg bg-franja-rose px-4 py-4">
+              <p className="text-xs font-bold uppercase tracking-wide text-franja-morada">
+                DESPUÉS, VERIFICAMOS QUE SEAS ESTUDIANTE
+              </p>
+              <p className="mt-2 text-[13px] text-franja-dark">
+                Al terminar te vamos a pedir tu número de DNI para confirmar que
+                estudiás en la facultad.
+              </p>
+            </div>
+
+            <label
+              htmlFor={termsId}
+              className="flex min-h-11 cursor-pointer items-start gap-3 py-1"
+            >
+              <input
+                id={termsId}
+                type="checkbox"
+                checked={termsAccepted}
+                onChange={(event) => {
+                  setTermsAccepted(event.target.checked);
+                  if (fieldErrors.terms) {
+                    setFieldErrors((current) => ({
+                      ...current,
+                      terms: undefined,
+                    }));
+                  }
+                }}
+                className="mt-1 size-4 shrink-0 accent-franja-morada"
+                disabled={loading}
+              />
+              <span className="text-[13px] leading-snug text-franja-dark">
+                Leí y acepto los{" "}
+                <a
+                  href="/terminos"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-bold text-franja-morada"
+                  onClick={(event) => event.stopPropagation()}
+                >
+                  Términos y Condiciones
+                </a>{" "}
+                y la{" "}
+                <a
+                  href="/privacidad"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-bold text-franja-morada"
+                  onClick={(event) => event.stopPropagation()}
+                >
+                  Política de Privacidad
+                </a>
+              </span>
+            </label>
+            {fieldErrors.password ||
+            fieldErrors.confirmPassword ||
+            fieldErrors.terms ? (
+              <p className="text-sm font-bold text-franja-dark">
+                Revisá los campos
+              </p>
+            ) : null}
+
+            {fieldErrors.terms ? (
+              <p className="text-sm text-franja-error" role="alert">
+                {fieldErrors.terms}
+              </p>
+            ) : null}
+
+            {requestError ? (
+              <RequestErrorPanel
+                title="Algo no salió bien"
+                message={requestError}
+                onRetry={resetErrors}
+              />
+            ) : null}
+
+            <Button
+              type="submit"
+              disabled={loading}
+              className={cn(
+                "auth-card__submit h-12 w-full rounded-lg bg-franja-morada text-sm font-bold text-white hover:bg-franja-morada/90",
+              )}
+            >
+              {loading ? "Creando cuenta…" : "Crear cuenta"}
+            </Button>
+          </form>
+
+          <div className="mt-6 flex items-center gap-4">
+            <span className="h-px flex-1 bg-franja-border" aria-hidden="true" />
+            <span className="text-[13px] text-franja-muted">o</span>
+            <span className="h-px flex-1 bg-franja-border" aria-hidden="true" />
           </div>
 
-          <aside className="w-full rounded-2xl bg-white p-6 lg:max-w-[400px] lg:p-8">
-            <h3 className="text-xl font-bold leading-snug text-franja-morada">
-              ES GRATIS Y TE LLEVA
-              <br />
-              UNOS MINUTOS.
-            </h3>
-            <ol className="mt-6 space-y-5 text-base text-franja-dark">
-              <li className="flex gap-3">
-                <span className="font-bold text-franja-morada">1</span>
-                <span>Creá tu cuenta con tu email.</span>
-              </li>
-              <li className="flex gap-3">
-                <span className="font-bold text-franja-morada">2</span>
-                <span>Verificá que sos estudiante con tu DNI.</span>
-              </li>
-            </ol>
-            <p className="mt-6 text-[13px] text-franja-muted">
-              Si no aparecés en el padrón, el centro de estudiantes revisa tu
-              caso a mano.
-            </p>
-          </aside>
-        </div>
-      </section>
-
-      <Footer />
-    </div>
+          <p className="mt-6 text-center text-[13px] text-franja-muted">
+            ¿Ya te registraste?
+          </p>
+          <div className="mt-3">
+            <a
+              href="/ingresar"
+              onClick={onSwitch}
+              className="flex h-[50px] w-full items-center justify-center rounded-lg border border-franja-border bg-white text-sm font-bold text-franja-morada"
+            >
+              Ya tengo cuenta
+            </a>
+          </div>
+        </>
+      )}
+    </>
   );
 }
 
@@ -507,7 +465,13 @@ function SuccessPanel() {
   );
 }
 
-function DuplicateEmailPanel({ email }: { email: string }) {
+function DuplicateEmailPanel({
+  email,
+  onSwitch,
+}: {
+  email: string;
+  onSwitch: (event: MouseEvent<HTMLAnchorElement>) => void;
+}) {
   return (
     <div className="py-2">
       <p className="text-xs font-bold uppercase tracking-wide text-franja-morada">
@@ -522,6 +486,7 @@ function DuplicateEmailPanel({ email }: { email: string }) {
       <div className="mt-8 space-y-3">
         <a
           href="/ingresar"
+          onClick={onSwitch}
           className="flex h-12 w-full items-center justify-center rounded-lg bg-franja-morada text-sm font-bold text-white"
         >
           Ingresar
@@ -561,5 +526,31 @@ function RequestErrorPanel({
         Reintentar
       </button>
     </div>
+  );
+}
+
+export function RegisterInfo() {
+  return (
+    <>
+      <h3 className="auth-card__info-title">
+        ES GRATIS Y TE LLEVA
+        <br />
+        UNOS <span className="auth-gold-word">MINUTOS</span>.
+      </h3>
+      <ol className="auth-card__info-body mt-6 space-y-5">
+        <li className="flex gap-3">
+          <span className="font-bold text-franja-gold">1</span>
+          <span>Creá tu cuenta con tu email.</span>
+        </li>
+        <li className="flex gap-3">
+          <span className="font-bold text-franja-gold">2</span>
+          <span>Verificá que sos estudiante con tu DNI.</span>
+        </li>
+      </ol>
+      <p className="auth-card__info-note">
+        ¿No aparecés en el padrón? Acercate al centro de estudiantes y revisamos
+        tu caso.
+      </p>
+    </>
   );
 }

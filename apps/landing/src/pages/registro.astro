@@ -1,8 +1,8 @@
 ---
 import Layout from "../layouts/Layout.astro";
-import { RegisterPage } from "../components/RegisterPage";
+import { AuthPage } from "../components/AuthPage";
 ---
 
 <Layout title="Crear cuenta | Franja Morada · Económicas">
-  <RegisterPage client:load />
+  <AuthPage initialView="register" client:load />
 </Layout>

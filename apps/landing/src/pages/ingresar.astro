@@ -1,8 +1,8 @@
 ---
 import Layout from "../layouts/Layout.astro";
-import { LoginPage } from "../components/LoginPage";
+import { AuthPage } from "../components/AuthPage";
 ---
 
 <Layout title="Ingresar | Franja Morada · Económicas">
-  <LoginPage client:load />
+  <AuthPage initialView="login" client:load />
 </Layout>
