@@ -1,12 +1,10 @@
 import { Button } from "@franja/ui/components/button";
 import { cn } from "@franja/ui/lib/utils";
-import { type FormEvent, useId, useState } from "react";
+import { type FormEvent, type MouseEvent, useId, useState } from "react";
 import { ApiError, isNetworkError, login } from "../lib/auth-api";
 import { authInputClassName } from "../lib/auth-form";
 import { resolvePostLoginUrl } from "../lib/login-redirect";
 import { readLoginDevState } from "../lib/login-dev-state";
-import { Footer } from "./Footer";
-import { Header } from "./Header";
 
 function PasswordToggle({
   visible,
@@ -64,13 +62,19 @@ function devErrorMessage(
   return null;
 }
 
-export function LoginPage() {
+type LoginFormProps = {
+  /** Solo la vista que abrió la página lee los estados `?estado=` de DEV. */
+  devActive: boolean;
+  onSwitch: (event: MouseEvent<HTMLAnchorElement>) => void;
+};
+
+export function LoginForm({ devActive, onSwitch }: LoginFormProps) {
   const formId = useId();
   const emailId = `${formId}-email`;
   const passwordId = `${formId}-password`;
 
   const [devState] = useState(() =>
-    import.meta.env.DEV ? readLoginDevState() : null,
+    devActive && import.meta.env.DEV ? readLoginDevState() : null,
   );
 
   const [email, setEmail] = useState("");
@@ -105,153 +109,133 @@ export function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-white">
-      <Header currentPath="/ingresar" />
+    <>
+      <p className="text-xs font-bold uppercase tracking-wide text-franja-morada">
+        INGRESAR
+      </p>
+      <h2 className="mt-3 text-[26px] font-bold text-franja-dark">
+        Tu cuenta del portal
+      </h2>
+      <p className="mt-2 text-base text-franja-muted">
+        Usá el email y la contraseña con los que te registraste.
+      </p>
 
-      <section className="bg-franja-morada px-5 py-14 text-white lg:px-20 lg:py-16">
-        <div className="mx-auto w-full max-w-[1280px]">
-          <p className="text-[13px] text-white/90">Inicio / Ingresar</p>
-          <h1 className="mt-3 text-[26px] font-bold leading-tight lg:text-[36px]">
-            INGRESÁ A TU CUENTA.
-          </h1>
+      <form
+        className="mt-8 space-y-5"
+        onSubmit={(event) => void handleSubmit(event)}
+        noValidate
+      >
+        <div className="space-y-2">
+          <label
+            htmlFor={emailId}
+            className="text-sm font-bold text-franja-dark"
+          >
+            Email
+          </label>
+          <input
+            id={emailId}
+            name="email"
+            type="email"
+            autoComplete="email"
+            required
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            placeholder="nombre@email.com"
+            className={authInputClassName}
+            disabled={loading}
+          />
         </div>
-      </section>
 
-      <section className="bg-franja-surface px-5 py-10 lg:px-20 lg:py-14">
-        <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-8 lg:flex-row lg:items-start lg:gap-8">
-          <div className="w-full rounded-xl bg-white p-6 shadow-sm lg:max-w-[560px] lg:p-10">
-            <p className="text-xs font-bold uppercase tracking-wide text-franja-morada">
-              INGRESAR
-            </p>
-            <h2 className="mt-3 text-[26px] font-bold text-franja-dark">
-              Tu cuenta del portal
-            </h2>
-            <p className="mt-2 text-base text-franja-muted">
-              Usá el email y la contraseña con los que te registraste.
-            </p>
-
-            <form
-              className="mt-8 space-y-5"
-              onSubmit={(event) => void handleSubmit(event)}
-              noValidate
+        <div className="space-y-2">
+          <div className="flex items-center justify-between gap-3">
+            <label
+              htmlFor={passwordId}
+              className="text-sm font-bold text-franja-dark"
             >
-              <div className="space-y-2">
-                <label
-                  htmlFor={emailId}
-                  className="text-sm font-bold text-franja-dark"
-                >
-                  Email
-                </label>
-                <input
-                  id={emailId}
-                  name="email"
-                  type="email"
-                  autoComplete="email"
-                  required
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                  placeholder="nombre@email.com"
-                  className={authInputClassName}
-                  disabled={loading}
-                />
-              </div>
-
-              <div className="space-y-2">
-                <div className="flex items-center justify-between gap-3">
-                  <label
-                    htmlFor={passwordId}
-                    className="text-sm font-bold text-franja-dark"
-                  >
-                    Contraseña
-                  </label>
-                  <PasswordToggle
-                    visible={showPassword}
-                    onToggle={() => setShowPassword((value) => !value)}
-                    disabled={loading}
-                  />
-                </div>
-                <input
-                  id={passwordId}
-                  name="password"
-                  type={showPassword ? "text" : "password"}
-                  autoComplete="current-password"
-                  required
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  placeholder="Tu contraseña"
-                  className={authInputClassName}
-                  disabled={loading}
-                />
-              </div>
-
-              <a
-                href="/recuperar-contrasena"
-                className="inline-block text-[13px] font-bold text-franja-morada"
-              >
-                ¿Olvidaste tu contraseña?
-              </a>
-
-              {error ? (
-                <p
-                  role="alert"
-                  className="rounded-lg border border-franja-error/30 bg-franja-rose px-4 py-3 text-sm text-franja-error"
-                >
-                  {error}
-                </p>
-              ) : null}
-
-              <Button
-                type="submit"
-                disabled={loading}
-                className={cn(
-                  "h-12 w-full rounded-lg bg-franja-morada text-sm font-bold text-white hover:bg-franja-morada/90",
-                )}
-              >
-                {loading ? "Ingresando…" : "Ingresar"}
-              </Button>
-            </form>
-
-            <div className="mt-6 flex items-center gap-4">
-              <span
-                className="h-px flex-1 bg-franja-border"
-                aria-hidden="true"
-              />
-              <span className="text-[13px] text-franja-muted">o</span>
-              <span
-                className="h-px flex-1 bg-franja-border"
-                aria-hidden="true"
-              />
-            </div>
-
-            <p className="mt-6 text-center text-[13px] text-franja-muted">
-              ¿Todavía no tenés cuenta?
-            </p>
-            <a
-              href="/registro"
-              className="mt-3 flex h-[50px] w-full items-center justify-center rounded-lg border border-franja-border bg-white text-sm font-bold text-franja-morada"
-            >
-              Crear cuenta
-            </a>
+              Contraseña
+            </label>
+            <PasswordToggle
+              visible={showPassword}
+              onToggle={() => setShowPassword((value) => !value)}
+              disabled={loading}
+            />
           </div>
-
-          <aside className="w-full rounded-2xl bg-white p-6 lg:max-w-[400px] lg:p-8">
-            <h3 className="text-xl font-bold leading-snug text-franja-morada">
-              TU CUENTA TE ABRE
-              <br />
-              TODO EL PORTAL.
-            </h3>
-            <p className="mt-4 text-base text-franja-dark">
-              Con una sola cuenta accedés al calendario, los apuntes, las
-              permutas y los beneficios de Comunidad Morada.
-            </p>
-            <p className="mt-4 text-[13px] text-franja-muted">
-              Es gratis y es solo para estudiantes de Ciencias Económicas.
-            </p>
-          </aside>
+          <input
+            id={passwordId}
+            name="password"
+            type={showPassword ? "text" : "password"}
+            autoComplete="current-password"
+            required
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            placeholder="Tu contraseña"
+            className={authInputClassName}
+            disabled={loading}
+          />
         </div>
-      </section>
 
-      <Footer />
-    </div>
+        <a
+          href="/recuperar-contrasena"
+          className="inline-block text-[13px] font-bold text-franja-morada"
+        >
+          ¿Olvidaste tu contraseña?
+        </a>
+
+        {error ? (
+          <p
+            role="alert"
+            className="rounded-lg border border-franja-error/30 bg-franja-rose px-4 py-3 text-sm text-franja-error"
+          >
+            {error}
+          </p>
+        ) : null}
+
+        <Button
+          type="submit"
+          disabled={loading}
+          className={cn(
+            "auth-card__submit h-12 w-full rounded-lg bg-franja-morada text-sm font-bold text-white hover:bg-franja-morada/90",
+          )}
+        >
+          {loading ? "Ingresando…" : "Ingresar"}
+        </Button>
+      </form>
+
+      <div className="mt-6 flex items-center gap-4">
+        <span className="h-px flex-1 bg-franja-border" aria-hidden="true" />
+        <span className="text-[13px] text-franja-muted">o</span>
+        <span className="h-px flex-1 bg-franja-border" aria-hidden="true" />
+      </div>
+
+      <p className="mt-6 text-center text-[13px] text-franja-muted">
+        ¿Todavía no tenés cuenta?
+      </p>
+      <a
+        href="/registro"
+        onClick={onSwitch}
+        className="mt-3 flex h-[50px] w-full items-center justify-center rounded-lg border border-franja-border bg-white text-sm font-bold text-franja-morada"
+      >
+        Crear cuenta
+      </a>
+    </>
+  );
+}
+
+export function LoginInfo() {
+  return (
+    <>
+      <h3 className="auth-card__info-title">
+        TU CUENTA TE ABRE
+        <br />
+        TODO EL <span className="auth-gold-word">PORTAL</span>.
+      </h3>
+      <p className="auth-card__info-body mt-4">
+        Con una sola cuenta accedés al calendario, los apuntes, las permutas y
+        los beneficios de Comunidad Morada.
+      </p>
+      <p className="auth-card__info-note">
+        Es gratis y es solo para estudiantes de Ciencias Económicas.
+      </p>
+    </>
   );
 }

@@ -1,0 +1,262 @@
+/*
+ * Tarjeta de ingresar / crear cuenta con transición "cortina diagonal".
+ * Solo CSS: el JS (AuthPage.tsx) alterna la clase `is-register` en la tarjeta
+ * y marca `inert` / `aria-hidden` en los paneles que no se ven.
+ *
+ * Colores: se usan los tokens de Franja de @franja/ui. El segundo bordó del
+ * gradiente es local a este archivo (no existe como token).
+ */
+
+.auth-card {
+  --auth-morada: var(--color-franja-morada);
+  --auth-morada-deep: #4d0620;
+  --auth-gold: var(--color-franja-gold);
+  --auth-curtain-ease: cubic-bezier(0.77, 0, 0.175, 1);
+
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  border-radius: 20px;
+  border: 1px solid color-mix(in srgb, var(--auth-gold) 55%, transparent);
+  background: #fff;
+}
+
+/* Las formas y paneles solo existen de verdad en escritorio. */
+.auth-card__shape {
+  display: none;
+}
+
+/* ---- Paneles -------------------------------------------------------- */
+
+.auth-card__panel {
+  grid-area: 1 / 1;
+  position: relative;
+  z-index: 2;
+}
+
+/* Mobile: un solo formulario por vez (el de la URL actual). */
+.auth-card__panel[data-visible="false"],
+.auth-card__info {
+  display: none;
+}
+
+.auth-card__form {
+  padding: 1.5rem;
+}
+
+/* Título con una palabra en cursiva con gradiente dorado. */
+.auth-gold-word {
+  font-style: italic;
+  background-image: linear-gradient(
+    100deg,
+    #f2cf7e 0%,
+    var(--auth-gold) 55%,
+    #a8731a 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Cursor de manito en todo lo clickeable de la tarjeta. */
+.auth-card :is(a[href], button:not(:disabled), label[for], [role="button"]),
+.auth-card input[type="checkbox"] {
+  cursor: pointer;
+}
+
+/* Foco visible por teclado. */
+.auth-card :is(a, button, input[type="checkbox"]):focus-visible {
+  outline: 2px solid var(--auth-gold);
+  outline-offset: 2px;
+}
+.auth-card input:not([type="checkbox"]):focus-visible {
+  outline: 2px solid var(--auth-gold);
+  outline-offset: 1px;
+}
+
+/* Botón principal: leve elevación al pasar el mouse. */
+.auth-card__submit {
+  transition:
+    transform 0.2s ease,
+    background-color 0.2s ease;
+}
+.auth-card__submit:not(:disabled):hover {
+  transform: translateY(-1px);
+}
+
+/* ---- Escritorio ------------------------------------------------------ */
+
+@media (min-width: 721px) {
+  .auth-card {
+    min-height: 640px;
+
+    /* Filo diagonal inclinado. En login sale de --auth-edge-x (fracción del
+     * ancho) en el borde superior y se corre --auth-edge-run a la derecha a la
+     * altura del último renglón del panel informativo (tan(ángulo) × ~740 px:
+     * el texto va centrado, así que su base queda en H/2 + ~130 px, con H
+     * hasta ~1150 px). En registro el filo queda vertical en --auth-reg-edge.
+     * Los anchos y paddings de los paneles salen de estos valores y dejan
+     * --auth-gap libre entre el filo y cualquier texto. */
+    --auth-edge-x: 38.5%;
+    --auth-edge-angle: 8deg;
+    --auth-edge-run: 104px;
+    --auth-reg-edge: 52%;
+    --auth-gap: 27px; /* 24 px de aire + 3 px del filo dorado */
+    --auth-curtain-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .auth-card__shape {
+    display: block;
+    position: absolute;
+    z-index: 0;
+    left: 0;
+    top: 0;
+    height: 200%;
+    pointer-events: none;
+    will-change: transform;
+    transform-origin: top left;
+  }
+
+  /* Forma bordó: en login es la cuña a la derecha; en register cubre todo. */
+  .auth-card__shape--color {
+    width: 100%;
+    background: linear-gradient(
+      160deg,
+      var(--auth-morada) 0%,
+      var(--auth-morada-deep) 100%
+    );
+    border-left: 3px solid var(--auth-gold);
+    transform: translateX(var(--auth-edge-x))
+      rotate(calc(var(--auth-edge-angle) * -1));
+    transition: transform 0.75s var(--auth-curtain-ease-out) 0s;
+  }
+  .auth-card.is-register .auth-card__shape--color {
+    transform: translateX(0) rotate(0deg);
+  }
+
+  /* Forma clara: fuera de la tarjeta en login; en register deja el lado derecho blanco. */
+  .auth-card__shape--light {
+    left: var(--auth-reg-edge);
+    width: calc(100% - var(--auth-reg-edge));
+    background: #fff;
+    border-left: 3px solid var(--auth-gold);
+    transform: translateX(125%) rotate(calc(var(--auth-edge-angle) * -1));
+    transition: transform 0.75s var(--auth-curtain-ease-out) 0.12s;
+  }
+  .auth-card.is-register .auth-card__shape--light {
+    transform: translateX(0) rotate(0deg);
+  }
+
+  .auth-card__panel {
+    align-self: center;
+    opacity: 1;
+    transform: translateX(0);
+    /* Panel que entra: espera a que la cortina cubra. */
+    transition:
+      opacity 0.4s ease 0.3s,
+      transform 0.5s ease 0.3s;
+  }
+
+  .auth-card__panel[data-visible="false"] {
+    display: block;
+    opacity: 0;
+    pointer-events: none;
+    /* Panel que sale: se va enseguida. */
+    transition:
+      opacity 0.25s ease,
+      transform 0.25s ease;
+  }
+
+  .auth-card__form {
+    width: 50%;
+    padding: 2.5rem;
+  }
+  .auth-card__info {
+    display: block;
+    width: 44%;
+    padding: 2rem;
+    color: #fff;
+  }
+
+  /* Despeje del filo.
+   * Login: el formulario (izquierda) termina --auth-gap antes del punto más
+   * alto del filo; el panel informativo (derecha) arranca en --auth-edge-x y
+   * su texto empieza --auth-gap después del punto más bajo (run + gap).
+   * Registro: el filo es vertical en --auth-reg-edge; el informativo
+   * (izquierda) llega hasta ahí y el formulario ocupa el resto. */
+  .auth-card__form--login {
+    width: var(--auth-edge-x);
+    padding-right: var(--auth-gap);
+  }
+  .auth-card__info--login {
+    width: calc(100% - var(--auth-edge-x));
+    padding-left: calc(var(--auth-edge-run) + var(--auth-gap));
+  }
+  .auth-card__form--register {
+    width: calc(100% - var(--auth-reg-edge));
+  }
+  .auth-card__info--register {
+    width: var(--auth-reg-edge);
+  }
+
+  /* Lado de cada panel: login = formulario a la izquierda, info a la derecha. */
+  .auth-card__form--login {
+    justify-self: start;
+  }
+  .auth-card__info--login {
+    justify-self: end;
+  }
+  .auth-card__form--register {
+    justify-self: end;
+  }
+  .auth-card__info--register {
+    justify-self: start;
+  }
+
+  .auth-card__form--login[data-visible="false"],
+  .auth-card__info--register[data-visible="false"] {
+    transform: translateX(-32px);
+  }
+  .auth-card__form--register[data-visible="false"],
+  .auth-card__info--login[data-visible="false"] {
+    transform: translateX(32px);
+  }
+}
+
+/* ---- Movimiento reducido: sin cortina, solo un fundido simple -------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-card__shape--color,
+  .auth-card__shape--light,
+  .auth-card__submit {
+    transition: none;
+  }
+
+  .auth-card__panel,
+  .auth-card__panel[data-visible="false"] {
+    transition: opacity 0.2s linear;
+    transform: none;
+  }
+}
+
+/* ---- Texto informativo (panel bordó) ---------------------------------- */
+
+.auth-card__info-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.375;
+}
+.auth-card__info-body {
+  font-size: 1rem;
+  line-height: 1.625;
+}
+.auth-card__info-note {
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid color-mix(in srgb, var(--auth-gold) 45%, transparent);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: rgb(255 255 255 / 0.92);
+}
