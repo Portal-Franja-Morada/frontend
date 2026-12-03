@@ -1,3 +1,4 @@
+import { canUseStudentPortal } from "../lib/auth-roles";
 import { getLandingSiteUrl } from "../lib/constants";
 import type { MeResponse } from "../types/auth";
 
@@ -8,10 +9,7 @@ export function verificationImportVariant(
   user: MeResponse | null,
 ): VerificationImportGateVariant | null {
   if (!user) return "sin-enviar";
-  if (
-    user.rol === "VERIFIED_STUDENT" &&
-    user.perfil?.estadoVerificacion === "verificado"
-  ) {
+  if (canUseStudentPortal(user)) {
     return null;
   }
   if (user.perfil?.estadoVerificacion === "rechazado") return "rechazado";
