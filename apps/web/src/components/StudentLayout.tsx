@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import { useAuth } from "../hooks/use-auth";
+import { canUseStudentPortal } from "../lib/auth-roles";
 import { getLandingSiteUrl } from "../lib/constants";
+import { ReportProblemButton } from "./ReportProblemButton";
 import { StudentFooter } from "./StudentFooter";
 import { StudentHeader } from "./StudentHeader";
 import { StudentSidebar } from "./StudentSidebar";
@@ -16,6 +18,8 @@ export function StudentLayout({ children }: StudentLayoutProps) {
     return null;
   }
 
+  const showReportProblem = canUseStudentPortal(user);
+
   const handleLogout = () => {
     void (async () => {
       await logout();
@@ -30,6 +34,7 @@ export function StudentLayout({ children }: StudentLayoutProps) {
         <StudentSidebar user={user} onLogout={handleLogout} />
         <div className="flex min-w-0 flex-1 flex-col">{children}</div>
       </div>
+      {showReportProblem ? <ReportProblemButton /> : null}
       <StudentFooter />
     </div>
   );
