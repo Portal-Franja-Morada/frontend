@@ -192,9 +192,7 @@ function ActionErrorBanner({
 }) {
   return (
     <div
-      className={cn(
-        "rounded-xl border border-franja-border bg-white p-4",
-      )}
+      className={cn("rounded-xl border border-franja-border bg-white p-4")}
       role="alert"
     >
       <p className="text-sm font-bold text-franja-error">{message}</p>
