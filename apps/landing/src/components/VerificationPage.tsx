@@ -23,6 +23,7 @@ import {
 import { getWebAppUrl } from "../lib/site-urls";
 import {
   fetchMeVerification,
+  logout,
   resendEmailVerification,
   submitVerification,
 } from "../lib/verification-api";
@@ -269,6 +270,17 @@ export function VerificationPage() {
     }
   };
 
+  const handleLogout = async () => {
+    if (!devState) {
+      try {
+        await logout();
+      } catch {
+        // si falla, igual mandamos a ingresar
+      }
+    }
+    window.location.assign(LOGIN_PATH);
+  };
+
   const formDisabled = notice === "intentos";
 
   const form = (
@@ -404,6 +416,7 @@ export function VerificationPage() {
               </p>
               <Pill tone="warning">PENDIENTE DE APROBACIÓN MANUAL</Pill>
               <SecondaryLink href={profileUrl()}>Ir a mi perfil</SecondaryLink>
+              <VerificationExitActions onLogout={() => void handleLogout()} />
             </StatusPanel>
           ) : null}
 
@@ -419,6 +432,10 @@ export function VerificationPage() {
                 <p className="mt-3 text-base leading-[26px] text-franja-muted">
                   Tu DNI no figura en el padrón. Un admin lo va a revisar.
                 </p>
+                <VerificationExitActions
+                  className="mt-6"
+                  onLogout={() => void handleLogout()}
+                />
               </div>
             </>
           ) : null}
@@ -449,6 +466,10 @@ export function VerificationPage() {
                   No pudimos reenviar el mail. Probá de nuevo.
                 </p>
               ) : null}
+              <VerificationExitActions
+                className="mt-6"
+                onLogout={() => void handleLogout()}
+              />
             </div>
           ) : null}
 
@@ -674,6 +695,27 @@ function AfterAside() {
         </p>
       </div>
     </aside>
+  );
+}
+
+function VerificationExitActions({
+  onLogout,
+  className,
+}: {
+  onLogout: () => void;
+  className?: string;
+}) {
+  return (
+    <div className={cn("flex w-full flex-col gap-3", className)}>
+      <SecondaryLink href="/">Volver al inicio</SecondaryLink>
+      <button
+        type="button"
+        onClick={onLogout}
+        className="flex h-12 w-full items-center justify-center rounded-lg text-sm font-bold text-franja-morada"
+      >
+        Cerrar sesión
+      </button>
+    </div>
   );
 }
 
