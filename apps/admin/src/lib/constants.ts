@@ -3,6 +3,7 @@ export const DEFAULT_NEWS_IMAGE = "/news-default.png";
 export const ADMIN_LIST_FETCH_LIMIT = 50;
 export const ADMIN_POSTS_PAGE_LIMIT = 5;
 export const ADMIN_EVENTS_PAGE_LIMIT = 5;
+export const ADMIN_REPORTES_PAGE_LIMIT = 20;
 export const SEARCH_DEBOUNCE_MS = 300;
 
 export function getLandingSiteUrl(): string {

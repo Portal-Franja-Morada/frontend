@@ -9,6 +9,7 @@ export const adminNavItems: AdminNavItem[] = [
   { label: "Novedades", to: "/novedades" },
   { label: "Eventos", to: "/eventos" },
   { label: "Pendientes", to: "/pendientes" },
+  { label: "Reportes", to: "/reportes" },
   { label: "Importar padrón", to: "/importar-padron" },
   { label: "Banco de apuntes", to: "/apuntes" },
   { label: "Importar apuntes", to: "/importar-apuntes" },

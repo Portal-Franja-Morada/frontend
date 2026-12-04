@@ -12,6 +12,7 @@ import { ImportarApuntesPage } from "./pages/ImportarApuntesPage";
 import { ImportarPadronPage } from "./pages/ImportarPadronPage";
 import { PendientesPage } from "./pages/PendientesPage";
 import { AdministradoresPage } from "./pages/AdministradoresPage";
+import { ReportesPage } from "./pages/ReportesPage";
 import { SuperAdminRoute } from "./components/SuperAdminRoute";
 
 export function App() {
@@ -86,6 +87,14 @@ export function App() {
         element={
           <ProtectedRoute>
             <PendientesPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/reportes"
+        element={
+          <ProtectedRoute>
+            <ReportesPage />
           </ProtectedRoute>
         }
       />
