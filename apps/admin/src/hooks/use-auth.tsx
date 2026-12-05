@@ -8,6 +8,12 @@ import {
   type ReactNode,
 } from "react";
 import {
+  NotAdminError,
+  StudentPortalRedirectError,
+  redirectToStudentPortal,
+} from "../lib/auth-redirect";
+import { canUseStudentPortal, isAdminPanelRole } from "../lib/auth-roles";
+import {
   fetchCurrentUser,
   login as loginApi,
   logout as logoutApi,
@@ -27,7 +33,7 @@ type AuthContextValue = {
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 function isAdmin(user: AuthUser | null): user is AuthUser {
-  return user?.rol === "ADMIN" || user?.rol === "SUPER_ADMIN";
+  return isAdminPanelRole(user?.rol ?? "PUBLIC");
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -41,6 +47,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (isAdmin(me)) {
         setUser(me);
         setStatus("authenticated");
+        return;
+      }
+      if (me && canUseStudentPortal(me)) {
+        redirectToStudentPortal();
         return;
       }
       if (me) {
@@ -60,17 +70,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(async (email: string, password: string) => {
     const me = await loginApi(email, password);
-    if (me.rol !== "ADMIN" && me.rol !== "SUPER_ADMIN") {
-      await logoutApi();
-      const error = new Error(
-        "Esta cuenta no tiene permisos de administración",
-      );
-      error.name = "NotAdminError";
-      throw error;
+    if (isAdmin(me)) {
+      setUser(me);
+      setStatus("authenticated");
+      return me;
     }
-    setUser(me);
-    setStatus("authenticated");
-    return me;
+    if (canUseStudentPortal(me)) {
+      throw new StudentPortalRedirectError();
+    }
+    await logoutApi();
+    throw new NotAdminError();
   }, []);
 
   const logout = useCallback(async () => {

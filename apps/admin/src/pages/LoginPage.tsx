@@ -1,13 +1,17 @@
 import { Button } from "@franja/ui/components/button";
 import { cn } from "@franja/ui/lib/utils";
-import { type FormEvent, useId, useState } from "react";
+import { type FormEvent, useEffect, useId, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { AdminFooter } from "../components/AdminFooter";
 import { AdminHeader } from "../components/AdminHeader";
+import { useAuth } from "../hooks/use-auth";
+import {
+  NOT_ADMIN_MESSAGE,
+  StudentPortalRedirectError,
+} from "../lib/auth-redirect";
 import { ApiError, isNetworkError } from "../lib/api";
 import { authInputClassName } from "../lib/auth-form";
 import { getLandingSiteUrl } from "../lib/constants";
-import { useAuth } from "../hooks/use-auth";
 
 type LoginErrorKind = "credentials" | "network" | "admin" | "config";
 
@@ -15,10 +19,17 @@ function resolveErrorKind(error: unknown): {
   kind: LoginErrorKind;
   message: string;
 } {
+  if (error instanceof StudentPortalRedirectError) {
+    return {
+      kind: "admin",
+      message: error.message,
+    };
+  }
+
   if (error instanceof Error && error.name === "NotAdminError") {
     return {
       kind: "admin",
-      message: "Esta cuenta no tiene permisos de administración.",
+      message: NOT_ADMIN_MESSAGE,
     };
   }
 
@@ -55,29 +66,55 @@ function resolveErrorKind(error: unknown): {
   };
 }
 
+const STUDENT_PORTAL_REDIRECT_DELAY_MS = 2_000;
+
 export function LoginPage() {
   const formId = useId();
   const emailId = `${formId}-email`;
   const passwordId = `${formId}-password`;
   const navigate = useNavigate();
   const { login } = useAuth();
+  const landingUrl = getLandingSiteUrl();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [errorKind, setErrorKind] = useState<LoginErrorKind | null>(null);
+  const [studentPortalRedirectUrl, setStudentPortalRedirectUrl] = useState<
+    string | null
+  >(null);
+
+  useEffect(() => {
+    if (!studentPortalRedirectUrl) {
+      return;
+    }
+
+    const timeout = window.setTimeout(() => {
+      window.location.assign(studentPortalRedirectUrl);
+    }, STUDENT_PORTAL_REDIRECT_DELAY_MS);
+
+    return () => window.clearTimeout(timeout);
+  }, [studentPortalRedirectUrl]);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError(null);
+    setErrorKind(null);
+    setStudentPortalRedirectUrl(null);
     setLoading(true);
 
     try {
       await login(email.trim().toLowerCase(), password);
       navigate("/", { replace: true });
     } catch (caught) {
-      setError(resolveErrorKind(caught).message);
+      const resolved = resolveErrorKind(caught);
+      setError(resolved.message);
+      setErrorKind(resolved.kind);
+      if (caught instanceof StudentPortalRedirectError) {
+        setStudentPortalRedirectUrl(caught.redirectUrl);
+      }
     } finally {
       setLoading(false);
     }
@@ -170,17 +207,25 @@ export function LoginPage() {
               </p>
 
               {error ? (
-                <p
+                <div
                   role="alert"
-                  className="rounded-lg border border-franja-error/30 bg-franja-rose px-4 py-3 text-sm text-franja-error"
+                  className="space-y-3 rounded-lg border border-franja-error/30 bg-franja-rose px-4 py-3 text-sm text-franja-error"
                 >
-                  {error}
-                </p>
+                  <p>{error}</p>
+                  {errorKind === "admin" && !studentPortalRedirectUrl ? (
+                    <a
+                      href={landingUrl}
+                      className="inline-flex font-bold text-franja-morada"
+                    >
+                      Ir al inicio
+                    </a>
+                  ) : null}
+                </div>
               ) : null}
 
               <Button
                 type="submit"
-                disabled={loading}
+                disabled={loading || studentPortalRedirectUrl !== null}
                 className={cn(
                   "h-12 w-full rounded-lg bg-franja-morada text-sm font-bold text-white hover:bg-franja-morada/90",
                 )}
@@ -205,7 +250,7 @@ export function LoginPage() {
               ¿Todavía no tenés cuenta?
             </p>
             <a
-              href={`${getLandingSiteUrl()}/registro`}
+              href={`${landingUrl}/registro`}
               className="mt-3 flex h-[50px] w-full items-center justify-center rounded-lg border border-franja-border bg-white text-sm font-bold text-franja-morada"
             >
               Crear cuenta
