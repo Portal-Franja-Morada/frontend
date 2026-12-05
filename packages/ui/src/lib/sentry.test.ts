@@ -1,9 +1,26 @@
 import { describe, expect, it } from "vitest";
 import {
+  resolveSentryTunnel,
   scrubSentryBreadcrumb,
   scrubSentryEvent,
   stripQueryString,
 } from "./sentry";
+
+describe("resolveSentryTunnel", () => {
+  it("arma la URL del tunnel sin barra final en la API", () => {
+    expect(resolveSentryTunnel("https://api.example.com/")).toBe(
+      "https://api.example.com/monitoring",
+    );
+    expect(resolveSentryTunnel("http://localhost:3000")).toBe(
+      "http://localhost:3000/monitoring",
+    );
+  });
+
+  it("devuelve undefined sin URL de API", () => {
+    expect(resolveSentryTunnel(undefined)).toBeUndefined();
+    expect(resolveSentryTunnel("   ")).toBeUndefined();
+  });
+});
 
 describe("stripQueryString", () => {
   it("quita query y hash de la URL", () => {

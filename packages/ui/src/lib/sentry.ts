@@ -125,14 +125,39 @@ export function isSentryEnabled(): boolean {
   return enabled;
 }
 
+/** URL del tunnel en la API (`POST /monitoring`), misma base que `VITE_API_URL` de cada app. */
+export function resolveSentryTunnel(
+  apiUrl: string | undefined,
+): string | undefined {
+  const raw = apiUrl?.trim();
+  if (!raw) {
+    return undefined;
+  }
+  return `${raw.replace(/\/$/, "")}/monitoring`;
+}
+
+function readApiUrlForTunnel(): string | undefined {
+  const raw = import.meta.env.VITE_API_URL?.trim();
+  if (raw) {
+    return raw.replace(/\/$/, "");
+  }
+  if (import.meta.env.DEV) {
+    return "http://localhost:3000";
+  }
+  return undefined;
+}
+
 export function initSentry(): boolean {
   if (enabled) return true;
 
   const dsn = import.meta.env.VITE_SENTRY_DSN?.trim();
   if (!dsn) return false;
 
+  const tunnel = resolveSentryTunnel(readApiUrlForTunnel());
+
   const options = {
     dsn,
+    ...(tunnel ? { tunnel } : {}),
     environment: import.meta.env.MODE,
     tracesSampleRate: 0,
     replaysSessionSampleRate: 0,
