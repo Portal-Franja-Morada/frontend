@@ -1,4 +1,6 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo, useRef, useState } from "react";
+import { studentQueryKeys } from "../lib/query-keys";
 import { ApiError, isNetworkError } from "../lib/api";
 import { uploadAcademicHistoryPdf } from "../lib/academic-history-api";
 import { careerLabel } from "../lib/careers";
@@ -141,6 +143,7 @@ export function planConflictDetail(
 }
 
 export function useImportSiuPage(user: MeResponse | null) {
+  const queryClient = useQueryClient();
   const devState = useMemo(
     () => (import.meta.env.DEV ? readImportSiuDevState() : null),
     [],
@@ -240,6 +243,12 @@ export function useImportSiuPage(user: MeResponse | null) {
             ? "success-plan"
             : "success-historial",
         );
+        void queryClient.invalidateQueries({
+          queryKey: studentQueryKeys.historialAll,
+        });
+        void queryClient.invalidateQueries({
+          queryKey: studentQueryKeys.mapaAll,
+        });
         setWarningsOpen(result.tipoDocumento === "plan");
       } catch (error) {
         if (error instanceof ApiError) {
@@ -258,7 +267,7 @@ export function useImportSiuPage(user: MeResponse | null) {
         setUiState("error-timeout");
       }
     },
-    [devState, user, validateClient],
+    [devState, queryClient, user, validateClient],
   );
 
   const retry = useCallback(() => {

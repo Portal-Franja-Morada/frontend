@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useCallback, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { ApiError, getApiBaseUrl, isNetworkError } from "../lib/api";
+import { adminQueryKeys } from "../lib/query-keys";
 import { DEMO_PENDING } from "../lib/pending-demo";
 import { readPendingDevState } from "../lib/pending-dev-state";
 import {
@@ -16,8 +18,6 @@ import { isRechazoMotivoValid } from "../components/RechazarVerificacionDialog";
 import type { PendingResponse } from "../types/usuarios";
 
 export type PendingTab = "verificacion" | "diferencias";
-
-type FetchStatus = "idle" | "loading" | "error" | "ok";
 
 export type SuccessBanner = "corregir" | "verificar" | "rechazar" | null;
 
@@ -36,23 +36,20 @@ export function useAdminPendingPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const tab = readTab(searchParams.toString());
 
-  const [data, setData] = useState<PendingResponse>(() => {
+  const queryClient = useQueryClient();
+  const apiReady = Boolean(getApiBaseUrl());
+  const pendingQuery = useQuery({
+    queryKey: adminQueryKeys.pending,
+    queryFn: ({ signal }) => fetchAdminPending(signal),
+    enabled: !devState && apiReady,
+  });
+  const [demoData] = useState<PendingResponse>(() => {
     if (!devState) return EMPTY_PENDING;
     if (devState === "vacio") return EMPTY_PENDING;
     if (devState === "cargando" || devState === "error") return EMPTY_PENDING;
     return DEMO_PENDING;
   });
-  const [fetchStatus, setFetchStatus] = useState<FetchStatus>(
-    devState === "cargando"
-      ? "loading"
-      : devState === "error"
-        ? "error"
-        : devState
-          ? "ok"
-          : getApiBaseUrl()
-            ? "loading"
-            : "error",
-  );
+  const data = devState ? demoData : (pendingQuery.data ?? EMPTY_PENDING);
 
   const [successBanner, setSuccessBanner] = useState<SuccessBanner>(
     devState === "guardado-ok" ? "corregir" : null,
@@ -144,25 +141,9 @@ export function useAdminPendingPage() {
   } | null>(null);
 
   const load = useCallback(async () => {
-    if (devState) return;
-    if (!getApiBaseUrl()) {
-      setFetchStatus("error");
-      return;
-    }
-    setFetchStatus("loading");
-    try {
-      const response = await fetchAdminPending();
-      setData(response);
-      setFetchStatus("ok");
-    } catch {
-      setData(EMPTY_PENDING);
-      setFetchStatus("error");
-    }
-  }, [devState]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
+    if (devState || !apiReady) return;
+    await queryClient.invalidateQueries({ queryKey: adminQueryKeys.pending });
+  }, [apiReady, devState, queryClient]);
 
   const setTab = useCallback(
     (next: PendingTab) => {
@@ -453,12 +434,19 @@ export function useAdminPendingPage() {
   const currentTotal =
     activeTab === "verificacion" ? verificacionCount : diferenciasCount;
 
-  const dataState =
-    devState === "cargando" || fetchStatus === "loading"
+  const dataState = devState
+    ? devState === "cargando"
       ? "cargando"
-      : devState === "error" || fetchStatus === "error"
+      : devState === "error"
         ? "error"
-        : devState === "vacio" || (currentTotal === 0 && !devState)
+        : devState === "vacio"
+          ? "vacio"
+          : "ok"
+    : !apiReady || (pendingQuery.isError && !pendingQuery.data)
+      ? "error"
+      : !pendingQuery.data
+        ? "cargando"
+        : currentTotal === 0
           ? "vacio"
           : "ok";
 

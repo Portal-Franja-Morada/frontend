@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useCallback, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { ApiError, isNetworkError, isRequestCancelled } from "../lib/api";
+import { ApiError } from "../lib/api";
+import { studentQueryKeys } from "../lib/query-keys";
 import { careerLabel } from "../lib/careers";
 import { fetchCurriculumMap } from "../lib/curriculum-api";
 import {
@@ -190,16 +192,14 @@ export function useMapaCurricularPage(user: MeResponse | null) {
     return careers.find((c) => c.slug === slug) ?? null;
   }, [phase, selectedSlug, careers]);
 
-  const [loadState, setLoadState] = useState<"loading" | "ready" | "error">(
-    () => {
-      if (devState === "cargando") return "loading";
-      if (devState === "error") return "error";
-      if (devState && devPhase(devState) === "mapa") return "ready";
-      if (devState && devPhase(devState)) return "ready";
-      return "loading";
-    },
-  );
-  const [data, setData] = useState<CurriculumMapResponse | null>(() => {
+  const [loadState] = useState<"loading" | "ready" | "error">(() => {
+    if (devState === "cargando") return "loading";
+    if (devState === "error") return "error";
+    if (devState && devPhase(devState) === "mapa") return "ready";
+    if (devState && devPhase(devState)) return "ready";
+    return "loading";
+  });
+  const [data] = useState<CurriculumMapResponse | null>(() => {
     if (
       devState === "plan-sin-materias" ||
       devState === "detalle-materia" ||
@@ -237,65 +237,41 @@ export function useMapaCurricularPage(user: MeResponse | null) {
         : null,
   );
 
-  const load = useCallback(
-    async (signal?: AbortSignal) => {
-      if (devState) {
-        if (devState === "cargando") {
-          setLoadState("loading");
-          return;
-        }
-        if (devState === "error") {
-          setLoadState("error");
-          return;
-        }
-        if (devPhase(devState) === "mapa") return;
-        setLoadState("ready");
-        return;
-      }
-
-      if (phase !== "mapa" || !activeCareer?.anioPlan) {
-        setLoadState("ready");
-        setData(null);
-        return;
-      }
-
-      setLoadState("loading");
+  const mapQuery = useQuery({
+    queryKey: studentQueryKeys.mapa(
+      activeCareer?.slug ?? "",
+      activeCareer?.anioPlan ?? 0,
+    ),
+    queryFn: async ({ signal }) => {
       try {
-        const response = await fetchCurriculumMap(
-          activeCareer.slug,
-          activeCareer.anioPlan,
+        return await fetchCurriculumMap(
+          activeCareer!.slug,
+          activeCareer!.anioPlan!,
           signal,
         );
-        if (signal?.aborted) return;
-        setData(response);
-        setLoadState("ready");
       } catch (error) {
-        if (signal?.aborted || isRequestCancelled(error)) return;
-        if (error instanceof ApiError) {
-          if (error.code === "SIN_CARRERA") {
-            setLoadState("ready");
-            return;
-          }
-          if (error.code === "SIN_PLAN_CARGADO") {
-            setLoadState("ready");
-            return;
-          }
+        if (
+          error instanceof ApiError &&
+          (error.code === "SIN_CARRERA" || error.code === "SIN_PLAN_CARGADO")
+        ) {
+          return null;
         }
-        if (isNetworkError(error)) {
-          setLoadState("error");
-          return;
-        }
-        setLoadState("error");
+        throw error;
       }
     },
-    [devState, phase, activeCareer],
-  );
-
-  useEffect(() => {
-    const controller = new AbortController();
-    void load(controller.signal);
-    return () => controller.abort();
-  }, [load]);
+    enabled: !devState && phase === "mapa" && Boolean(activeCareer?.anioPlan),
+    placeholderData: keepPreviousData,
+  });
+  const viewData = devState ? data : (mapQuery.data ?? null);
+  const viewLoadState: "loading" | "ready" | "error" = devState
+    ? loadState
+    : phase !== "mapa" || !activeCareer?.anioPlan
+      ? "ready"
+      : mapQuery.isError && !mapQuery.data
+        ? "error"
+        : mapQuery.data || mapQuery.isSuccess
+          ? "ready"
+          : "loading";
 
   const selectCareer = useCallback(
     (slug: string) => {
@@ -318,12 +294,14 @@ export function useMapaCurricularPage(user: MeResponse | null) {
     careers,
     activeCareer,
     careerTitle,
-    loadState,
-    data,
+    loadState: viewLoadState,
+    data: viewData,
     selectedMateria,
     setSelectedMateria,
     selectCareer,
-    retry: load,
+    retry: () => {
+      if (!devState) void mapQuery.refetch();
+    },
     showUnverified,
     careerLabel,
   };

@@ -6,8 +6,10 @@ function isCareersResponse(data: unknown): data is CareersResponse {
   return Array.isArray((data as CareersResponse).items);
 }
 
-export async function fetchPublicCareers(): Promise<CareersResponse> {
-  const response = await apiFetch("/public/careers");
+export async function fetchPublicCareers(
+  signal?: AbortSignal,
+): Promise<CareersResponse> {
+  const response = await apiFetch("/public/careers", { signal });
   if (!response.ok) {
     throw await readApiError(response);
   }

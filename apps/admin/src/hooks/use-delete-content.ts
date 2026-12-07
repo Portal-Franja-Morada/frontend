@@ -1,5 +1,7 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
 import { ApiError } from "../lib/api";
+import { adminQueryKeys } from "../lib/query-keys";
 import { deleteEvent } from "../lib/events-api";
 import { deletePost } from "../lib/posts-api";
 
@@ -28,6 +30,7 @@ export function useDeleteContent({
   onDeleted,
   onRefresh,
 }: UseDeleteContentOptions) {
+  const queryClient = useQueryClient();
   const [target, setTarget] = useState<DeleteTarget | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [dialogError, setDialogError] = useState<string | null>(null);
@@ -66,11 +69,23 @@ export function useDeleteContent({
       const deletedId = target.id;
       setTarget(null);
       setToast(`Eliminamos «${label}».`);
+      void queryClient.invalidateQueries({
+        queryKey:
+          kind === "post"
+            ? adminQueryKeys.posts.all
+            : adminQueryKeys.events.all,
+      });
       onDeleted(deletedId);
     } catch (error) {
       if (error instanceof ApiError && error.status === 404) {
         setTarget(null);
         setToast("Este contenido ya no existe.");
+        void queryClient.invalidateQueries({
+          queryKey:
+            kind === "post"
+              ? adminQueryKeys.posts.all
+              : adminQueryKeys.events.all,
+        });
         onRefresh();
         return;
       }
@@ -78,7 +93,7 @@ export function useDeleteContent({
     } finally {
       setDeleting(false);
     }
-  }, [kind, onDeleted, onRefresh, target]);
+  }, [kind, onDeleted, onRefresh, queryClient, target]);
 
   return {
     deleteOpen: target !== null,

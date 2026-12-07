@@ -1,5 +1,7 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { adminQueryKeys } from "../lib/query-keys";
 import type { DataState, EditorUiState } from "../lib/data-state";
 import { readEditorUiPreview, readPreviewDataState } from "../lib/data-state";
 import { getApiBaseUrl } from "../lib/api";
@@ -70,6 +72,10 @@ function validateForDraft(form: FormState): boolean {
 export function usePostEditor() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const invalidatePosts = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: adminQueryKeys.posts.all });
+  }, [queryClient]);
   const location = useLocation();
   const mode: PostEditorMode = id ? "edit" : "create";
 
@@ -215,6 +221,7 @@ export function usePostEditor() {
         markGalleryCommitted();
         setLastSavedAt(new Date(post.updatedAt));
         setEstado(post.estado);
+        invalidatePosts();
         return post;
       }
       const post = await createPost(payload);
@@ -227,6 +234,7 @@ export function usePostEditor() {
         replace: true,
         state: { post },
       });
+      invalidatePosts();
       return post;
     } catch {
       markSaveFailed();
@@ -241,6 +249,7 @@ export function usePostEditor() {
     ensureGalleryUploaded,
     ensureImageUploaded,
     form,
+    invalidatePosts,
     markGalleryCommitted,
     markSaveFailed,
     navigate,
@@ -304,6 +313,7 @@ export function usePostEditor() {
       setEstado(published.estado);
       setLastSavedAt(new Date(published.updatedAt));
       setUiState("listo");
+      invalidatePosts();
     } catch {
       markSaveFailed();
       setUiState(null);
@@ -318,6 +328,7 @@ export function usePostEditor() {
     ensureImageUploaded,
     form,
     hasImage,
+    invalidatePosts,
     markGalleryCommitted,
     markSaveFailed,
     navigate,
