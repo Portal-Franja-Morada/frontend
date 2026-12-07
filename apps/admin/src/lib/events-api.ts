@@ -37,9 +37,12 @@ type ListAdminEventsParams = {
   page: number;
   estado?: ContentEstado;
   q?: string;
+  signal?: AbortSignal;
 };
 
-function buildAdminEventsPath(params: ListAdminEventsParams): string {
+function buildAdminEventsPath(
+  params: Omit<ListAdminEventsParams, "signal">,
+): string {
   const search = new URLSearchParams();
   search.set("page", String(params.page));
   search.set("limit", String(ADMIN_EVENTS_PAGE_LIMIT));
@@ -55,7 +58,8 @@ function buildAdminEventsPath(params: ListAdminEventsParams): string {
 async function fetchAdminEventsPage(
   params: ListAdminEventsParams,
 ): Promise<AdminEventsPage> {
-  const response = await apiFetch(buildAdminEventsPath(params));
+  const { signal, ...query } = params;
+  const response = await apiFetch(buildAdminEventsPath(query), { signal });
   if (!response.ok) {
     throw await readApiError(response);
   }
@@ -72,11 +76,13 @@ export async function listAdminEvents(
   return fetchAdminEventsPage(params);
 }
 
-export async function fetchAdminEventsStats(): Promise<AdminContentStats> {
+export async function fetchAdminEventsStats(
+  signal?: AbortSignal,
+): Promise<AdminContentStats> {
   const [totalPage, publicadosPage, borradoresPage] = await Promise.all([
-    fetchAdminEventsPage({ page: 1 }),
-    fetchAdminEventsPage({ page: 1, estado: "publicado" }),
-    fetchAdminEventsPage({ page: 1, estado: "borrador" }),
+    fetchAdminEventsPage({ page: 1, signal }),
+    fetchAdminEventsPage({ page: 1, estado: "publicado", signal }),
+    fetchAdminEventsPage({ page: 1, estado: "borrador", signal }),
   ]);
   return {
     total: totalPage.total,

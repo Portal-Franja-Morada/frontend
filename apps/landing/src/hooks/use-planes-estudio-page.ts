@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { CareerItem, PlanDetalle } from "../types/curriculum";
 import { fetchPublicCareers, getApiBaseUrl } from "../lib/fetch-careers";
-import { fetchPublicPlan, PlanNotFoundError } from "../lib/fetch-plan";
+import {
+  fetchPublicPlan,
+  isRequestCancelled,
+  PlanNotFoundError,
+} from "../lib/fetch-plan";
 import { planLabel, selectionFromUrl } from "../lib/plan-display";
 import { readPlanesDevState } from "../lib/planes-dev-state";
 
@@ -75,30 +79,35 @@ export function usePlanesEstudioPage() {
     }
   }, []);
 
-  const loadPlan = useCallback(async (carrera: string, anio: number) => {
-    const baseUrl = getApiBaseUrl();
-    if (!baseUrl) {
-      setPlanStatus("error");
-      return;
-    }
-
-    setPlanStatus("cargando");
-    setPlan(null);
-    try {
-      const data = await fetchPublicPlan(baseUrl, carrera, anio);
-      setPlan(data);
-      setPlanStatus("listo");
-      syncUrl(carrera, anio);
-    } catch (error) {
-      if (error instanceof PlanNotFoundError) {
-        setPlan(null);
-        setPlanStatus("vacio");
+  const loadPlan = useCallback(
+    async (carrera: string, anio: number, signal?: AbortSignal) => {
+      const baseUrl = getApiBaseUrl();
+      if (!baseUrl) {
+        setPlanStatus("error");
         return;
       }
+
+      setPlanStatus("cargando");
       setPlan(null);
-      setPlanStatus("error");
-    }
-  }, []);
+      try {
+        const data = await fetchPublicPlan(baseUrl, carrera, anio, signal);
+        if (signal?.aborted) return;
+        setPlan(data);
+        setPlanStatus("listo");
+        syncUrl(carrera, anio);
+      } catch (error) {
+        if (signal?.aborted || isRequestCancelled(error)) return;
+        if (error instanceof PlanNotFoundError) {
+          setPlan(null);
+          setPlanStatus("vacio");
+          return;
+        }
+        setPlan(null);
+        setPlanStatus("error");
+      }
+    },
+    [],
+  );
 
   useEffect(() => {
     if (devState) return;
@@ -107,7 +116,9 @@ export function usePlanesEstudioPage() {
 
   useEffect(() => {
     if (devState || !selectedCarrera || selectedAnio === null) return;
-    void loadPlan(selectedCarrera, selectedAnio);
+    const controller = new AbortController();
+    void loadPlan(selectedCarrera, selectedAnio, controller.signal);
+    return () => controller.abort();
   }, [devState, selectedCarrera, selectedAnio, loadPlan]);
 
   const selectCareer = useCallback(

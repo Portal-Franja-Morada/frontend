@@ -28,9 +28,11 @@ function isHistoryResponse(data: unknown): data is AcademicHistoryResponse {
 
 export async function fetchAcademicHistory(
   carrera: string,
+  signal?: AbortSignal,
 ): Promise<AcademicHistoryResponse> {
   const response = await apiFetch(
     `/me/academic-history?carrera=${encodeURIComponent(carrera)}`,
+    { signal },
   );
   if (!response.ok) throw await readApiError(response);
   const data: unknown = await response.json();

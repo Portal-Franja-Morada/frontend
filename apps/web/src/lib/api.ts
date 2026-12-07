@@ -53,6 +53,44 @@ function isNestedApiErrorBody(data: unknown): data is NestedApiErrorBody {
   return typeof record.code === "string" && typeof record.message === "string";
 }
 
+export class RequestCancelledError extends Error {
+  constructor() {
+    super("Solicitud cancelada");
+    this.name = "RequestCancelledError";
+  }
+}
+
+export function isRequestCancelled(error: unknown): boolean {
+  return error instanceof RequestCancelledError;
+}
+
+function mergeAbortSignals(signals: AbortSignal[]): {
+  signal: AbortSignal;
+  cleanup: () => void;
+} {
+  if (typeof AbortSignal.any === "function") {
+    return { signal: AbortSignal.any(signals), cleanup: () => undefined };
+  }
+
+  const controller = new AbortController();
+  const onAbort = () => controller.abort();
+  for (const source of signals) {
+    if (source.aborted) {
+      controller.abort();
+      return { signal: controller.signal, cleanup: () => undefined };
+    }
+    source.addEventListener("abort", onAbort);
+  }
+  return {
+    signal: controller.signal,
+    cleanup: () => {
+      for (const source of signals) {
+        source.removeEventListener("abort", onAbort);
+      }
+    },
+  };
+}
+
 export async function apiFetch(
   path: string,
   options: RequestInit = {},
@@ -62,13 +100,19 @@ export async function apiFetch(
     throw new Error("VITE_API_URL no está configurada");
   }
 
-  const controller = new AbortController();
-  const timeout = window.setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+  const timeoutController = new AbortController();
+  const timeout = setTimeout(() => timeoutController.abort(), FETCH_TIMEOUT_MS);
+  const callerSignal = options.signal;
+  const { signal, cleanup } = mergeAbortSignals(
+    callerSignal
+      ? [timeoutController.signal, callerSignal]
+      : [timeoutController.signal],
+  );
 
   try {
     const response = await fetch(`${baseUrl}${path}`, {
       ...options,
-      signal: controller.signal,
+      signal,
       credentials: "include",
       headers: {
         Accept: "application/json",
@@ -76,8 +120,14 @@ export async function apiFetch(
       },
     });
     return response;
+  } catch (error) {
+    if (callerSignal?.aborted) {
+      throw new RequestCancelledError();
+    }
+    throw error;
   } finally {
-    window.clearTimeout(timeout);
+    clearTimeout(timeout);
+    cleanup();
   }
 }
 
@@ -97,6 +147,9 @@ export async function readApiError(response: Response): Promise<ApiError> {
 }
 
 export function isNetworkError(error: unknown): boolean {
+  if (isRequestCancelled(error)) {
+    return false;
+  }
   if (error instanceof DOMException && error.name === "AbortError") {
     return true;
   }

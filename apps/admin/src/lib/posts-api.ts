@@ -37,9 +37,12 @@ type ListAdminPostsParams = {
   page: number;
   estado?: ContentEstado;
   q?: string;
+  signal?: AbortSignal;
 };
 
-function buildAdminPostsPath(params: ListAdminPostsParams): string {
+function buildAdminPostsPath(
+  params: Omit<ListAdminPostsParams, "signal">,
+): string {
   const search = new URLSearchParams();
   search.set("page", String(params.page));
   search.set("limit", String(ADMIN_POSTS_PAGE_LIMIT));
@@ -55,7 +58,8 @@ function buildAdminPostsPath(params: ListAdminPostsParams): string {
 async function fetchAdminPostsPage(
   params: ListAdminPostsParams,
 ): Promise<AdminPostsPage> {
-  const response = await apiFetch(buildAdminPostsPath(params));
+  const { signal, ...query } = params;
+  const response = await apiFetch(buildAdminPostsPath(query), { signal });
   if (!response.ok) {
     throw await readApiError(response);
   }
@@ -72,11 +76,13 @@ export async function listAdminPosts(
   return fetchAdminPostsPage(params);
 }
 
-export async function fetchAdminPostsStats(): Promise<AdminPostsStats> {
+export async function fetchAdminPostsStats(
+  signal?: AbortSignal,
+): Promise<AdminPostsStats> {
   const [totalPage, publicadosPage, borradoresPage] = await Promise.all([
-    fetchAdminPostsPage({ page: 1 }),
-    fetchAdminPostsPage({ page: 1, estado: "publicado" }),
-    fetchAdminPostsPage({ page: 1, estado: "borrador" }),
+    fetchAdminPostsPage({ page: 1, signal }),
+    fetchAdminPostsPage({ page: 1, estado: "publicado", signal }),
+    fetchAdminPostsPage({ page: 1, estado: "borrador", signal }),
   ]);
   return {
     total: totalPage.total,

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { ApiError, isNetworkError } from "../lib/api";
+import { ApiError, isNetworkError, isRequestCancelled } from "../lib/api";
 import { careerLabel } from "../lib/careers";
 import { fetchCurriculumMap } from "../lib/curriculum-api";
 import {
@@ -237,56 +237,64 @@ export function useMapaCurricularPage(user: MeResponse | null) {
         : null,
   );
 
-  const load = useCallback(async () => {
-    if (devState) {
-      if (devState === "cargando") {
-        setLoadState("loading");
-        return;
-      }
-      if (devState === "error") {
-        setLoadState("error");
-        return;
-      }
-      if (devPhase(devState) === "mapa") return;
-      setLoadState("ready");
-      return;
-    }
-
-    if (phase !== "mapa" || !activeCareer?.anioPlan) {
-      setLoadState("ready");
-      setData(null);
-      return;
-    }
-
-    setLoadState("loading");
-    try {
-      const response = await fetchCurriculumMap(
-        activeCareer.slug,
-        activeCareer.anioPlan,
-      );
-      setData(response);
-      setLoadState("ready");
-    } catch (error) {
-      if (error instanceof ApiError) {
-        if (error.code === "SIN_CARRERA") {
-          setLoadState("ready");
+  const load = useCallback(
+    async (signal?: AbortSignal) => {
+      if (devState) {
+        if (devState === "cargando") {
+          setLoadState("loading");
           return;
         }
-        if (error.code === "SIN_PLAN_CARGADO") {
-          setLoadState("ready");
+        if (devState === "error") {
+          setLoadState("error");
           return;
         }
-      }
-      if (isNetworkError(error)) {
-        setLoadState("error");
+        if (devPhase(devState) === "mapa") return;
+        setLoadState("ready");
         return;
       }
-      setLoadState("error");
-    }
-  }, [devState, phase, activeCareer]);
+
+      if (phase !== "mapa" || !activeCareer?.anioPlan) {
+        setLoadState("ready");
+        setData(null);
+        return;
+      }
+
+      setLoadState("loading");
+      try {
+        const response = await fetchCurriculumMap(
+          activeCareer.slug,
+          activeCareer.anioPlan,
+          signal,
+        );
+        if (signal?.aborted) return;
+        setData(response);
+        setLoadState("ready");
+      } catch (error) {
+        if (signal?.aborted || isRequestCancelled(error)) return;
+        if (error instanceof ApiError) {
+          if (error.code === "SIN_CARRERA") {
+            setLoadState("ready");
+            return;
+          }
+          if (error.code === "SIN_PLAN_CARGADO") {
+            setLoadState("ready");
+            return;
+          }
+        }
+        if (isNetworkError(error)) {
+          setLoadState("error");
+          return;
+        }
+        setLoadState("error");
+      }
+    },
+    [devState, phase, activeCareer],
+  );
 
   useEffect(() => {
-    void load();
+    const controller = new AbortController();
+    void load(controller.signal);
+    return () => controller.abort();
   }, [load]);
 
   const selectCareer = useCallback(

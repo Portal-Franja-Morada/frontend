@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import type { DataState } from "../lib/data-state";
 import { readPreviewDataState } from "../lib/data-state";
-import { getApiBaseUrl } from "../lib/api";
+import { getApiBaseUrl, isRequestCancelled } from "../lib/api";
 import {
   adminPostsRange,
   adminPostsTotalPages,
@@ -64,49 +64,55 @@ export function useAdminPostsPage() {
   const estadoFilter = readEstadoFilter(searchParams.toString());
   const requestedPage = parseListPage(searchParams.toString());
 
-  const load = useCallback(async () => {
-    const baseUrl = getApiBaseUrl();
-    if (!baseUrl) {
-      setPosts([]);
-      setStats(null);
-      setPage(requestedPage);
-      setTotal(0);
-      setFetchStatus("error");
-      return;
-    }
-
-    setFetchStatus("loading");
-    try {
-      const [list, counts] = await Promise.all([
-        listAdminPosts({
-          page: requestedPage,
-          q: query || undefined,
-          estado: estadoFilter,
-        }),
-        fetchAdminPostsStats(),
-      ]);
-
-      const pages = adminPostsTotalPages(list.total);
-      if (list.total > 0 && list.items.length === 0 && pages > 0) {
-        const next = new URLSearchParams(searchParams);
-        next.set("page", String(pages));
-        setSearchParams(next, { replace: true });
+  const load = useCallback(
+    async (signal?: AbortSignal) => {
+      const baseUrl = getApiBaseUrl();
+      if (!baseUrl) {
+        setPosts([]);
+        setStats(null);
+        setPage(requestedPage);
+        setTotal(0);
+        setFetchStatus("error");
         return;
       }
 
-      setPosts(list.items);
-      setPage(list.page);
-      setTotal(list.total);
-      setStats(counts);
-      setFetchStatus("ok");
-    } catch {
-      setPosts([]);
-      setStats(null);
-      setPage(requestedPage);
-      setTotal(0);
-      setFetchStatus("error");
-    }
-  }, [estadoFilter, query, requestedPage, searchParams, setSearchParams]);
+      setFetchStatus("loading");
+      try {
+        const [list, counts] = await Promise.all([
+          listAdminPosts({
+            page: requestedPage,
+            q: query || undefined,
+            estado: estadoFilter,
+            signal,
+          }),
+          fetchAdminPostsStats(signal),
+        ]);
+        if (signal?.aborted) return;
+
+        const pages = adminPostsTotalPages(list.total);
+        if (list.total > 0 && list.items.length === 0 && pages > 0) {
+          const next = new URLSearchParams(searchParams);
+          next.set("page", String(pages));
+          setSearchParams(next, { replace: true });
+          return;
+        }
+
+        setPosts(list.items);
+        setPage(list.page);
+        setTotal(list.total);
+        setStats(counts);
+        setFetchStatus("ok");
+      } catch (error) {
+        if (signal?.aborted || isRequestCancelled(error)) return;
+        setPosts([]);
+        setStats(null);
+        setPage(requestedPage);
+        setTotal(0);
+        setFetchStatus("error");
+      }
+    },
+    [estadoFilter, query, requestedPage, searchParams, setSearchParams],
+  );
 
   useEffect(() => {
     setSearchInput(query);
@@ -116,7 +122,9 @@ export function useAdminPostsPage() {
     if (previewState) {
       return;
     }
-    void load();
+    const controller = new AbortController();
+    void load(controller.signal);
+    return () => controller.abort();
   }, [load, previewState]);
 
   useEffect(() => {
@@ -176,7 +184,8 @@ export function useAdminPostsPage() {
   const pages = adminPostsTotalPages(total);
   const range = adminPostsRange(page, total);
   const dataState = resolveDataState(previewState, fetchStatus, total);
-  const retry = previewState === "error" ? clearPreviewAndReload : load;
+  const retry =
+    previewState === "error" ? clearPreviewAndReload : () => void load();
 
   const selectValue = useMemo(() => estadoFilter ?? "todos", [estadoFilter]);
 

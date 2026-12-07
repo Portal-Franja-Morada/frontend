@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { isNetworkError } from "../lib/api";
+import { isNetworkError, isRequestCancelled } from "../lib/api";
 import {
   deleteImportedHistory,
   fetchAcademicHistory,
@@ -215,46 +215,53 @@ export function useHistorialPage(user: MeResponse | null) {
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
-  const load = useCallback(async () => {
-    if (devState) {
-      if (devState === "cargando") {
-        setLoadState("loading");
-        return;
-      }
-      if (devState === "error") {
-        setLoadState("error");
-        return;
-      }
-      if (devPhase(devState) !== "lista") {
+  const load = useCallback(
+    async (signal?: AbortSignal) => {
+      if (devState) {
+        if (devState === "cargando") {
+          setLoadState("loading");
+          return;
+        }
+        if (devState === "error") {
+          setLoadState("error");
+          return;
+        }
+        if (devPhase(devState) !== "lista") {
+          setLoadState("ready");
+          return;
+        }
         setLoadState("ready");
         return;
       }
-      setLoadState("ready");
-      return;
-    }
 
-    if (phase !== "lista" || !activeCareer?.slug) {
-      setLoadState("ready");
-      setData(null);
-      return;
-    }
-
-    setLoadState("loading");
-    try {
-      const response = await fetchAcademicHistory(activeCareer.slug);
-      setData(response);
-      setLoadState("ready");
-    } catch (error) {
-      if (isNetworkError(error)) {
-        setLoadState("error");
+      if (phase !== "lista" || !activeCareer?.slug) {
+        setLoadState("ready");
+        setData(null);
         return;
       }
-      setLoadState("error");
-    }
-  }, [devState, phase, activeCareer]);
+
+      setLoadState("loading");
+      try {
+        const response = await fetchAcademicHistory(activeCareer.slug, signal);
+        if (signal?.aborted) return;
+        setData(response);
+        setLoadState("ready");
+      } catch (error) {
+        if (signal?.aborted || isRequestCancelled(error)) return;
+        if (isNetworkError(error)) {
+          setLoadState("error");
+          return;
+        }
+        setLoadState("error");
+      }
+    },
+    [devState, phase, activeCareer],
+  );
 
   useEffect(() => {
-    void load();
+    const controller = new AbortController();
+    void load(controller.signal);
+    return () => controller.abort();
   }, [load]);
 
   const isEmpty = useMemo(() => {

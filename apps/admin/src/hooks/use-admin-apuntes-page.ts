@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ApiError, isNetworkError } from "../lib/api";
+import { ApiError, isNetworkError, isRequestCancelled } from "../lib/api";
 import {
   deleteApunteLink,
   exportApuntesPlan,
@@ -56,25 +56,34 @@ export function useAdminApuntesPage() {
     }
   }, []);
 
-  const loadPlan = useCallback(async (carrera: string, plan: number) => {
-    setDataState("cargando");
-    setDataError(null);
-    setData(null);
-    try {
-      const response = await fetchApuntesPlan(carrera, plan);
-      setData(response);
-      setDataState(response.anios.length > 0 ? "ok" : "vacio");
-    } catch (error) {
-      if (error instanceof ApiError) {
-        setDataError(error.message);
-      } else if (isNetworkError(error)) {
-        setDataError("No pudimos cargar el banco de apuntes. Probá de nuevo.");
-      } else {
-        setDataError("No pudimos cargar el banco de apuntes. Probá de nuevo.");
+  const loadPlan = useCallback(
+    async (carrera: string, plan: number, signal?: AbortSignal) => {
+      setDataState("cargando");
+      setDataError(null);
+      setData(null);
+      try {
+        const response = await fetchApuntesPlan(carrera, plan, signal);
+        if (signal?.aborted) return;
+        setData(response);
+        setDataState(response.anios.length > 0 ? "ok" : "vacio");
+      } catch (error) {
+        if (signal?.aborted || isRequestCancelled(error)) return;
+        if (error instanceof ApiError) {
+          setDataError(error.message);
+        } else if (isNetworkError(error)) {
+          setDataError(
+            "No pudimos cargar el banco de apuntes. Probá de nuevo.",
+          );
+        } else {
+          setDataError(
+            "No pudimos cargar el banco de apuntes. Probá de nuevo.",
+          );
+        }
+        setDataState("error");
       }
-      setDataState("error");
-    }
-  }, []);
+    },
+    [],
+  );
 
   useEffect(() => {
     void loadCareers();
@@ -82,7 +91,9 @@ export function useAdminApuntesPage() {
 
   useEffect(() => {
     if (!selectedCarrera || selectedPlan === null) return;
-    void loadPlan(selectedCarrera, selectedPlan);
+    const controller = new AbortController();
+    void loadPlan(selectedCarrera, selectedPlan, controller.signal);
+    return () => controller.abort();
   }, [loadPlan, selectedCarrera, selectedPlan]);
 
   const career = useMemo(

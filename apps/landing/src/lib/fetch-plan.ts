@@ -1,5 +1,12 @@
 import type { PlanDetalle } from "../types/curriculum";
 import { FETCH_TIMEOUT_MS } from "./constants";
+import {
+  RequestCancelledError,
+  isRequestCancelled,
+  mergeAbortSignals,
+} from "./request-abort";
+
+export { isRequestCancelled };
 
 function isPlanDetalle(data: unknown): data is PlanDetalle {
   if (!data || typeof data !== "object") return false;
@@ -22,13 +29,19 @@ export async function fetchPublicPlan(
   baseUrl: string,
   carrera: string,
   anio: number,
+  callerSignal?: AbortSignal,
 ): Promise<PlanDetalle> {
-  const controller = new AbortController();
-  const timeout = window.setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+  const timeoutController = new AbortController();
+  const timeout = setTimeout(() => timeoutController.abort(), FETCH_TIMEOUT_MS);
+  const { signal, cleanup } = mergeAbortSignals(
+    callerSignal
+      ? [timeoutController.signal, callerSignal]
+      : [timeoutController.signal],
+  );
 
   try {
     const response = await fetch(`${baseUrl}/public/plans/${carrera}/${anio}`, {
-      signal: controller.signal,
+      signal,
       headers: { Accept: "application/json" },
     });
 
@@ -46,7 +59,13 @@ export async function fetchPublicPlan(
     }
 
     return data;
+  } catch (error) {
+    if (callerSignal?.aborted) {
+      throw new RequestCancelledError();
+    }
+    throw error;
   } finally {
-    window.clearTimeout(timeout);
+    clearTimeout(timeout);
+    cleanup();
   }
 }
