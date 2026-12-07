@@ -1,5 +1,6 @@
 import { Turnstile, type TurnstileInstance } from "@marsidev/react-turnstile";
-import { useId, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
+import { createGuardedTurnstileHandlers } from "../lib/turnstile-callbacks";
 import {
   TURNSTILE_MISSING_SITE_KEY,
   TURNSTILE_SITE_KEY,
@@ -12,6 +13,7 @@ type TurnstileFieldProps = {
   resetKey: number;
   disabled?: boolean;
   error?: string | null;
+  onWidgetError?: () => void;
 };
 
 export function TurnstileField({
@@ -20,9 +22,25 @@ export function TurnstileField({
   resetKey,
   disabled = false,
   error = null,
+  onWidgetError,
 }: TurnstileFieldProps) {
   const labelId = useId();
   const widgetRef = useRef<TurnstileInstance>(null);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  const handlers = createGuardedTurnstileHandlers({
+    isMounted: () => mountedRef.current,
+    onTokenChange,
+    resetWidget: () => widgetRef.current?.reset(),
+    onWidgetError,
+  });
 
   if (!TURNSTILE_SITE_KEY) {
     return (
@@ -48,12 +66,9 @@ export function TurnstileField({
           ref={widgetRef}
           siteKey={TURNSTILE_SITE_KEY}
           options={{ theme: "light", size: "flexible" }}
-          onSuccess={(value) => onTokenChange(value)}
-          onExpire={() => {
-            onTokenChange(null);
-            widgetRef.current?.reset();
-          }}
-          onError={() => onTokenChange(null)}
+          onSuccess={handlers.onSuccess}
+          onExpire={handlers.onExpire}
+          onError={handlers.onError}
         />
       </div>
       {error ? (
