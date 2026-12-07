@@ -41,15 +41,15 @@ export function ForgotPasswordPage() {
   const [turnstileResetKey, setTurnstileResetKey] = useState(0);
   const [turnstileError, setTurnstileError] = useState<string | null>(null);
 
-  const bumpTurnstileWidget = () => {
+  const refreshTurnstileWidget = () => {
     setTurnstileToken(null);
     setTurnstileResetKey((value) => value + 1);
   };
 
-  const resetRequestError = () => {
+  const retryAfterError = () => {
     setRequestError(null);
     setTurnstileError(null);
-    bumpTurnstileWidget();
+    refreshTurnstileWidget();
   };
 
   const isTurnstileFailure = (error: ApiError) =>
@@ -80,9 +80,11 @@ export function ForgotPasswordPage() {
     setLoading(true);
     try {
       await forgotPassword(trimmed, token);
+      setTurnstileToken(null);
       setSubmitted(true);
-      bumpTurnstileWidget();
     } catch (error) {
+      setLoading(false);
+
       if (error instanceof Error && error.message.includes("PUBLIC_API_URL")) {
         setRequestError("La API no está configurada en este entorno.");
         return;
@@ -92,19 +94,21 @@ export function ForgotPasswordPage() {
         setRequestError(
           "No pudimos enviar el enlace. Probá de nuevo en unos segundos.",
         );
+        refreshTurnstileWidget();
         return;
       }
 
       if (error instanceof ApiError) {
         if (isTurnstileFailure(error)) {
           setTurnstileError(TURNSTILE_VERIFICATION_ERROR);
-          bumpTurnstileWidget();
+          refreshTurnstileWidget();
           return;
         }
         if (error.status === 429) {
           setRequestError(
             "Demasiados intentos. Probá de nuevo en unos segundos.",
           );
+          refreshTurnstileWidget();
           return;
         }
         setRequestError(
@@ -112,15 +116,18 @@ export function ForgotPasswordPage() {
             ? "No pudimos enviar el enlace. Probá de nuevo en unos segundos."
             : error.message,
         );
+        refreshTurnstileWidget();
         return;
       }
 
       setRequestError(
         "No pudimos enviar el enlace. Probá de nuevo en unos segundos.",
       );
-    } finally {
-      setLoading(false);
+      refreshTurnstileWidget();
+      return;
     }
+
+    setLoading(false);
   };
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -158,6 +165,9 @@ export function ForgotPasswordPage() {
                 onTurnstileTokenChange={setTurnstileToken}
                 turnstileResetKey={turnstileResetKey}
                 turnstileError={turnstileError}
+                onTurnstileWidgetError={() =>
+                  setTurnstileError(TURNSTILE_VERIFICATION_ERROR)
+                }
               />
             ) : (
               <>
@@ -235,12 +245,15 @@ export function ForgotPasswordPage() {
                     resetKey={turnstileResetKey}
                     disabled={loading}
                     error={turnstileError}
+                    onWidgetError={() =>
+                      setTurnstileError(TURNSTILE_VERIFICATION_ERROR)
+                    }
                   />
 
                   {requestError ? (
                     <RequestErrorPanel
                       message={requestError}
-                      onRetry={resetRequestError}
+                      onRetry={retryAfterError}
                     />
                   ) : null}
 
@@ -274,6 +287,7 @@ function ConfirmationPanel({
   onTurnstileTokenChange,
   turnstileResetKey,
   turnstileError,
+  onTurnstileWidgetError,
 }: {
   loading: boolean;
   onResend: () => void;
@@ -281,6 +295,7 @@ function ConfirmationPanel({
   onTurnstileTokenChange: (token: string | null) => void;
   turnstileResetKey: number;
   turnstileError: string | null;
+  onTurnstileWidgetError: () => void;
 }) {
   return (
     <div className="py-2">
@@ -306,6 +321,7 @@ function ConfirmationPanel({
           resetKey={turnstileResetKey}
           disabled={loading}
           error={turnstileError}
+          onWidgetError={onTurnstileWidgetError}
         />
       </div>
 

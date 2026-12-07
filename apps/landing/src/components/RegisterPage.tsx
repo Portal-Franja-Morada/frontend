@@ -106,17 +106,21 @@ export function RegisterForm({ devActive, onSwitch }: RegisterFormProps) {
     return {};
   });
 
-  const bumpTurnstileWidget = () => {
+  const refreshTurnstileWidget = () => {
     setTurnstileToken(null);
     setTurnstileResetKey((value) => value + 1);
   };
 
-  const resetErrors = () => {
+  const clearFormErrors = () => {
     setRequestError(null);
     setEmailDuplicate(false);
     setFieldErrors({});
     setTurnstileError(null);
-    bumpTurnstileWidget();
+  };
+
+  const retryAfterError = () => {
+    clearFormErrors();
+    refreshTurnstileWidget();
   };
 
   const isTurnstileFailure = (error: ApiError) =>
@@ -130,7 +134,7 @@ export function RegisterForm({ devActive, onSwitch }: RegisterFormProps) {
       return;
     }
 
-    resetErrors();
+    clearFormErrors();
 
     const nextFieldErrors: FieldErrors = {};
 
@@ -167,10 +171,12 @@ export function RegisterForm({ devActive, onSwitch }: RegisterFormProps) {
         versionTerminos: TERMS_VERSION,
         turnstileToken,
       });
-      window.location.assign("/confirmar-email");
     } catch (error) {
+      setLoading(false);
+
       if (error instanceof ApiError && error.status === 409) {
         setEmailDuplicate(true);
+        setTurnstileToken(null);
         return;
       }
 
@@ -183,13 +189,14 @@ export function RegisterForm({ devActive, onSwitch }: RegisterFormProps) {
         setRequestError(
           "No pudimos crear tu cuenta. Tus datos siguen acá: probá de nuevo.",
         );
+        refreshTurnstileWidget();
         return;
       }
 
       if (error instanceof ApiError) {
         if (isTurnstileFailure(error)) {
           setTurnstileError(TURNSTILE_VERIFICATION_ERROR);
-          bumpTurnstileWidget();
+          refreshTurnstileWidget();
           return;
         }
         setRequestError(
@@ -197,15 +204,18 @@ export function RegisterForm({ devActive, onSwitch }: RegisterFormProps) {
             ? "No pudimos crear tu cuenta. Tus datos siguen acá: probá de nuevo."
             : error.message,
         );
+        refreshTurnstileWidget();
         return;
       }
 
       setRequestError(
         "No pudimos crear tu cuenta. Tus datos siguen acá: probá de nuevo.",
       );
-    } finally {
-      setLoading(false);
+      refreshTurnstileWidget();
+      return;
     }
+
+    window.location.assign("/confirmar-email");
   };
 
   return (
@@ -442,13 +452,16 @@ export function RegisterForm({ devActive, onSwitch }: RegisterFormProps) {
               resetKey={turnstileResetKey}
               disabled={loading}
               error={turnstileError}
+              onWidgetError={() =>
+                setTurnstileError(TURNSTILE_VERIFICATION_ERROR)
+              }
             />
 
             {requestError ? (
               <RequestErrorPanel
                 title="Algo no salió bien"
                 message={requestError}
-                onRetry={resetErrors}
+                onRetry={retryAfterError}
               />
             ) : null}
 
