@@ -19,6 +19,11 @@ import {
 } from "../lib/auth-constants";
 import { authInputClassName, authInputErrorClassName } from "../lib/auth-form";
 import { readRegisterDevState } from "../lib/register-dev-state";
+import {
+  TURNSTILE_SITE_KEY,
+  TURNSTILE_VERIFICATION_ERROR,
+} from "../lib/turnstile-constants";
+import { TurnstileField } from "./TurnstileField";
 
 type FieldErrors = {
   password?: string;
@@ -85,6 +90,9 @@ export function RegisterForm({ devActive, onSwitch }: RegisterFormProps) {
       ? "No pudimos crear tu cuenta. Tus datos siguen acá: probá de nuevo."
       : null,
   );
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
+  const [turnstileError, setTurnstileError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>(() => {
     if (devState === "contraseñas") {
       return { confirmPassword: "Las contraseñas no coinciden." };
@@ -98,11 +106,23 @@ export function RegisterForm({ devActive, onSwitch }: RegisterFormProps) {
     return {};
   });
 
+  const bumpTurnstileWidget = () => {
+    setTurnstileToken(null);
+    setTurnstileResetKey((value) => value + 1);
+  };
+
   const resetErrors = () => {
     setRequestError(null);
     setEmailDuplicate(false);
     setFieldErrors({});
+    setTurnstileError(null);
+    bumpTurnstileWidget();
   };
+
+  const isTurnstileFailure = (error: ApiError) =>
+    error.status === 400 &&
+    error.code === "BAD_REQUEST" &&
+    error.message.includes("humano");
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -132,6 +152,11 @@ export function RegisterForm({ devActive, onSwitch }: RegisterFormProps) {
       return;
     }
 
+    if (!turnstileToken) {
+      setTurnstileError(TURNSTILE_VERIFICATION_ERROR);
+      return;
+    }
+
     setLoading(true);
 
     try {
@@ -140,6 +165,7 @@ export function RegisterForm({ devActive, onSwitch }: RegisterFormProps) {
         password,
         consentimiento: true,
         versionTerminos: TERMS_VERSION,
+        turnstileToken,
       });
       window.location.assign("/confirmar-email");
     } catch (error) {
@@ -161,6 +187,11 @@ export function RegisterForm({ devActive, onSwitch }: RegisterFormProps) {
       }
 
       if (error instanceof ApiError) {
+        if (isTurnstileFailure(error)) {
+          setTurnstileError(TURNSTILE_VERIFICATION_ERROR);
+          bumpTurnstileWidget();
+          return;
+        }
         setRequestError(
           error.status >= 500
             ? "No pudimos crear tu cuenta. Tus datos siguen acá: probá de nuevo."
@@ -400,6 +431,19 @@ export function RegisterForm({ devActive, onSwitch }: RegisterFormProps) {
               </p>
             ) : null}
 
+            <TurnstileField
+              token={turnstileToken}
+              onTokenChange={(value) => {
+                setTurnstileToken(value);
+                if (value) {
+                  setTurnstileError(null);
+                }
+              }}
+              resetKey={turnstileResetKey}
+              disabled={loading}
+              error={turnstileError}
+            />
+
             {requestError ? (
               <RequestErrorPanel
                 title="Algo no salió bien"
@@ -410,7 +454,7 @@ export function RegisterForm({ devActive, onSwitch }: RegisterFormProps) {
 
             <Button
               type="submit"
-              disabled={loading}
+              disabled={loading || !turnstileToken || !TURNSTILE_SITE_KEY}
               className={cn(
                 "auth-card__submit h-12 w-full rounded-lg bg-franja-morada text-sm font-bold text-white hover:bg-franja-morada/90",
               )}

@@ -10,6 +10,11 @@ import {
   isEmailComplete,
 } from "../lib/email-validation";
 import { readForgotPasswordDevState } from "../lib/forgot-password-dev-state";
+import {
+  TURNSTILE_SITE_KEY,
+  TURNSTILE_VERIFICATION_ERROR,
+} from "../lib/turnstile-constants";
+import { TurnstileField } from "./TurnstileField";
 
 export function ForgotPasswordPage() {
   const emailId = useId();
@@ -32,18 +37,34 @@ export function ForgotPasswordPage() {
       ? "No pudimos enviar el enlace. Probá de nuevo en unos segundos."
       : null,
   );
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
+  const [turnstileError, setTurnstileError] = useState<string | null>(null);
+
+  const bumpTurnstileWidget = () => {
+    setTurnstileToken(null);
+    setTurnstileResetKey((value) => value + 1);
+  };
 
   const resetRequestError = () => {
     setRequestError(null);
+    setTurnstileError(null);
+    bumpTurnstileWidget();
   };
 
-  const submitEmail = async (value: string) => {
+  const isTurnstileFailure = (error: ApiError) =>
+    error.status === 400 &&
+    error.code === "BAD_REQUEST" &&
+    error.message.includes("humano");
+
+  const submitEmail = async (value: string, token: string | null) => {
     if (devState) {
       return;
     }
 
     setEmailError(null);
     setRequestError(null);
+    setTurnstileError(null);
 
     const trimmed = value.trim();
     if (!isEmailComplete(trimmed)) {
@@ -51,10 +72,16 @@ export function ForgotPasswordPage() {
       return;
     }
 
+    if (!token) {
+      setTurnstileError(TURNSTILE_VERIFICATION_ERROR);
+      return;
+    }
+
     setLoading(true);
     try {
-      await forgotPassword(trimmed);
+      await forgotPassword(trimmed, token);
       setSubmitted(true);
+      bumpTurnstileWidget();
     } catch (error) {
       if (error instanceof Error && error.message.includes("PUBLIC_API_URL")) {
         setRequestError("La API no está configurada en este entorno.");
@@ -69,6 +96,11 @@ export function ForgotPasswordPage() {
       }
 
       if (error instanceof ApiError) {
+        if (isTurnstileFailure(error)) {
+          setTurnstileError(TURNSTILE_VERIFICATION_ERROR);
+          bumpTurnstileWidget();
+          return;
+        }
         if (error.status === 429) {
           setRequestError(
             "Demasiados intentos. Probá de nuevo en unos segundos.",
@@ -93,11 +125,11 @@ export function ForgotPasswordPage() {
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    void submitEmail(email);
+    void submitEmail(email, turnstileToken);
   };
 
   const handleResend = () => {
-    void submitEmail(email);
+    void submitEmail(email, turnstileToken);
   };
 
   return (
@@ -119,7 +151,14 @@ export function ForgotPasswordPage() {
         <div className="mx-auto w-full max-w-[560px]">
           <div className="rounded-xl bg-white p-6 shadow-sm lg:p-10">
             {submitted ? (
-              <ConfirmationPanel loading={loading} onResend={handleResend} />
+              <ConfirmationPanel
+                loading={loading}
+                onResend={handleResend}
+                turnstileToken={turnstileToken}
+                onTurnstileTokenChange={setTurnstileToken}
+                turnstileResetKey={turnstileResetKey}
+                turnstileError={turnstileError}
+              />
             ) : (
               <>
                 <p className="text-xs font-bold uppercase tracking-wide text-franja-morada">
@@ -185,6 +224,19 @@ export function ForgotPasswordPage() {
                     ) : null}
                   </div>
 
+                  <TurnstileField
+                    token={turnstileToken}
+                    onTokenChange={(value) => {
+                      setTurnstileToken(value);
+                      if (value) {
+                        setTurnstileError(null);
+                      }
+                    }}
+                    resetKey={turnstileResetKey}
+                    disabled={loading}
+                    error={turnstileError}
+                  />
+
                   {requestError ? (
                     <RequestErrorPanel
                       message={requestError}
@@ -194,7 +246,7 @@ export function ForgotPasswordPage() {
 
                   <Button
                     type="submit"
-                    disabled={loading}
+                    disabled={loading || !turnstileToken || !TURNSTILE_SITE_KEY}
                     className={cn(
                       "h-12 w-full rounded-lg bg-franja-morada text-sm font-bold text-white hover:bg-franja-morada/90",
                     )}
@@ -218,9 +270,17 @@ export function ForgotPasswordPage() {
 function ConfirmationPanel({
   loading,
   onResend,
+  turnstileToken,
+  onTurnstileTokenChange,
+  turnstileResetKey,
+  turnstileError,
 }: {
   loading: boolean;
   onResend: () => void;
+  turnstileToken: string | null;
+  onTurnstileTokenChange: (token: string | null) => void;
+  turnstileResetKey: number;
+  turnstileError: string | null;
 }) {
   return (
     <div className="py-2">
@@ -239,9 +299,19 @@ function ConfirmationPanel({
 
       <BackToLoginLink className="mt-8" />
 
+      <div className="mt-6">
+        <TurnstileField
+          token={turnstileToken}
+          onTokenChange={onTurnstileTokenChange}
+          resetKey={turnstileResetKey}
+          disabled={loading}
+          error={turnstileError}
+        />
+      </div>
+
       <Button
         type="button"
-        disabled={loading}
+        disabled={loading || !turnstileToken || !TURNSTILE_SITE_KEY}
         onClick={onResend}
         className={cn(
           "mt-3 h-[50px] w-full rounded-lg border border-franja-border bg-white text-sm font-bold text-franja-morada hover:bg-franja-rose",

@@ -17,6 +17,7 @@ export type RegisterPayload = {
   password: string;
   consentimiento: true;
   versionTerminos: typeof TERMS_VERSION;
+  turnstileToken: string;
 };
 
 function isMeResponse(data: unknown): data is MeResponse {
@@ -173,11 +174,17 @@ export async function register(payload: RegisterPayload): Promise<void> {
   }
 }
 
-export async function forgotPassword(email: string): Promise<void> {
+export async function forgotPassword(
+  email: string,
+  turnstileToken: string,
+): Promise<void> {
   const response = await apiFetch("/auth/forgot-password", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email: email.trim().toLowerCase() }),
+    body: JSON.stringify({
+      email: email.trim().toLowerCase(),
+      turnstileToken,
+    }),
   });
 
   if (!response.ok) {
