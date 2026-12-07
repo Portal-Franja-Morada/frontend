@@ -1,6 +1,7 @@
 import { EmptyState } from "@franja/ui/components/empty-state";
 import { ErrorState } from "@franja/ui/components/error-state";
-import { LoadingState } from "@franja/ui/components/loading-state";
+import type { EventDetailInitial } from "../lib/load-public-content";
+import { ArticleSkeleton } from "./ContentSkeleton";
 import { useState } from "react";
 import { useEventDetail } from "../hooks/use-event-detail";
 import { CalendarConfirmBanner } from "./CalendarConfirmBanner";
@@ -12,12 +13,15 @@ import { ContentGallery } from "./ContentGallery";
 import { OptimizedImage } from "./OptimizedImage";
 import { PostMarkdown } from "./PostMarkdown";
 
-export function EventDetailPage() {
-  const { event, dataState, retry } = useEventDetail();
+export function EventDetailPage({
+  initial,
+  currentPath,
+}: {
+  initial: EventDetailInitial;
+  currentPath: string;
+}) {
+  const { event, dataState, retry } = useEventDetail(initial);
   const [showCalendarBanner, setShowCalendarBanner] = useState(false);
-
-  const currentPath =
-    typeof window !== "undefined" ? window.location.pathname : "/eventos";
   const breadcrumbTitle = event?.title ?? null;
 
   return (
@@ -60,7 +64,7 @@ export function EventDetailPage() {
 
         <div className="px-5 py-6 lg:px-20 lg:py-16">
           <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-10">
-            {dataState === "cargando" ? <LoadingState /> : null}
+            {dataState === "cargando" ? <ArticleSkeleton /> : null}
             {dataState === "vacio" ? (
               <EmptyState message="Este evento ya no está disponible." />
             ) : null}

@@ -1,125 +1,59 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import type { DataState } from "../lib/data-state";
 import { readPreviewDataState } from "../lib/data-state";
-import { DEFAULT_NEWS_IMAGE } from "../lib/constants";
 import {
-  EventNotFoundError,
-  fetchPublicEvent,
-  getApiBaseUrl,
-} from "../lib/fetch-event";
-import { formatEventDateLong, formatEventTimeRange } from "../lib/dates";
+  loadEventDetail,
+  type EventDetailInitial,
+  type EventDetailView,
+} from "../lib/load-public-content";
 import { parseEventSlugFromPathname } from "../lib/post-slug";
-import type { PublicEventDetail } from "../types/content";
 
 type FetchStatus = "idle" | "loading" | "not_found" | "error" | "ok";
 
-export type EventDetailView = {
-  slug: string;
-  title: string;
-  description: string;
-  image: string;
-  imageAlt: string;
-  gallery: string[];
-  dateLabel: string;
-  timeLabel: string;
-  location: string;
-  googleCalendarUrl: string;
-};
+export type { EventDetailView };
 
-const MISSING_API_URL_MESSAGE =
-  "[@franja/landing] Falta PUBLIC_API_URL. Definila en apps/landing/.env para cargar datos del backend.";
-
-const DOCUMENT_TITLE_SUFFIX = " | Franja Morada · Económicas";
-
-function mapEventDetail(event: PublicEventDetail): EventDetailView {
-  return {
-    slug: event.slug,
-    title: event.titulo,
-    description: event.descripcion,
-    image: event.imagenUrl ?? DEFAULT_NEWS_IMAGE,
-    imageAlt: event.titulo,
-    gallery: event.galeria.map((item) => item.url),
-    dateLabel: formatEventDateLong(event.inicio),
-    timeLabel: formatEventTimeRange(event.inicio, event.fin),
-    location: event.lugar,
-    googleCalendarUrl: event.googleCalendarUrl,
-  };
+function statusFrom(state: DataState): FetchStatus {
+  if (state === "cargando") return "loading";
+  if (state === "vacio") return "not_found";
+  if (state === "error") return "error";
+  return "ok";
 }
 
 function resolveDataState(
   preview: DataState | null,
   fetchStatus: FetchStatus,
 ): DataState {
-  if (preview) {
-    return preview;
-  }
-  if (fetchStatus === "loading") {
-    return "cargando";
-  }
-  if (fetchStatus === "not_found") {
-    return "vacio";
-  }
-  if (fetchStatus === "error") {
-    return "error";
-  }
+  if (preview) return preview;
+  if (fetchStatus === "loading") return "cargando";
+  if (fetchStatus === "not_found") return "vacio";
+  if (fetchStatus === "error") return "error";
   return "ok";
 }
 
-export function useEventDetail() {
+export function useEventDetail(initial: EventDetailInitial) {
   const previewState = readPreviewDataState();
   const slug =
     typeof window !== "undefined"
       ? parseEventSlugFromPathname(window.location.pathname)
-      : null;
+      : (initial.event?.slug ?? null);
 
-  const [event, setEvent] = useState<EventDetailView | null>(null);
-  const [fetchStatus, setFetchStatus] = useState<FetchStatus>(() => {
-    if (previewState || getApiBaseUrl()) {
-      return "loading";
-    }
-    return "error";
-  });
+  const [event, setEvent] = useState<EventDetailView | null>(initial.event);
+  const [fetchStatus, setFetchStatus] = useState<FetchStatus>(
+    statusFrom(initial.dataState),
+  );
 
   const load = useCallback(async () => {
-    const baseUrl = getApiBaseUrl();
-    const currentSlug = parseEventSlugFromPathname(window.location.pathname);
-
-    if (!currentSlug) {
-      setEvent(null);
-      setFetchStatus("not_found");
-      return;
+    const currentSlug =
+      parseEventSlugFromPathname(window.location.pathname) ??
+      initial.event?.slug ??
+      "";
+    const next = await loadEventDetail(currentSlug, window.location.search);
+    setEvent(next.event);
+    setFetchStatus(statusFrom(next.dataState));
+    if (next.dataState === "ok") {
+      document.title = next.documentTitle;
     }
-
-    if (!baseUrl) {
-      console.warn(MISSING_API_URL_MESSAGE);
-      setEvent(null);
-      setFetchStatus("error");
-      return;
-    }
-
-    setFetchStatus("loading");
-    try {
-      const data = await fetchPublicEvent(baseUrl, currentSlug);
-      const mapped = mapEventDetail(data);
-      setEvent(mapped);
-      setFetchStatus("ok");
-      document.title = `${mapped.title}${DOCUMENT_TITLE_SUFFIX}`;
-    } catch (error) {
-      setEvent(null);
-      if (error instanceof EventNotFoundError) {
-        setFetchStatus("not_found");
-        return;
-      }
-      setFetchStatus("error");
-    }
-  }, []);
-
-  useEffect(() => {
-    if (previewState) {
-      return;
-    }
-    void load();
-  }, [load, previewState]);
+  }, [initial.event?.slug]);
 
   const clearPreviewAndReload = useCallback(() => {
     const url = new URL(window.location.href);

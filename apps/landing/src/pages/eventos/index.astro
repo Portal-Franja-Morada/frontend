@@ -1,8 +1,18 @@
 ---
+export const prerender = false;
+
 import Layout from "../../layouts/Layout.astro";
 import { EventsListPage } from "../../components/EventsListPage";
+import { applyContentCache } from "../../lib/content-cache";
+import { loadEventsList } from "../../lib/load-public-content";
+
+const initial = await loadEventsList(Astro.url.search);
+if (initial.redirectTo) {
+  return Astro.redirect(initial.redirectTo);
+}
+applyContentCache(Astro.response.headers, initial.dataState === "error");
 ---
 
 <Layout title="Eventos | Franja Morada · Económicas">
-  <EventsListPage client:load />
+  <EventsListPage initial={initial} client:load />
 </Layout>

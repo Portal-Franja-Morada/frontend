@@ -1,7 +1,8 @@
 import { buttonVariants } from "@franja/ui/components/button";
 import { EmptyState } from "@franja/ui/components/empty-state";
 import { ErrorState } from "@franja/ui/components/error-state";
-import { LoadingState } from "@franja/ui/components/loading-state";
+import type { PostDetailInitial } from "../lib/load-public-content";
+import { ArticleSkeleton } from "./ContentSkeleton";
 import { cn } from "@franja/ui/lib/utils";
 import { useCallback, useState } from "react";
 import { usePostDetail } from "../hooks/use-post-detail";
@@ -12,11 +13,15 @@ import { ContentGallery } from "./ContentGallery";
 import { OptimizedImage } from "./OptimizedImage";
 import { PostMarkdown } from "./PostMarkdown";
 
-export function NewsDetailPage() {
-  const { post, dataState, retry } = usePostDetail();
+export function NewsDetailPage({
+  initial,
+  currentPath,
+}: {
+  initial: PostDetailInitial;
+  currentPath: string;
+}) {
+  const { post, dataState, retry } = usePostDetail(initial);
   const [shareMessage, setShareMessage] = useState("");
-  const currentPath =
-    typeof window !== "undefined" ? window.location.pathname : "/novedades";
 
   const breadcrumbTitle = post?.title ?? null;
 
@@ -81,7 +86,7 @@ export function NewsDetailPage() {
 
         <div className="px-5 py-6 lg:px-60 lg:py-16">
           <div className="mx-auto flex w-full max-w-[960px] flex-col gap-6">
-            {dataState === "cargando" ? <LoadingState /> : null}
+            {dataState === "cargando" ? <ArticleSkeleton /> : null}
             {dataState === "vacio" ? (
               <EmptyState message="Esta novedad ya no está disponible." />
             ) : null}

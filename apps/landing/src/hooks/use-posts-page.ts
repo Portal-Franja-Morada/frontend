@@ -1,93 +1,49 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import type { DataState } from "../lib/data-state";
 import { readPreviewDataState } from "../lib/data-state";
-import { fetchPublicPosts, getApiBaseUrl } from "../lib/fetch-posts";
-import { mapPublicPostToNewsItem } from "../lib/map-post";
-import {
-  parsePostsPage,
-  postsRange,
-  totalPages,
-  visiblePageNumbers,
-} from "../lib/pagination";
-import type { NewsItem } from "../types/view";
+import { loadNewsList, type NewsListInitial } from "../lib/load-public-content";
+import { postsRange, totalPages, visiblePageNumbers } from "../lib/pagination";
 
 type FetchStatus = "idle" | "loading" | "error" | "ok";
 
-const MISSING_API_URL_MESSAGE =
-  "[@franja/landing] Falta PUBLIC_API_URL. Definila en apps/landing/.env para cargar datos del backend.";
+function statusFrom(state: DataState): FetchStatus {
+  if (state === "cargando") return "loading";
+  if (state === "error") return "error";
+  return "ok";
+}
 
 function resolveDataState(
   preview: DataState | null,
   fetchStatus: FetchStatus,
   total: number,
 ): DataState {
-  if (preview) {
-    return preview;
-  }
-  if (fetchStatus === "loading") {
-    return "cargando";
-  }
-  if (fetchStatus === "error") {
-    return "error";
-  }
-  if (total === 0) {
-    return "vacio";
-  }
+  if (preview) return preview;
+  if (fetchStatus === "loading") return "cargando";
+  if (fetchStatus === "error") return "error";
+  if (total === 0) return "vacio";
   return "ok";
 }
 
-export function usePostsPage() {
+export function usePostsPage(initial: NewsListInitial) {
   const previewState = readPreviewDataState();
-  const [news, setNews] = useState<NewsItem[]>([]);
-  const [page, setPage] = useState(1);
-  const [total, setTotal] = useState(0);
+  const [news, setNews] = useState(initial.news);
+  const [page, setPage] = useState(initial.page);
+  const [total, setTotal] = useState(initial.total);
   const [fetchStatus, setFetchStatus] = useState<FetchStatus>(
-    getApiBaseUrl() ? "loading" : "error",
+    statusFrom(initial.dataState),
   );
 
   const load = useCallback(async () => {
-    const baseUrl = getApiBaseUrl();
-    const requestedPage = parsePostsPage(window.location.search);
-
-    if (!baseUrl) {
-      console.warn(MISSING_API_URL_MESSAGE);
-      setNews([]);
-      setPage(requestedPage);
-      setTotal(0);
-      setFetchStatus("error");
+    const next = await loadNewsList(window.location.search);
+    if (next.redirectTo) {
+      window.location.replace(next.redirectTo);
       return;
     }
-
-    setFetchStatus("loading");
-    try {
-      const data = await fetchPublicPosts(baseUrl, requestedPage);
-      const pages = totalPages(data.total);
-
-      if (data.total > 0 && data.items.length === 0 && pages > 0) {
-        const url = new URL(window.location.href);
-        url.searchParams.set("page", String(pages));
-        window.location.replace(url.toString());
-        return;
-      }
-
-      setNews(data.items.map(mapPublicPostToNewsItem));
-      setPage(data.page);
-      setTotal(data.total);
-      setFetchStatus("ok");
-    } catch {
-      setNews([]);
-      setPage(requestedPage);
-      setTotal(0);
-      setFetchStatus("error");
-    }
+    setNews(next.news);
+    setPage(next.page);
+    setTotal(next.total);
+    setFetchStatus(statusFrom(next.dataState));
   }, []);
-
-  useEffect(() => {
-    if (previewState) {
-      return;
-    }
-    void load();
-  }, [load, previewState]);
 
   const clearPreviewAndReload = useCallback(() => {
     const url = new URL(window.location.href);

@@ -1,10 +1,18 @@
 ---
+export const prerender = false;
+
 import Layout from "../layouts/Layout.astro";
 import IntroSphere from "../components/IntroSphere.astro";
 import { LandingPage } from "../components/LandingPage";
+import { applyContentCache } from "../lib/content-cache";
+import { loadHome } from "../lib/load-public-content";
+
+const initial = await loadHome(Astro.url.search);
+const failed = initial.eventsState === "error" && initial.newsState === "error";
+applyContentCache(Astro.response.headers, failed);
 ---
 
 <Layout title="Franja Morada · Económicas | Portal de estudiantes">
   <IntroSphere />
-  <LandingPage client:load />
+  <LandingPage initial={initial} client:load />
 </Layout>

@@ -178,7 +178,8 @@ function useNavPill(activeIndex: number) {
     );
     window.addEventListener("resize", () => place(true), opts);
 
-    // Tamaño de fuente del navegador, carga de Montserrat, cambio a escritorio.
+    // Tamaño de fuente del navegador, el swap de Montserrat (el fallback
+    // calza en promedio, no en cada palabra) y el cambio a escritorio.
     const ro = new ResizeObserver(() => place(true));
     ro.observe(nav);
     document.fonts?.ready.then(() => place(true));

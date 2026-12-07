@@ -1,5 +1,7 @@
 ---
 import "../styles/landing.css";
+import montserrat400 from "../../../../packages/ui/src/fonts/montserrat-latin-400-normal.woff2?url";
+import montserrat700 from "../../../../packages/ui/src/fonts/montserrat-latin-700-normal.woff2?url";
 
 interface Props {
   title?: string;
@@ -20,6 +22,20 @@ const { title = "Franja Morada · Económicas" } = Astro.props;
       content="Portal de estudiantes de Ciencias Económicas, UNNE. Información, herramientas y comunidad Franja Morada."
     />
     <meta name="generator" content={Astro.generator} />
+    <link
+      rel="preload"
+      href={montserrat700}
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href={montserrat400}
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
     <title>{title}</title>
   </head>
   <body>

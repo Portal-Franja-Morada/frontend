@@ -1,71 +1,50 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import type { DataState } from "../lib/data-state";
-import { readPreviewDataState, sectionDataState } from "../lib/data-state";
-import { fetchPublicHome, getApiBaseUrl } from "../lib/fetch-home";
-import { mapHomeResponse } from "../lib/map-home";
+import { readPreviewDataState } from "../lib/data-state";
+import { loadHome, type HomeInitial } from "../lib/load-public-content";
 import type { AgendaEvent, NewsItem } from "../types/view";
 
 type FetchStatus = "idle" | "loading" | "error" | "ok";
 
-type HomeData = {
-  events: AgendaEvent[];
-  news: NewsItem[];
-  eventsState: DataState;
-  newsState: DataState;
-  retry: () => void;
-};
+function statusFrom(state: DataState): FetchStatus {
+  if (state === "cargando") return "loading";
+  if (state === "error") return "error";
+  return "ok";
+}
 
-const emptyHomeData = (preview: DataState): HomeData => ({
-  events: [],
-  news: [],
-  eventsState: preview,
-  newsState: preview,
-  retry: () => undefined,
-});
+function sectionState(status: FetchStatus, count: number): DataState {
+  if (status === "loading") return "cargando";
+  if (status === "error") return "error";
+  if (count === 0) return "vacio";
+  return "ok";
+}
 
-const MISSING_API_URL_MESSAGE =
-  "[@franja/landing] Falta PUBLIC_API_URL. Definila en apps/landing/.env para cargar datos del backend.";
-
-export function useHomeData(): HomeData {
-  const apiBaseUrl = getApiBaseUrl();
+export function useHomeData(initial: HomeInitial) {
   const previewState = readPreviewDataState();
-
-  const [events, setEvents] = useState<AgendaEvent[]>([]);
-  const [news, setNews] = useState<NewsItem[]>([]);
+  const [events, setEvents] = useState<AgendaEvent[]>(initial.events);
+  const [news, setNews] = useState<NewsItem[]>(initial.news);
   const [fetchStatus, setFetchStatus] = useState<FetchStatus>(
-    apiBaseUrl ? "loading" : "error",
+    statusFrom(
+      initial.eventsState === "error" || initial.newsState === "error"
+        ? "error"
+        : initial.eventsState === "cargando" || initial.newsState === "cargando"
+          ? "cargando"
+          : "ok",
+    ),
   );
 
   const load = useCallback(async () => {
-    const baseUrl = getApiBaseUrl();
-    if (!baseUrl) {
-      console.warn(MISSING_API_URL_MESSAGE);
-      setEvents([]);
-      setNews([]);
-      setFetchStatus("error");
-      return;
-    }
-
-    setFetchStatus("loading");
-    try {
-      const data = await fetchPublicHome(baseUrl);
-      const mapped = mapHomeResponse(data);
-      setEvents(mapped.events);
-      setNews(mapped.news);
-      setFetchStatus("ok");
-    } catch {
-      setEvents([]);
-      setNews([]);
-      setFetchStatus("error");
-    }
+    const next = await loadHome(window.location.search);
+    setEvents(next.events);
+    setNews(next.news);
+    setFetchStatus(
+      statusFrom(
+        next.eventsState === "error" || next.newsState === "error"
+          ? "error"
+          : "ok",
+      ),
+    );
   }, []);
-
-  useEffect(() => {
-    if (previewState) {
-      return;
-    }
-    void load();
-  }, [load, previewState]);
 
   const clearPreviewAndReload = useCallback(() => {
     const url = new URL(window.location.href);
@@ -75,16 +54,22 @@ export function useHomeData(): HomeData {
 
   if (previewState) {
     return {
-      ...emptyHomeData(previewState),
+      events: [] as AgendaEvent[],
+      news: [] as NewsItem[],
+      eventsState: previewState,
+      newsState: previewState,
       retry: previewState === "error" ? clearPreviewAndReload : load,
     };
   }
 
+  const eventsState = sectionState(fetchStatus, events.length);
+  const newsState = sectionState(fetchStatus, news.length);
+
   return {
     events,
     news,
-    eventsState: sectionDataState(fetchStatus, events.length),
-    newsState: sectionDataState(fetchStatus, news.length),
+    eventsState,
+    newsState,
     retry: load,
   };
 }

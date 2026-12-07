@@ -20,7 +20,7 @@ export function getApiBaseUrl(): string | null {
 
 export async function fetchPublicHome(baseUrl: string): Promise<HomeResponse> {
   const controller = new AbortController();
-  const timeout = window.setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+  const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
 
   try {
     const response = await fetch(`${baseUrl}/public/home`, {
@@ -39,6 +39,6 @@ export async function fetchPublicHome(baseUrl: string): Promise<HomeResponse> {
 
     return data;
   } finally {
-    window.clearTimeout(timeout);
+    clearTimeout(timeout);
   }
 }

@@ -1,13 +1,20 @@
 ---
+export const prerender = false;
+
 import Layout from "../../layouts/Layout.astro";
 import { NewsDetailPage } from "../../components/NewsDetailPage";
-import { DETAIL_SHELL_SLUG } from "../../lib/constants";
+import { applyContentCache } from "../../lib/content-cache";
+import { loadPostDetail } from "../../lib/load-public-content";
 
-export function getStaticPaths() {
-  return [{ params: { slug: DETAIL_SHELL_SLUG } }];
-}
+const slug = Astro.params.slug ?? "";
+const initial = await loadPostDetail(slug, Astro.url.search);
+applyContentCache(Astro.response.headers, initial.dataState === "error");
 ---
 
-<Layout title="Novedad | Franja Morada · Económicas">
-  <NewsDetailPage client:load />
+<Layout title={initial.documentTitle}>
+  <NewsDetailPage
+    initial={initial}
+    currentPath={`/novedades/${slug}`}
+    client:load
+  />
 </Layout>

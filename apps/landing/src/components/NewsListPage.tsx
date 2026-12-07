@@ -1,16 +1,17 @@
 import { EmptyState } from "@franja/ui/components/empty-state";
 import { ErrorState } from "@franja/ui/components/error-state";
-import { LoadingState } from "@franja/ui/components/loading-state";
 import { usePostsPage } from "../hooks/use-posts-page";
+import type { NewsListInitial } from "../lib/load-public-content";
+import { CardGridSkeleton } from "./ContentSkeleton";
 import { Footer } from "./Footer";
 import { GoldCorner } from "./GoldCorner";
 import { Header } from "./Header";
 import { NewsCard } from "./NewsCard";
 import { NewsPagination } from "./NewsPagination";
 
-export function NewsListPage() {
+export function NewsListPage({ initial }: { initial: NewsListInitial }) {
   const { news, dataState, page, total, pages, from, to, pageNumbers, retry } =
-    usePostsPage();
+    usePostsPage(initial);
 
   return (
     <>
@@ -43,7 +44,7 @@ export function NewsListPage() {
               Enterate de lo que pasa en Económicas.
             </p>
 
-            {dataState === "cargando" ? <LoadingState /> : null}
+            {dataState === "cargando" ? <CardGridSkeleton /> : null}
             {dataState === "vacio" ? (
               <EmptyState message="Todavía no hay novedades cargadas" />
             ) : null}
