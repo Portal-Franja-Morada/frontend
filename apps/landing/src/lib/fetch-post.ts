@@ -37,7 +37,7 @@ export async function fetchPublicPost(
   slug: string,
 ): Promise<PublicPostDetail> {
   const controller = new AbortController();
-  const timeout = window.setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+  const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
 
   try {
     const encodedSlug = encodeURIComponent(slug);
@@ -61,7 +61,7 @@ export async function fetchPublicPost(
 
     return data;
   } finally {
-    window.clearTimeout(timeout);
+    clearTimeout(timeout);
   }
 }
 

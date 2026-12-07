@@ -83,7 +83,7 @@ pnpm typecheck      # astro check en landing y tsc --noEmit en ui/admin
 - Fechas con los helpers de `dates.ts`, en hora de Argentina.
 - Estados cargando, vacío y error (con "Reintentar"). `?estado=` solo en DEV.
 - Reusá componentes de `@franja/ui` antes de crear nuevos. Cambios a cosas compartidas, en un PR aparte.
-- Rutas con slug en landing: `[slug].astro` con `getStaticPaths` solo para `_`, rewrite en middleware (dev) y en `vercel.json` (prod).
+- Detalle de novedades y eventos en la landing: se renderiza en el servidor con el slug real (`prerender = false`). El resto de las páginas sigue estático.
 
 ## Seguridad
 

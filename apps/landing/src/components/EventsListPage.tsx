@@ -1,7 +1,8 @@
 import { EmptyState } from "@franja/ui/components/empty-state";
 import { ErrorState } from "@franja/ui/components/error-state";
-import { LoadingState } from "@franja/ui/components/loading-state";
 import { useEventsPage } from "../hooks/use-events-page";
+import type { EventsListInitial } from "../lib/load-public-content";
+import { CardGridSkeleton } from "./ContentSkeleton";
 import { EventListCard } from "./EventListCard";
 import { EventsDateFilter } from "./EventsDateFilter";
 import { EventsPagination } from "./EventsPagination";
@@ -9,7 +10,7 @@ import { Footer } from "./Footer";
 import { GoldCorner } from "./GoldCorner";
 import { Header } from "./Header";
 
-export function EventsListPage() {
+export function EventsListPage({ initial }: { initial: EventsListInitial }) {
   const {
     events,
     dataState,
@@ -21,7 +22,7 @@ export function EventsListPage() {
     pageNumbers,
     periodLabel,
     retry,
-  } = useEventsPage();
+  } = useEventsPage(initial);
 
   return (
     <>
@@ -58,7 +59,7 @@ export function EventsListPage() {
               <EventsDateFilter periodLabel={periodLabel} />
             ) : null}
 
-            {dataState === "cargando" ? <LoadingState /> : null}
+            {dataState === "cargando" ? <CardGridSkeleton /> : null}
             {dataState === "vacio" ? (
               <EmptyState message="Todavía no hay eventos cargados" />
             ) : null}

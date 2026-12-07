@@ -40,7 +40,7 @@ export async function fetchPublicEvent(
   slug: string,
 ): Promise<PublicEventDetail> {
   const controller = new AbortController();
-  const timeout = window.setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+  const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
 
   try {
     const encodedSlug = encodeURIComponent(slug);
@@ -64,7 +64,7 @@ export async function fetchPublicEvent(
 
     return data;
   } finally {
-    window.clearTimeout(timeout);
+    clearTimeout(timeout);
   }
 }
 

@@ -9,6 +9,8 @@ Sitio público del portal (Astro). Los comandos del monorepo están en la raíz,
 
 `PUBLIC_API_URL` es obligatoria: sin ella, agenda y novedades muestran el estado de error.
 
+Home, novedades y eventos (listado y detalle) se arman en el servidor en cada request y el CDN los cachea cerca de un minuto. Publicar desde el admin se ve sin volver a deployar el frontend. El resto del sitio sigue estático.
+
 ## Probar en local
 
 1. En el repo del backend, levantá la API con datos de demo: `pnpm db:seed:demo`.

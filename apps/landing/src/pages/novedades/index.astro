@@ -1,8 +1,18 @@
 ---
+export const prerender = false;
+
 import Layout from "../../layouts/Layout.astro";
 import { NewsListPage } from "../../components/NewsListPage";
+import { applyContentCache } from "../../lib/content-cache";
+import { loadNewsList } from "../../lib/load-public-content";
+
+const initial = await loadNewsList(Astro.url.search);
+if (initial.redirectTo) {
+  return Astro.redirect(initial.redirectTo);
+}
+applyContentCache(Astro.response.headers, initial.dataState === "error");
 ---
 
 <Layout title="Novedades | Franja Morada · Económicas">
-  <NewsListPage client:load />
+  <NewsListPage initial={initial} client:load />
 </Layout>

@@ -20,7 +20,7 @@ export async function fetchPublicEvents(
   page: number,
 ): Promise<PublicEventsPage> {
   const controller = new AbortController();
-  const timeout = window.setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+  const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
 
   try {
     const url = new URL(`${baseUrl}/public/events`);
@@ -43,7 +43,7 @@ export async function fetchPublicEvents(
 
     return data;
   } finally {
-    window.clearTimeout(timeout);
+    clearTimeout(timeout);
   }
 }
 

@@ -1,6 +1,6 @@
 import { EmptyState } from "@franja/ui/components/empty-state";
 import { ErrorState } from "@franja/ui/components/error-state";
-import { LoadingState } from "@franja/ui/components/loading-state";
+import { CardGridSkeleton } from "./ContentSkeleton";
 import type { DataState } from "../lib/data-state";
 import type { AgendaEvent } from "../types/view";
 import { GoldCorner } from "./GoldCorner";
@@ -68,7 +68,7 @@ export function FeaturedAgenda({
           Charlas, talleres y actividades para compartir.
         </p>
 
-        {dataState === "cargando" ? <LoadingState /> : null}
+        {dataState === "cargando" ? <CardGridSkeleton /> : null}
         {dataState === "vacio" ? (
           <EmptyState message="Todavía no hay eventos cargados" />
         ) : null}

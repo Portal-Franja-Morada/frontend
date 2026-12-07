@@ -1,13 +1,20 @@
 ---
+export const prerender = false;
+
 import Layout from "../../layouts/Layout.astro";
 import { EventDetailPage } from "../../components/EventDetailPage";
-import { DETAIL_SHELL_SLUG } from "../../lib/constants";
+import { applyContentCache } from "../../lib/content-cache";
+import { loadEventDetail } from "../../lib/load-public-content";
 
-export function getStaticPaths() {
-  return [{ params: { slug: DETAIL_SHELL_SLUG } }];
-}
+const slug = Astro.params.slug ?? "";
+const initial = await loadEventDetail(slug, Astro.url.search);
+applyContentCache(Astro.response.headers, initial.dataState === "error");
 ---
 
-<Layout title="Evento | Franja Morada · Económicas">
-  <EventDetailPage client:load />
+<Layout title={initial.documentTitle}>
+  <EventDetailPage
+    initial={initial}
+    currentPath={`/eventos/${slug}`}
+    client:load
+  />
 </Layout>

@@ -1,7 +1,7 @@
 import { buttonVariants } from "@franja/ui/components/button";
 import { EmptyState } from "@franja/ui/components/empty-state";
 import { ErrorState } from "@franja/ui/components/error-state";
-import { LoadingState } from "@franja/ui/components/loading-state";
+import { CardGridSkeleton } from "./ContentSkeleton";
 import { cn } from "@franja/ui/lib/utils";
 import type { DataState } from "../lib/data-state";
 import type { NewsItem } from "../types/view";
@@ -27,7 +27,7 @@ export function LatestNews({ dataState, news, onRetry }: LatestNewsProps) {
           </p>
         </div>
 
-        {dataState === "cargando" ? <LoadingState /> : null}
+        {dataState === "cargando" ? <CardGridSkeleton /> : null}
         {dataState === "vacio" ? (
           <EmptyState message="Novedades: todavía no hay publicaciones." />
         ) : null}
