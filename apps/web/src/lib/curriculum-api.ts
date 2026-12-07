@@ -15,12 +15,15 @@ function isMapResponse(data: unknown): data is CurriculumMapResponse {
 export async function fetchCurriculumMap(
   carrera?: string,
   plan?: number,
+  signal?: AbortSignal,
 ): Promise<CurriculumMapResponse> {
   const params = new URLSearchParams();
   if (carrera) params.set("carrera", carrera);
   if (plan !== undefined) params.set("plan", String(plan));
   const qs = params.toString();
-  const response = await apiFetch(`/me/curriculum-map${qs ? `?${qs}` : ""}`);
+  const response = await apiFetch(`/me/curriculum-map${qs ? `?${qs}` : ""}`, {
+    signal,
+  });
   if (!response.ok) throw await readApiError(response);
   const data: unknown = await response.json();
   if (!isMapResponse(data)) throw new Error("Respuesta del mapa inválida");

@@ -1,6 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  keepPreviousData,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { useCallback, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { isNetworkError } from "../lib/api";
+import { studentQueryKeys } from "../lib/query-keys";
 import {
   deleteImportedHistory,
   fetchAcademicHistory,
@@ -181,17 +186,15 @@ export function useHistorialPage(user: MeResponse | null) {
     return derivePhase(careers, selectedSlug);
   }, [devState, careers, selectedSlug]);
 
-  const [loadState, setLoadState] = useState<"loading" | "ready" | "error">(
-    () => {
-      if (devState === "cargando") return "loading";
-      if (devState === "error") return "error";
-      if (devState && devPhase(devState) === "lista") return "ready";
-      if (devState && devPhase(devState)) return "ready";
-      return "loading";
-    },
-  );
+  const [loadState] = useState<"loading" | "ready" | "error">(() => {
+    if (devState === "cargando") return "loading";
+    if (devState === "error") return "error";
+    if (devState && devPhase(devState) === "lista") return "ready";
+    if (devState && devPhase(devState)) return "ready";
+    return "loading";
+  });
 
-  const [data, setData] = useState<AcademicHistoryResponse | null>(() => {
+  const [data] = useState<AcademicHistoryResponse | null>(() => {
     if (devState === "vacio") {
       return {
         carrera: "contador",
@@ -215,53 +218,29 @@ export function useHistorialPage(user: MeResponse | null) {
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
-  const load = useCallback(async () => {
-    if (devState) {
-      if (devState === "cargando") {
-        setLoadState("loading");
-        return;
-      }
-      if (devState === "error") {
-        setLoadState("error");
-        return;
-      }
-      if (devPhase(devState) !== "lista") {
-        setLoadState("ready");
-        return;
-      }
-      setLoadState("ready");
-      return;
-    }
-
-    if (phase !== "lista" || !activeCareer?.slug) {
-      setLoadState("ready");
-      setData(null);
-      return;
-    }
-
-    setLoadState("loading");
-    try {
-      const response = await fetchAcademicHistory(activeCareer.slug);
-      setData(response);
-      setLoadState("ready");
-    } catch (error) {
-      if (isNetworkError(error)) {
-        setLoadState("error");
-        return;
-      }
-      setLoadState("error");
-    }
-  }, [devState, phase, activeCareer]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
+  const queryClient = useQueryClient();
+  const historyQuery = useQuery({
+    queryKey: studentQueryKeys.historial(activeCareer?.slug ?? ""),
+    queryFn: ({ signal }) => fetchAcademicHistory(activeCareer!.slug, signal),
+    enabled: !devState && phase === "lista" && Boolean(activeCareer?.slug),
+    placeholderData: keepPreviousData,
+  });
+  const viewData = devState ? data : (historyQuery.data ?? null);
+  const viewLoadState: "loading" | "ready" | "error" = devState
+    ? loadState
+    : phase !== "lista" || !activeCareer?.slug
+      ? "ready"
+      : historyQuery.data
+        ? "ready"
+        : historyQuery.isError
+          ? "error"
+          : "loading";
 
   const isEmpty = useMemo(() => {
     if (phase === "vacio") return true;
-    if (!data) return false;
-    return data.registros.length === 0 && !data.ultimoImport;
-  }, [phase, data]);
+    if (!viewData) return false;
+    return viewData.registros.length === 0 && !viewData.ultimoImport;
+  }, [phase, viewData]);
 
   const saveRecord = useCallback(
     async (codigo: string, body: Parameters<typeof patchAcademicRecord>[2]) => {
@@ -276,12 +255,14 @@ export function useHistorialPage(user: MeResponse | null) {
         await patchAcademicRecord(activeCareer.slug, codigo, body);
         setEditing(null);
         setSavedBanner(true);
-        await load();
+        await queryClient.invalidateQueries({
+          queryKey: studentQueryKeys.historial(activeCareer.slug),
+        });
       } finally {
         setSaving(false);
       }
     },
-    [devState, activeCareer, load],
+    [devState, activeCareer, queryClient],
   );
 
   const confirmDelete = useCallback(async () => {
@@ -294,11 +275,13 @@ export function useHistorialPage(user: MeResponse | null) {
     try {
       await deleteImportedHistory(activeCareer.slug);
       setDeleteOpen(false);
-      await load();
+      await queryClient.invalidateQueries({
+        queryKey: studentQueryKeys.historial(activeCareer.slug),
+      });
     } finally {
       setDeleting(false);
     }
-  }, [devState, activeCareer, load]);
+  }, [devState, activeCareer, queryClient]);
 
   const selectCareer = useCallback(
     (slug: string) => setSearchParams({ carrera: slug }),
@@ -312,8 +295,8 @@ export function useHistorialPage(user: MeResponse | null) {
     phase,
     careers,
     activeCareer,
-    loadState,
-    data,
+    loadState: viewLoadState,
+    data: viewData,
     isEmpty,
     savedBanner,
     dismissSavedBanner: () => setSavedBanner(false),
@@ -326,7 +309,9 @@ export function useHistorialPage(user: MeResponse | null) {
     saveRecord,
     confirmDelete,
     selectCareer,
-    retry: load,
+    retry: () => {
+      if (!devState) void historyQuery.refetch();
+    },
     showUnverified,
   };
 }

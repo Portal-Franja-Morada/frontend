@@ -1,8 +1,10 @@
 import { SentryErrorBoundary } from "@franja/ui/components/sentry-error-boundary";
 import { initSentry } from "@franja/ui/lib/sentry";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
+import { createAppQueryClient } from "./lib/query-client";
 import { AuthProvider } from "./hooks/use-auth";
 import { App } from "./App";
 import "./index.css";
@@ -14,13 +16,17 @@ if (!root) {
 
 initSentry();
 
+const queryClient = createAppQueryClient();
+
 createRoot(root).render(
   <SentryErrorBoundary homeHref="/">
     <StrictMode>
       <BrowserRouter>
-        <AuthProvider>
-          <App />
-        </AuthProvider>
+        <QueryClientProvider client={queryClient}>
+          <AuthProvider>
+            <App />
+          </AuthProvider>
+        </QueryClientProvider>
       </BrowserRouter>
     </StrictMode>
   </SentryErrorBoundary>,

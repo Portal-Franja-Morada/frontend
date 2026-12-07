@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
-import { ApiError } from "../lib/api";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ApiError, isRequestCancelled } from "../lib/api";
 import {
   buscarUsuariosAdmin,
   cambiarRolUsuario,
@@ -27,6 +27,7 @@ export function useAdminAdminsPage() {
   const [promoting, setPromoting] = useState(false);
   const [addError, setAddError] = useState<string | null>(null);
   const [addSearched, setAddSearched] = useState(false);
+  const searchAbortRef = useRef<AbortController | null>(null);
 
   const load = useCallback(async () => {
     setDataState("cargando");
@@ -42,6 +43,10 @@ export function useAdminAdminsPage() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    return () => searchAbortRef.current?.abort();
+  }, []);
 
   const openRemove = useCallback((admin: AdminCentroItem) => {
     setDialogError(null);
@@ -101,23 +106,29 @@ export function useAdminAdminsPage() {
       setAddError("Ingresá al menos 3 caracteres para buscar.");
       return;
     }
+    searchAbortRef.current?.abort();
+    const controller = new AbortController();
+    searchAbortRef.current = controller;
+
     setSearching(true);
     setAddError(null);
     setAddSearched(false);
     setSearchResults([]);
     setSelectedUserId(null);
     try {
-      const data = await buscarUsuariosAdmin(q);
+      const data = await buscarUsuariosAdmin(q, controller.signal);
+      if (controller.signal.aborted) return;
       setSearchResults(data.items);
       setAddSearched(true);
     } catch (error) {
+      if (controller.signal.aborted || isRequestCancelled(error)) return;
       if (error instanceof ApiError) {
         setAddError(error.message);
       } else {
         setAddError("No pudimos buscar. Probá de nuevo.");
       }
     } finally {
-      setSearching(false);
+      if (!controller.signal.aborted) setSearching(false);
     }
   }, [addQuery]);
 

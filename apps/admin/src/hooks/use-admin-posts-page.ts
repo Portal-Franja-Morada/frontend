@@ -1,6 +1,10 @@
+import {
+  keepPreviousData,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import type { DataState } from "../lib/data-state";
 import { readPreviewDataState } from "../lib/data-state";
 import { getApiBaseUrl } from "../lib/api";
 import {
@@ -10,13 +14,9 @@ import {
 } from "../lib/pagination";
 import { fetchAdminPostsStats, listAdminPosts } from "../lib/posts-api";
 import { SEARCH_DEBOUNCE_MS } from "../lib/constants";
-import type {
-  AdminPost,
-  AdminPostsStats,
-  ContentEstado,
-} from "../types/content";
-
-type FetchStatus = "idle" | "loading" | "error" | "ok";
+import { adminQueryKeys } from "../lib/query-keys";
+import { resolveCachedListState } from "../lib/query-state";
+import type { AdminPostsPage, ContentEstado } from "../types/content";
 
 function readEstadoFilter(search: string): ContentEstado | undefined {
   const value = new URLSearchParams(search).get("estado");
@@ -26,98 +26,73 @@ function readEstadoFilter(search: string): ContentEstado | undefined {
   return undefined;
 }
 
-function resolveDataState(
-  preview: DataState | null,
-  fetchStatus: FetchStatus,
-  total: number,
-): DataState {
-  if (preview) {
-    return preview;
-  }
-  if (fetchStatus === "loading") {
-    return "cargando";
-  }
-  if (fetchStatus === "error") {
-    return "error";
-  }
-  if (total === 0) {
-    return "vacio";
-  }
-  return "ok";
-}
-
 export function useAdminPostsPage() {
   const previewState = readPreviewDataState();
+  const apiReady = Boolean(getApiBaseUrl());
+  const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [posts, setPosts] = useState<AdminPost[]>([]);
-  const [stats, setStats] = useState<AdminPostsStats | null>(null);
-  const [page, setPage] = useState(1);
-  const [total, setTotal] = useState(0);
   const [searchInput, setSearchInput] = useState(
     () => searchParams.get("q") ?? "",
-  );
-  const [fetchStatus, setFetchStatus] = useState<FetchStatus>(
-    getApiBaseUrl() ? "loading" : "error",
   );
 
   const query = searchParams.get("q") ?? "";
   const estadoFilter = readEstadoFilter(searchParams.toString());
   const requestedPage = parseListPage(searchParams.toString());
+  const filters = {
+    page: requestedPage,
+    q: query,
+    estado: estadoFilter ?? null,
+  };
 
-  const load = useCallback(async () => {
-    const baseUrl = getApiBaseUrl();
-    if (!baseUrl) {
-      setPosts([]);
-      setStats(null);
-      setPage(requestedPage);
-      setTotal(0);
-      setFetchStatus("error");
-      return;
-    }
+  const listQuery = useQuery({
+    queryKey: adminQueryKeys.posts.list(filters),
+    queryFn: ({ signal }) =>
+      listAdminPosts({
+        page: requestedPage,
+        q: query || undefined,
+        estado: estadoFilter,
+        signal,
+      }),
+    enabled: apiReady && !previewState,
+    placeholderData: keepPreviousData,
+  });
 
-    setFetchStatus("loading");
-    try {
-      const [list, counts] = await Promise.all([
-        listAdminPosts({
-          page: requestedPage,
-          q: query || undefined,
-          estado: estadoFilter,
-        }),
-        fetchAdminPostsStats(),
-      ]);
+  const statsQuery = useQuery({
+    queryKey: adminQueryKeys.posts.stats,
+    queryFn: ({ signal }) => fetchAdminPostsStats(signal),
+    enabled: apiReady && !previewState,
+  });
 
-      const pages = adminPostsTotalPages(list.total);
-      if (list.total > 0 && list.items.length === 0 && pages > 0) {
-        const next = new URLSearchParams(searchParams);
-        next.set("page", String(pages));
-        setSearchParams(next, { replace: true });
-        return;
-      }
-
-      setPosts(list.items);
-      setPage(list.page);
-      setTotal(list.total);
-      setStats(counts);
-      setFetchStatus("ok");
-    } catch {
-      setPosts([]);
-      setStats(null);
-      setPage(requestedPage);
-      setTotal(0);
-      setFetchStatus("error");
-    }
-  }, [estadoFilter, query, requestedPage, searchParams, setSearchParams]);
+  const list = listQuery.data;
+  const posts = list?.items ?? [];
+  const page = list?.page ?? requestedPage;
+  const total = list?.total ?? 0;
 
   useEffect(() => {
     setSearchInput(query);
   }, [query]);
 
   useEffect(() => {
-    if (previewState) {
-      return;
+    if (previewState || !list || listQuery.isPlaceholderData) return;
+    const pages = adminPostsTotalPages(list.total);
+    if (
+      list.total > 0 &&
+      list.items.length === 0 &&
+      pages > 0 &&
+      requestedPage !== pages
+    ) {
+      const next = new URLSearchParams(searchParams);
+      next.set("page", String(pages));
+      setSearchParams(next, { replace: true });
     }
-    void load();
-  }, [load, previewState]);
+  }, [
+    list,
+    listQuery.isPlaceholderData,
+    previewState,
+    requestedPage,
+    searchParams,
+    setSearchParams,
+  ]);
 
   useEffect(() => {
     const handle = window.setTimeout(() => {
@@ -173,21 +148,51 @@ export function useAdminPostsPage() {
     [searchParams, setSearchParams],
   );
 
+  const refresh = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: adminQueryKeys.posts.all });
+  }, [queryClient]);
+
   const pages = adminPostsTotalPages(total);
   const range = adminPostsRange(page, total);
-  const dataState = resolveDataState(previewState, fetchStatus, total);
-  const retry = previewState === "error" ? clearPreviewAndReload : load;
+  const dataState = resolveCachedListState({
+    preview: previewState,
+    apiReady,
+    hasData: Boolean(list),
+    isError: listQuery.isError,
+    isPlaceholderData: listQuery.isPlaceholderData,
+    total,
+    itemCount: posts.length,
+  });
+  const retry =
+    previewState === "error"
+      ? clearPreviewAndReload
+      : () => {
+          void listQuery.refetch();
+          void statsQuery.refetch();
+        };
 
   const selectValue = useMemo(() => estadoFilter ?? "todos", [estadoFilter]);
 
-  const removePost = useCallback((id: string) => {
-    setPosts((current) => current.filter((post) => post.id !== id));
-    setTotal((current) => Math.max(0, current - 1));
-  }, []);
+  const removePost = useCallback(
+    (id: string) => {
+      queryClient.setQueriesData<AdminPostsPage>(
+        { queryKey: adminQueryKeys.posts.lists },
+        (current) => {
+          if (!current?.items.some((post) => post.id === id)) return current;
+          return {
+            ...current,
+            items: current.items.filter((post) => post.id !== id),
+            total: Math.max(0, current.total - 1),
+          };
+        },
+      );
+    },
+    [queryClient],
+  );
 
   return {
     posts,
-    stats,
+    stats: statsQuery.data ?? null,
     dataState,
     page,
     total,
@@ -200,7 +205,7 @@ export function useAdminPostsPage() {
     setEstadoFilter,
     goToPage,
     retry,
-    refresh: load,
+    refresh,
     removePost,
   };
 }

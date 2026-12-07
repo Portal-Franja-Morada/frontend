@@ -14,8 +14,10 @@ function isPendingResponse(data: unknown): data is PendingResponse {
   );
 }
 
-export async function fetchAdminPending(): Promise<PendingResponse> {
-  const response = await apiFetch("/admin/pending");
+export async function fetchAdminPending(
+  signal?: AbortSignal,
+): Promise<PendingResponse> {
+  const response = await apiFetch("/admin/pending", { signal });
   if (!response.ok) throw await readApiError(response);
   const data: unknown = await response.json();
   if (!isPendingResponse(data)) throw new Error("Respuesta inválida");

@@ -1,5 +1,11 @@
+import {
+  keepPreviousData,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ApiError, isNetworkError } from "../lib/api";
+import { adminQueryKeys } from "../lib/query-keys";
 import {
   deleteApunteLink,
   exportApuntesPlan,
@@ -8,11 +14,7 @@ import {
   validateApuntesLink,
 } from "../lib/apuntes-api";
 import { fetchPublicCareers } from "../lib/careers-api";
-import type {
-  ApunteMateria,
-  ApuntesPlanResponse,
-  CareerItem,
-} from "../types/apuntes";
+import type { ApunteMateria } from "../types/apuntes";
 
 type DataState = "idle" | "cargando" | "ok" | "error" | "vacio";
 
@@ -23,14 +25,18 @@ export type EditMateriaTarget = {
   tieneApuntes: boolean;
 };
 
+function apuntesLoadError(error: unknown): string {
+  if (error instanceof ApiError) return error.message;
+  if (isNetworkError(error)) {
+    return "No pudimos cargar el banco de apuntes. Probá de nuevo.";
+  }
+  return "No pudimos cargar el banco de apuntes. Probá de nuevo.";
+}
+
 export function useAdminApuntesPage() {
-  const [careers, setCareers] = useState<CareerItem[]>([]);
-  const [careersState, setCareersState] = useState<DataState>("idle");
+  const queryClient = useQueryClient();
   const [selectedCarrera, setSelectedCarrera] = useState<string | null>(null);
   const [selectedPlan, setSelectedPlan] = useState<number | null>(null);
-  const [data, setData] = useState<ApuntesPlanResponse | null>(null);
-  const [dataState, setDataState] = useState<DataState>("idle");
-  const [dataError, setDataError] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
 
@@ -39,51 +45,63 @@ export function useAdminApuntesPage() {
   const [editError, setEditError] = useState<string | null>(null);
   const [editSubmitting, setEditSubmitting] = useState(false);
 
-  const loadCareers = useCallback(async () => {
-    setCareersState("cargando");
-    try {
-      const response = await fetchPublicCareers();
-      const withPlanes = response.items.filter((c) => c.planes.length > 0);
-      setCareers(withPlanes);
-      setCareersState(withPlanes.length > 0 ? "ok" : "vacio");
-      if (withPlanes.length > 0) {
-        const first = withPlanes[0]!;
-        setSelectedCarrera((prev) => prev ?? first.slug);
-        setSelectedPlan((prev) => prev ?? first.planes[0]!.anio);
-      }
-    } catch {
-      setCareersState("error");
-    }
-  }, []);
+  const careersQuery = useQuery({
+    queryKey: adminQueryKeys.apuntes.careers,
+    queryFn: async ({ signal }) => {
+      const response = await fetchPublicCareers(signal);
+      return response.items.filter((career) => career.planes.length > 0);
+    },
+  });
 
-  const loadPlan = useCallback(async (carrera: string, plan: number) => {
-    setDataState("cargando");
-    setDataError(null);
-    setData(null);
-    try {
-      const response = await fetchApuntesPlan(carrera, plan);
-      setData(response);
-      setDataState(response.anios.length > 0 ? "ok" : "vacio");
-    } catch (error) {
-      if (error instanceof ApiError) {
-        setDataError(error.message);
-      } else if (isNetworkError(error)) {
-        setDataError("No pudimos cargar el banco de apuntes. Probá de nuevo.");
-      } else {
-        setDataError("No pudimos cargar el banco de apuntes. Probá de nuevo.");
-      }
-      setDataState("error");
-    }
-  }, []);
+  const careers = careersQuery.data ?? [];
+  const careersState: DataState = careersQuery.isPending
+    ? "cargando"
+    : careersQuery.isError
+      ? "error"
+      : careers.length === 0
+        ? "vacio"
+        : "ok";
+
+  const planQuery = useQuery({
+    queryKey: adminQueryKeys.apuntes.plan(
+      selectedCarrera ?? "",
+      selectedPlan ?? 0,
+    ),
+    queryFn: ({ signal }) =>
+      fetchApuntesPlan(selectedCarrera!, selectedPlan!, signal),
+    enabled: Boolean(selectedCarrera) && selectedPlan !== null,
+    placeholderData: keepPreviousData,
+  });
+
+  const data = planQuery.data ?? null;
+  const dataState: DataState =
+    !selectedCarrera || selectedPlan === null
+      ? "idle"
+      : !data
+        ? planQuery.isError
+          ? "error"
+          : "cargando"
+        : planQuery.isPlaceholderData
+          ? data.anios.length > 0
+            ? "ok"
+            : "cargando"
+          : planQuery.isError
+            ? "error"
+            : data.anios.length > 0
+              ? "ok"
+              : "vacio";
+  const dataError =
+    planQuery.isError && !planQuery.isPlaceholderData
+      ? apuntesLoadError(planQuery.error)
+      : null;
 
   useEffect(() => {
-    void loadCareers();
-  }, [loadCareers]);
-
-  useEffect(() => {
-    if (!selectedCarrera || selectedPlan === null) return;
-    void loadPlan(selectedCarrera, selectedPlan);
-  }, [loadPlan, selectedCarrera, selectedPlan]);
+    const items = careersQuery.data;
+    if (!items || items.length === 0) return;
+    const first = items[0]!;
+    setSelectedCarrera((prev) => prev ?? first.slug);
+    setSelectedPlan((prev) => prev ?? first.planes[0]!.anio);
+  }, [careersQuery.data]);
 
   const career = useMemo(
     () => careers.find((c) => c.slug === selectedCarrera) ?? null,
@@ -104,14 +122,12 @@ export function useAdminApuntesPage() {
   }, []);
 
   const retry = useCallback(() => {
-    if (careersState === "error") {
-      void loadCareers();
+    if (careersQuery.isError) {
+      void careersQuery.refetch();
       return;
     }
-    if (selectedCarrera && selectedPlan !== null) {
-      void loadPlan(selectedCarrera, selectedPlan);
-    }
-  }, [careersState, loadCareers, loadPlan, selectedCarrera, selectedPlan]);
+    void planQuery.refetch();
+  }, [careersQuery, planQuery]);
 
   const openEdit = useCallback((materia: ApunteMateria) => {
     setEditTarget({
@@ -149,7 +165,9 @@ export function useAdminApuntesPage() {
         editLink.trim(),
       );
       setEditTarget(null);
-      await loadPlan(selectedCarrera, selectedPlan);
+      await queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.apuntes.plan(selectedCarrera, selectedPlan),
+      });
     } catch (error) {
       if (error instanceof ApiError) {
         setEditError(error.message);
@@ -161,7 +179,7 @@ export function useAdminApuntesPage() {
     } finally {
       setEditSubmitting(false);
     }
-  }, [editLink, editTarget, loadPlan, selectedCarrera, selectedPlan]);
+  }, [editLink, editTarget, queryClient, selectedCarrera, selectedPlan]);
 
   const removeLink = useCallback(async () => {
     if (!editTarget || !selectedCarrera || selectedPlan === null) return;
@@ -170,7 +188,9 @@ export function useAdminApuntesPage() {
     try {
       await deleteApunteLink(selectedCarrera, selectedPlan, editTarget.codigo);
       setEditTarget(null);
-      await loadPlan(selectedCarrera, selectedPlan);
+      await queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.apuntes.plan(selectedCarrera, selectedPlan),
+      });
     } catch (error) {
       if (error instanceof ApiError) {
         setEditError(error.message);
@@ -180,7 +200,7 @@ export function useAdminApuntesPage() {
     } finally {
       setEditSubmitting(false);
     }
-  }, [editTarget, loadPlan, selectedCarrera, selectedPlan]);
+  }, [editTarget, queryClient, selectedCarrera, selectedPlan]);
 
   const exportPlan = useCallback(async () => {
     if (!selectedCarrera || selectedPlan === null) return;

@@ -1,6 +1,10 @@
+import {
+  keepPreviousData,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import type { DataState } from "../lib/data-state";
 import { readPreviewDataState } from "../lib/data-state";
 import { getApiBaseUrl } from "../lib/api";
 import {
@@ -10,13 +14,9 @@ import {
 } from "../lib/pagination";
 import { fetchAdminEventsStats, listAdminEvents } from "../lib/events-api";
 import { SEARCH_DEBOUNCE_MS } from "../lib/constants";
-import type {
-  AdminContentStats,
-  AdminEvent,
-  ContentEstado,
-} from "../types/content";
-
-type FetchStatus = "idle" | "loading" | "error" | "ok";
+import { adminQueryKeys } from "../lib/query-keys";
+import { resolveCachedListState } from "../lib/query-state";
+import type { AdminEventsPage, ContentEstado } from "../types/content";
 
 function readEstadoFilter(search: string): ContentEstado | undefined {
   const value = new URLSearchParams(search).get("estado");
@@ -26,98 +26,73 @@ function readEstadoFilter(search: string): ContentEstado | undefined {
   return undefined;
 }
 
-function resolveDataState(
-  preview: DataState | null,
-  fetchStatus: FetchStatus,
-  total: number,
-): DataState {
-  if (preview) {
-    return preview;
-  }
-  if (fetchStatus === "loading") {
-    return "cargando";
-  }
-  if (fetchStatus === "error") {
-    return "error";
-  }
-  if (total === 0) {
-    return "vacio";
-  }
-  return "ok";
-}
-
 export function useAdminEventsPage() {
   const previewState = readPreviewDataState();
+  const apiReady = Boolean(getApiBaseUrl());
+  const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [events, setEvents] = useState<AdminEvent[]>([]);
-  const [stats, setStats] = useState<AdminContentStats | null>(null);
-  const [page, setPage] = useState(1);
-  const [total, setTotal] = useState(0);
   const [searchInput, setSearchInput] = useState(
     () => searchParams.get("q") ?? "",
-  );
-  const [fetchStatus, setFetchStatus] = useState<FetchStatus>(
-    getApiBaseUrl() ? "loading" : "error",
   );
 
   const query = searchParams.get("q") ?? "";
   const estadoFilter = readEstadoFilter(searchParams.toString());
   const requestedPage = parseListPage(searchParams.toString());
+  const filters = {
+    page: requestedPage,
+    q: query,
+    estado: estadoFilter ?? null,
+  };
 
-  const load = useCallback(async () => {
-    const baseUrl = getApiBaseUrl();
-    if (!baseUrl) {
-      setEvents([]);
-      setStats(null);
-      setPage(requestedPage);
-      setTotal(0);
-      setFetchStatus("error");
-      return;
-    }
+  const listQuery = useQuery({
+    queryKey: adminQueryKeys.events.list(filters),
+    queryFn: ({ signal }) =>
+      listAdminEvents({
+        page: requestedPage,
+        q: query || undefined,
+        estado: estadoFilter,
+        signal,
+      }),
+    enabled: apiReady && !previewState,
+    placeholderData: keepPreviousData,
+  });
 
-    setFetchStatus("loading");
-    try {
-      const [list, counts] = await Promise.all([
-        listAdminEvents({
-          page: requestedPage,
-          q: query || undefined,
-          estado: estadoFilter,
-        }),
-        fetchAdminEventsStats(),
-      ]);
+  const statsQuery = useQuery({
+    queryKey: adminQueryKeys.events.stats,
+    queryFn: ({ signal }) => fetchAdminEventsStats(signal),
+    enabled: apiReady && !previewState,
+  });
 
-      const pages = adminEventsTotalPages(list.total);
-      if (list.total > 0 && list.items.length === 0 && pages > 0) {
-        const next = new URLSearchParams(searchParams);
-        next.set("page", String(pages));
-        setSearchParams(next, { replace: true });
-        return;
-      }
-
-      setEvents(list.items);
-      setPage(list.page);
-      setTotal(list.total);
-      setStats(counts);
-      setFetchStatus("ok");
-    } catch {
-      setEvents([]);
-      setStats(null);
-      setPage(requestedPage);
-      setTotal(0);
-      setFetchStatus("error");
-    }
-  }, [estadoFilter, query, requestedPage, searchParams, setSearchParams]);
+  const list = listQuery.data;
+  const events = list?.items ?? [];
+  const page = list?.page ?? requestedPage;
+  const total = list?.total ?? 0;
 
   useEffect(() => {
     setSearchInput(query);
   }, [query]);
 
   useEffect(() => {
-    if (previewState) {
-      return;
+    if (previewState || !list || listQuery.isPlaceholderData) return;
+    const pages = adminEventsTotalPages(list.total);
+    if (
+      list.total > 0 &&
+      list.items.length === 0 &&
+      pages > 0 &&
+      requestedPage !== pages
+    ) {
+      const next = new URLSearchParams(searchParams);
+      next.set("page", String(pages));
+      setSearchParams(next, { replace: true });
     }
-    void load();
-  }, [load, previewState]);
+  }, [
+    list,
+    listQuery.isPlaceholderData,
+    previewState,
+    requestedPage,
+    searchParams,
+    setSearchParams,
+  ]);
 
   useEffect(() => {
     const handle = window.setTimeout(() => {
@@ -173,21 +148,53 @@ export function useAdminEventsPage() {
     [searchParams, setSearchParams],
   );
 
+  const refresh = useCallback(() => {
+    void queryClient.invalidateQueries({
+      queryKey: adminQueryKeys.events.all,
+    });
+  }, [queryClient]);
+
   const pages = adminEventsTotalPages(total);
   const range = adminEventsRange(page, total);
-  const dataState = resolveDataState(previewState, fetchStatus, total);
-  const retry = previewState === "error" ? clearPreviewAndReload : load;
+  const dataState = resolveCachedListState({
+    preview: previewState,
+    apiReady,
+    hasData: Boolean(list),
+    isError: listQuery.isError,
+    isPlaceholderData: listQuery.isPlaceholderData,
+    total,
+    itemCount: events.length,
+  });
+  const retry =
+    previewState === "error"
+      ? clearPreviewAndReload
+      : () => {
+          void listQuery.refetch();
+          void statsQuery.refetch();
+        };
 
   const selectValue = useMemo(() => estadoFilter ?? "todos", [estadoFilter]);
 
-  const removeEvent = useCallback((id: string) => {
-    setEvents((current) => current.filter((event) => event.id !== id));
-    setTotal((current) => Math.max(0, current - 1));
-  }, []);
+  const removeEvent = useCallback(
+    (id: string) => {
+      queryClient.setQueriesData<AdminEventsPage>(
+        { queryKey: adminQueryKeys.events.lists },
+        (current) => {
+          if (!current?.items.some((event) => event.id === id)) return current;
+          return {
+            ...current,
+            items: current.items.filter((event) => event.id !== id),
+            total: Math.max(0, current.total - 1),
+          };
+        },
+      );
+    },
+    [queryClient],
+  );
 
   return {
     events,
-    stats,
+    stats: statsQuery.data ?? null,
     dataState,
     page,
     total,
@@ -200,7 +207,7 @@ export function useAdminEventsPage() {
     setEstadoFilter,
     goToPage,
     retry,
-    refresh: load,
+    refresh,
     removeEvent,
   };
 }

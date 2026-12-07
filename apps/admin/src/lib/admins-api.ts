@@ -38,9 +38,12 @@ export async function fetchAdminCentroList(): Promise<AdminCentroListResponse> {
 
 export async function buscarUsuariosAdmin(
   q: string,
+  signal?: AbortSignal,
 ): Promise<UsuarioBusquedaResponse> {
   const params = new URLSearchParams({ q: q.trim() });
-  const response = await apiFetch(`/admin/usuarios?${params.toString()}`);
+  const response = await apiFetch(`/admin/usuarios?${params.toString()}`, {
+    signal,
+  });
   if (!response.ok) throw await readApiError(response);
   const data: unknown = await response.json();
   if (!isUsuarioBusquedaResponse(data)) throw new Error("Respuesta inválida");

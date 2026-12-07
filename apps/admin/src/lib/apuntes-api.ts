@@ -93,9 +93,11 @@ export function proveedorLabel(proveedor: ProveedorApuntes | null): string {
 export async function fetchApuntesPlan(
   carrera: string,
   plan: number,
+  signal?: AbortSignal,
 ): Promise<ApuntesPlanResponse> {
   const response = await apiFetch(
     `/apuntes?carrera=${encodeURIComponent(carrera)}&plan=${plan}`,
+    { signal },
   );
   if (!response.ok) {
     throw await readApiError(response);

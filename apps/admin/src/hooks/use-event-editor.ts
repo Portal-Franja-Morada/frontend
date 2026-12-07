@@ -1,5 +1,7 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { adminQueryKeys } from "../lib/query-keys";
 import type { DataState, EditorUiState } from "../lib/data-state";
 import { readEditorUiPreview, readPreviewDataState } from "../lib/data-state";
 import { getApiBaseUrl } from "../lib/api";
@@ -122,6 +124,12 @@ function validateForPublish(form: FormState, hasImage: boolean): boolean {
 export function useEventEditor() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const invalidateEvents = useCallback(() => {
+    void queryClient.invalidateQueries({
+      queryKey: adminQueryKeys.events.all,
+    });
+  }, [queryClient]);
   const location = useLocation();
   const mode: EventEditorMode = id ? "edit" : "create";
 
@@ -261,6 +269,7 @@ export function useEventEditor() {
         markGalleryCommitted();
         setLastSavedAt(new Date(event.updatedAt));
         setEstado(event.estado);
+        invalidateEvents();
         return event;
       }
       const event = await createEvent(payload);
@@ -273,6 +282,7 @@ export function useEventEditor() {
         replace: true,
         state: { event },
       });
+      invalidateEvents();
       return event;
     } catch {
       markSaveFailed();
@@ -288,6 +298,7 @@ export function useEventEditor() {
     ensureImageUploaded,
     eventId,
     form,
+    invalidateEvents,
     markGalleryCommitted,
     markSaveFailed,
     navigate,
@@ -350,6 +361,7 @@ export function useEventEditor() {
       setEstado(published.estado);
       setLastSavedAt(new Date(published.updatedAt));
       setUiState("listo");
+      invalidateEvents();
     } catch {
       markSaveFailed();
       setUiState(null);
@@ -365,6 +377,7 @@ export function useEventEditor() {
     eventId,
     form,
     imageReady,
+    invalidateEvents,
     markGalleryCommitted,
     markSaveFailed,
     navigate,
