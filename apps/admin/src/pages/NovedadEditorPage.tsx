@@ -7,6 +7,12 @@ import { AdminLayout } from "../components/AdminLayout";
 import { ContentActionToast } from "../components/ContentActionToast";
 import { DeleteContentDialog } from "../components/DeleteContentDialog";
 import { EditorGallerySection } from "../components/EditorGallerySection";
+import {
+  FieldError,
+  fieldErrorClassName,
+  fieldErrorProps,
+  hasFieldError,
+} from "../components/FieldError";
 import { MarkdownToolbar } from "../components/MarkdownToolbar";
 import {
   PublishConfirmOverlay,
@@ -16,6 +22,7 @@ import { PostEditorPreview } from "../components/PostEditorPreview";
 import { PostStatusBadge } from "../components/PostStatusBadge";
 import { useDeleteContent } from "../hooks/use-delete-content";
 import { usePostEditor } from "../hooks/use-post-editor";
+import { validationSummary } from "../lib/form-validation";
 
 const fieldClassName =
   "h-14 w-full rounded-lg border border-franja-border bg-white px-4 text-base text-franja-dark outline-none transition-colors placeholder:text-franja-muted focus:border-franja-morada";
@@ -36,8 +43,9 @@ export function NovedadEditorPage() {
     hasImage,
     lastSavedLabel,
     confirmOpen,
-    showValidationPanel,
-    setShowValidation,
+    validationIntent,
+    errors,
+    focusError,
     setUiState,
     selection,
     setSelection,
@@ -114,8 +122,16 @@ export function NovedadEditorPage() {
 
         {dataState === "ok" ? (
           <>
-            {showValidationPanel ? (
-              <ValidationOverlay onBack={() => setShowValidation(false)} />
+            {validationIntent && errors[0] ? (
+              <ValidationOverlay
+                message={validationSummary(errors)}
+                note={
+                  validationIntent === "publish"
+                    ? "No se publicó nada. Tus cambios se conservan."
+                    : "No se guardó nada. Tus cambios se conservan."
+                }
+                onBack={() => focusError(errors[0]!.id)}
+              />
             ) : null}
 
             <div className="grid grid-cols-1 gap-8 xl:grid-cols-[1fr_360px]">
@@ -128,7 +144,7 @@ export function NovedadEditorPage() {
                 </div>
 
                 <div className="space-y-6">
-                  <div>
+                  <div data-field>
                     <label
                       htmlFor="post-title"
                       className="text-sm font-bold text-franja-dark"
@@ -142,12 +158,19 @@ export function NovedadEditorPage() {
                       onChange={(event) =>
                         applyForm({ titulo: event.target.value })
                       }
-                      className={cn(fieldClassName, "mt-2")}
+                      className={cn(
+                        fieldClassName,
+                        "mt-2",
+                        hasFieldError(errors, "post-title") &&
+                          fieldErrorClassName,
+                      )}
+                      {...fieldErrorProps(errors, "post-title")}
                       disabled={formBusy}
                     />
+                    <FieldError errors={errors} id="post-title" />
                   </div>
 
-                  <div>
+                  <div data-field>
                     <span className="text-sm font-bold text-franja-dark">
                       Imagen destacada *
                     </span>
@@ -163,10 +186,18 @@ export function NovedadEditorPage() {
                       </div>
                     )}
                     <div className="mt-3 flex flex-wrap gap-3">
-                      <label className="inline-flex h-12 cursor-pointer items-center justify-center rounded-lg border border-franja-border bg-white px-5 text-sm font-bold text-franja-morada hover:bg-franja-surface">
+                      <label
+                        className={cn(
+                          "inline-flex h-12 cursor-pointer items-center justify-center rounded-lg border border-franja-border bg-white px-5 text-sm font-bold text-franja-morada hover:bg-franja-surface focus-within:ring-2 focus-within:ring-franja-morada",
+                          hasFieldError(errors, "post-image") &&
+                            "border-franja-error focus-within:ring-franja-error",
+                        )}
+                      >
                         {hasImage ? "Cambiar imagen" : "Elegir imagen"}
                         <input
+                          id="post-image"
                           type="file"
+                          {...fieldErrorProps(errors, "post-image")}
                           accept="image/jpeg,image/png,image/webp"
                           className="sr-only"
                           disabled={formBusy}
@@ -186,6 +217,7 @@ export function NovedadEditorPage() {
                         </button>
                       ) : null}
                     </div>
+                    <FieldError errors={errors} id="post-image" />
                     <p className="mt-2 text-[13px] text-franja-muted">
                       JPG, PNG o WEBP · Hasta 2 MB
                       <br />
@@ -222,14 +254,20 @@ export function NovedadEditorPage() {
                     onMoveDown={moveGalleryDown}
                   />
 
-                  <div>
+                  <div data-field>
                     <label
                       htmlFor="post-body"
                       className="text-sm font-bold text-franja-dark"
                     >
                       Cuerpo de la novedad *
                     </label>
-                    <div className="mt-2 overflow-hidden rounded-lg border border-franja-border">
+                    <div
+                      className={cn(
+                        "mt-2 overflow-hidden rounded-lg border border-franja-border focus-within:border-franja-morada",
+                        hasFieldError(errors, "post-body") &&
+                          "border-franja-error ring-franja-error/30 focus-within:border-franja-error focus-within:ring-2",
+                      )}
+                    >
                       <MarkdownToolbar
                         disabled={formBusy}
                         value={form.cuerpo}
@@ -263,9 +301,11 @@ export function NovedadEditorPage() {
                           });
                         }}
                         className="w-full resize-y border-0 bg-white px-4 py-3 text-base text-franja-dark outline-none"
+                        {...fieldErrorProps(errors, "post-body")}
                         disabled={formBusy}
                       />
                     </div>
+                    <FieldError errors={errors} id="post-body" />
                   </div>
                 </div>
 

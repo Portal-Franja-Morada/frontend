@@ -8,7 +8,6 @@ import { getApiBaseUrl } from "../lib/api";
 import { formatLastSavedTime } from "../lib/dates";
 import {
   argentinaLocalToIso,
-  isFinBeforeInicio,
   isoToArgentinaDate,
   isoToArgentinaTime,
 } from "../lib/event-datetime";
@@ -18,12 +17,14 @@ import {
   publishEvent,
   updateEvent,
 } from "../lib/events-api";
+import { getEventErrors, type ValidationIntent } from "../lib/form-validation";
 import type {
   AdminEvent,
   ContentEstado,
   GaleriaImagen,
 } from "../types/content";
 import { useEditorGallery } from "./use-editor-gallery";
+import { useEditorValidation } from "./use-editor-validation";
 import { useEditorImage } from "./use-editor-image";
 import { useUnsavedImageGuard } from "./use-unsaved-image-guard";
 
@@ -101,26 +102,6 @@ function buildPayload(form: FormState, galeria: GaleriaImagen[]) {
   };
 }
 
-function validateForDraft(form: FormState): boolean {
-  return Boolean(
-    form.titulo.trim() &&
-    form.descripcion.trim() &&
-    form.lugar.trim() &&
-    form.fecha &&
-    form.horaInicio,
-  );
-}
-
-function validateForPublish(form: FormState, hasImage: boolean): boolean {
-  if (!validateForDraft(form) || !hasImage) {
-    return false;
-  }
-  if (isFinBeforeInicio(form.fecha, form.horaInicio, form.horaFin)) {
-    return false;
-  }
-  return true;
-}
-
 export function useEventEditor() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -151,9 +132,6 @@ export function useEventEditor() {
   const [notFound, setNotFound] = useState(false);
   const [busy, setBusy] = useState(false);
   const [uiState, setUiState] = useState<EditorUiState>(previewUi);
-  const [showValidation, setShowValidation] = useState(
-    previewUi === "validacion",
-  );
   const [selection, setSelection] = useState({ start: 0, end: 0 });
 
   const bodyRef = useRef<HTMLTextAreaElement | null>(null);
@@ -240,13 +218,23 @@ export function useEventEditor() {
 
   const imageReady = hasSelectedImage(form);
 
+  const getErrors = useCallback(
+    (intent: ValidationIntent) =>
+      getEventErrors(form, { intent, hasImage: imageReady }),
+    [form, imageReady],
+  );
+  const {
+    intent: validationIntent,
+    errors,
+    validate,
+    requestFocus,
+  } = useEditorValidation(
+    getErrors,
+    previewUi === "validacion" ? "publish" : null,
+  );
+
   const persistDraft = useCallback(async (): Promise<AdminEvent | null> => {
-    if (!validateForDraft(form)) {
-      setShowValidation(true);
-      return null;
-    }
-    if (isFinBeforeInicio(form.fecha, form.horaInicio, form.horaFin)) {
-      setShowValidation(true);
+    if (!validate("draft")) {
       return null;
     }
     setBusy(true);
@@ -301,6 +289,7 @@ export function useEventEditor() {
     markSaveFailed,
     navigate,
     setGalleryFromSaved,
+    validate,
   ]);
 
   const handleSaveDraft = useCallback(() => {
@@ -308,17 +297,15 @@ export function useEventEditor() {
   }, [persistDraft]);
 
   const handlePublishClick = useCallback(() => {
-    if (!validateForPublish(form, imageReady)) {
-      setShowValidation(true);
+    if (!validate("publish")) {
       return;
     }
     setUiState("confirmar");
-  }, [form, imageReady]);
+  }, [validate]);
 
   const handlePublishConfirm = useCallback(async () => {
-    if (!validateForPublish(form, imageReady)) {
+    if (!validate("publish")) {
       setUiState(null);
-      setShowValidation(true);
       return;
     }
     setBusy(true);
@@ -330,7 +317,7 @@ export function useEventEditor() {
       const formForSave = await ensureImageUploaded(form, applyImageFields);
       if (!formForSave || !formForSave.imagenUrl) {
         setUiState(null);
-        setShowValidation(true);
+        requestFocus("event-image");
         return;
       }
       const galeriaForSave = await ensureGalleryUploaded();
@@ -381,12 +368,13 @@ export function useEventEditor() {
     ensureImageUploaded,
     eventId,
     form,
-    imageReady,
     invalidateEvents,
     markGalleryCommitted,
     markSaveFailed,
     navigate,
     setGalleryFromSaved,
+    requestFocus,
+    validate,
   ]);
 
   const handleImageChange = useCallback(
@@ -421,7 +409,6 @@ export function useEventEditor() {
 
   const dataState = resolveDataState(previewDataState, fetchState, notFound);
   const confirmOpen = uiState === "confirmar" || previewUi === "confirmar";
-  const showValidationPanel = showValidation || previewUi === "validacion";
 
   return {
     mode,
@@ -445,8 +432,9 @@ export function useEventEditor() {
       ? `Guardado por última vez a las ${formatLastSavedTime(lastSavedAt)} h`
       : null,
     confirmOpen,
-    showValidationPanel,
-    setShowValidation,
+    validationIntent,
+    errors,
+    focusError: requestFocus,
     setUiState,
     selection,
     setSelection,
