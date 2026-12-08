@@ -59,6 +59,28 @@ describe("scrubSentryEvent", () => {
     expect(event?.user).toEqual({ id: "user-1" });
     expect(event?.extra).toEqual({});
   });
+
+  it("redacta turnstileToken en extra y contexts", () => {
+    const event = scrubSentryEvent(
+      {
+        type: undefined,
+        extra: {
+          turnstileToken: "cf-turnstile-response",
+          safe: "ok",
+        },
+        contexts: {
+          form: {
+            turnstileToken: "otro-token",
+            campo: "valor",
+          },
+        },
+      },
+      {},
+    );
+
+    expect(event?.extra).toEqual({ safe: "ok" });
+    expect(event?.contexts).toEqual({ form: { campo: "valor" } });
+  });
 });
 
 describe("scrubSentryBreadcrumb", () => {

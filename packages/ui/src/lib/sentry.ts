@@ -13,6 +13,7 @@ const SENSITIVE_KEYS = new Set([
   "email",
   "password",
   "token",
+  "turnstiletoken",
   "dni",
   "nombre",
   "apellido",
