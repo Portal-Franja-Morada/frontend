@@ -6,6 +6,6 @@ export function landingNavLinks() {
     { label: "Inicio", href: `${base}/` },
     { label: "Novedades", href: `${base}/novedades` },
     { label: "Eventos", href: `${base}/eventos` },
-    { label: "Beneficios", href: `${base}/#` },
+    { label: "Beneficios", href: `${base}/registro` },
   ] as const;
 }

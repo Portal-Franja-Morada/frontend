@@ -122,7 +122,7 @@ export function LoginPage() {
 
   return (
     <div className="flex min-h-screen flex-col bg-white">
-      <AdminHeader />
+      <AdminHeader hideLoginButton />
 
       <section className="bg-franja-morada px-5 py-14 text-white lg:px-20 lg:py-16">
         <div className="mx-auto w-full max-w-[1280px]">
