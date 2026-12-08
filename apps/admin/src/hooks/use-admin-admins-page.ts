@@ -5,6 +5,7 @@ import {
   cambiarRolUsuario,
   fetchAdminCentroList,
 } from "../lib/admins-api";
+import type { FieldError } from "../lib/form-validation";
 import type { AdminCentroItem, UsuarioBusquedaItem } from "../types/admins";
 import type { DataState } from "../lib/data-state";
 
@@ -27,6 +28,7 @@ export function useAdminAdminsPage() {
   const [promoting, setPromoting] = useState(false);
   const [addError, setAddError] = useState<string | null>(null);
   const [addSearched, setAddSearched] = useState(false);
+  const [addFieldError, setAddFieldError] = useState<FieldError | null>(null);
   const searchAbortRef = useRef<AbortController | null>(null);
 
   const load = useCallback(async () => {
@@ -84,6 +86,7 @@ export function useAdminAdminsPage() {
     setSearchResults([]);
     setSelectedUserId(null);
     setAddError(null);
+    setAddFieldError(null);
     setAddSearched(false);
     setSearching(false);
     setPromoting(false);
@@ -103,9 +106,15 @@ export function useAdminAdminsPage() {
   const runSearch = useCallback(async () => {
     const q = addQuery.trim();
     if (q.length < BUSQUEDA_MIN) {
-      setAddError("Ingresá al menos 3 caracteres para buscar.");
+      setAddError(null);
+      setAddFieldError({
+        id: "admin-search",
+        label: "búsqueda",
+        message: "Ingresá al menos 3 caracteres para buscar.",
+      });
       return;
     }
+    setAddFieldError(null);
     searchAbortRef.current?.abort();
     const controller = new AbortController();
     searchAbortRef.current = controller;
@@ -170,7 +179,11 @@ export function useAdminAdminsPage() {
     toast,
     addOpen,
     addQuery,
-    setAddQuery,
+    addFieldError,
+    setAddQuery: (value: string) => {
+      setAddQuery(value);
+      setAddFieldError(null);
+    },
     searchResults,
     selectedUserId,
     setSelectedUserId,

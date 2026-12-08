@@ -1,7 +1,9 @@
 import { cn } from "@franja/ui/lib/utils";
+import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import { AdminLayout } from "../components/AdminLayout";
 import { useAdminApuntesImportPage } from "../hooks/use-admin-apuntes-import-page";
+import { focusField } from "../lib/form-validation";
 import type { ImportLinksResponse } from "../types/apuntes";
 
 const ACCEPT = ".csv,.xlsx,.xls";
@@ -97,7 +99,10 @@ export function ImportarApuntesPage() {
                 {vm.fileLabel}
               </p>
               {vm.fileError ? (
-                <p className="mt-1 text-sm font-bold text-franja-error">
+                <p
+                  className="mt-1 text-sm font-bold text-franja-error"
+                  role="alert"
+                >
                   {vm.fileError}
                 </p>
               ) : null}
@@ -109,7 +114,9 @@ export function ImportarApuntesPage() {
           )}
 
           {vm.importError ? (
-            <p className="mt-4 text-sm text-franja-error">{vm.importError}</p>
+            <p className="mt-4 text-sm text-franja-error" role="alert">
+              {vm.importError}
+            </p>
           ) : null}
 
           <button
@@ -166,9 +173,22 @@ function ImportResultCard({
   fileName: string;
   result: ImportLinksResponse;
 }) {
+  // El resultado aparece arriba del botón: llevar la vista y el foco.
+  useEffect(() => {
+    focusField("import-result", "start");
+  }, [result]);
+
   return (
-    <section className="rounded-xl border border-franja-border bg-white p-6 lg:p-8">
-      <p className="text-xs font-bold uppercase tracking-wide text-[#246448]">
+    <section
+      id="import-result"
+      tabIndex={-1}
+      aria-labelledby="import-result-title"
+      className="rounded-xl border border-franja-border bg-white p-6 outline-none focus:ring-2 focus:ring-franja-morada lg:p-8"
+    >
+      <p
+        id="import-result-title"
+        className="text-xs font-bold uppercase tracking-wide text-[#246448]"
+      >
         ✓ Importamos {fileName}.
       </p>
 

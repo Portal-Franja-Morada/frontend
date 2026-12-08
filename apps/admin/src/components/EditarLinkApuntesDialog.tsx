@@ -1,3 +1,13 @@
+import { cn } from "@franja/ui/lib/utils";
+import { useFocusFieldError } from "../hooks/use-focus-field-error";
+import type { FieldError as FieldErrorData } from "../lib/form-validation";
+import {
+  FieldError,
+  fieldErrorClassName,
+  fieldErrorProps,
+  hasFieldError,
+} from "./FieldError";
+
 type EditarLinkApuntesDialogProps = {
   open: boolean;
   codigo: string;
@@ -5,6 +15,7 @@ type EditarLinkApuntesDialogProps = {
   link: string;
   tieneApuntes: boolean;
   error: string | null;
+  fieldError: FieldErrorData | null;
   submitting: boolean;
   onLinkChange: (value: string) => void;
   onSave: () => void;
@@ -19,13 +30,18 @@ export function EditarLinkApuntesDialog({
   link,
   tieneApuntes,
   error,
+  fieldError,
   submitting,
   onLinkChange,
   onSave,
   onRemove,
   onCancel,
 }: EditarLinkApuntesDialogProps) {
+  useFocusFieldError(fieldError);
+
   if (!open) return null;
+
+  const errors = fieldError ? [fieldError] : [];
 
   return (
     <div
@@ -63,20 +79,30 @@ export function EditarLinkApuntesDialog({
         </p>
 
         {error ? (
-          <p className="mt-4 text-sm font-bold text-franja-error">{error}</p>
+          <p className="mt-4 text-sm font-bold text-franja-error" role="alert">
+            {error}
+          </p>
         ) : null}
 
-        <label className="mt-4 block">
-          <span className="text-sm font-bold text-franja-dark">Link</span>
-          <input
-            type="url"
-            value={link}
-            onChange={(e) => onLinkChange(e.target.value)}
-            disabled={submitting}
-            placeholder="https://onedrive.live.com/..."
-            className="mt-2 h-12 w-full rounded-lg border border-franja-border px-4 text-base text-franja-dark"
-          />
-        </label>
+        <div className="mt-4" data-field>
+          <label className="block">
+            <span className="text-sm font-bold text-franja-dark">Link</span>
+            <input
+              type="url"
+              value={link}
+              onChange={(e) => onLinkChange(e.target.value)}
+              disabled={submitting}
+              placeholder="https://onedrive.live.com/..."
+              id="apunte-link"
+              {...fieldErrorProps(errors, "apunte-link")}
+              className={cn(
+                "mt-2 h-12 w-full rounded-lg border border-franja-border px-4 text-base text-franja-dark",
+                hasFieldError(errors, "apunte-link") && fieldErrorClassName,
+              )}
+            />
+          </label>
+          <FieldError errors={errors} id="apunte-link" announce />
+        </div>
 
         <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
           <button

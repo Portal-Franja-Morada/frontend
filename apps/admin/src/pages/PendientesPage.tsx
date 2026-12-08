@@ -119,6 +119,7 @@ export function PendientesPage() {
         apellido={vm.dialogApellido}
         motivo={vm.dialogMotivo}
         error={vm.dialogError}
+        fieldError={vm.dialogFieldError}
         submitting={vm.dialogSubmitting}
         onNombreChange={vm.setDialogNombre}
         onApellidoChange={vm.setDialogApellido}
@@ -134,6 +135,7 @@ export function PendientesPage() {
         apellido={vm.rechazarApellido}
         motivo={vm.rechazarMotivo}
         error={vm.rechazarError}
+        fieldError={vm.rechazarFieldError}
         submitting={vm.rechazarSubmitting}
         onMotivoChange={vm.setRechazarMotivo}
         onConfirm={() => void vm.confirmRechazar()}

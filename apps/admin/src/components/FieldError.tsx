@@ -6,12 +6,18 @@ export const fieldErrorClassName =
 type FieldErrorProps = {
   errors: FieldErrorData[];
   id: string;
+  /** Para avisos que pueden aparecer sin mover el foco. */
+  announce?: boolean;
 };
 
-export function FieldError({ errors, id }: FieldErrorProps) {
+export function FieldError({ errors, id, announce }: FieldErrorProps) {
   const error = errors.find((item) => item.id === id);
   return error ? (
-    <p id={`${id}-error`} className="mt-2 text-sm text-franja-error">
+    <p
+      id={`${id}-error`}
+      className="mt-2 text-sm text-franja-error"
+      role={announce ? "alert" : undefined}
+    >
       {error.message}
     </p>
   ) : null;

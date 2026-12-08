@@ -174,6 +174,7 @@ export function ApuntesPage() {
         link={vm.editLink}
         tieneApuntes={vm.editTarget?.tieneApuntes ?? false}
         error={vm.editError}
+        fieldError={vm.editFieldError}
         submitting={vm.editSubmitting}
         onLinkChange={vm.setEditLink}
         onSave={() => void vm.saveLink()}

@@ -1,3 +1,12 @@
+import { cn } from "@franja/ui/lib/utils";
+import { useFocusFieldError } from "../hooks/use-focus-field-error";
+import type { FieldError as FieldErrorData } from "../lib/form-validation";
+import {
+  FieldError,
+  fieldErrorClassName,
+  fieldErrorProps,
+  hasFieldError,
+} from "./FieldError";
 import { formatDni } from "../lib/dni";
 
 const MOTIVO_MIN = 5;
@@ -10,6 +19,7 @@ type RechazarVerificacionDialogProps = {
   apellido: string;
   motivo: string;
   error: string | null;
+  fieldError: FieldErrorData | null;
   submitting: boolean;
   onMotivoChange: (value: string) => void;
   onConfirm: () => void;
@@ -23,17 +33,30 @@ export function RechazarVerificacionDialog({
   apellido,
   motivo,
   error,
+  fieldError,
   submitting,
   onMotivoChange,
   onConfirm,
   onCancel,
 }: RechazarVerificacionDialogProps) {
+  useFocusFieldError(fieldError);
+
   if (!open) return null;
 
   const trimmed = motivo.trim();
   const motivoInvalid =
     trimmed.length > 0 &&
     (trimmed.length < MOTIVO_MIN || trimmed.length > MOTIVO_MAX);
+  // El error del envío tiene prioridad sobre el aviso mientras se escribe.
+  const liveError = motivoInvalid
+    ? {
+        id: "rechazar-motivo",
+        label: "motivo",
+        message: `El motivo tiene que tener entre ${MOTIVO_MIN} y ${MOTIVO_MAX} caracteres.`,
+      }
+    : null;
+  const shownError = fieldError ?? liveError;
+  const errors = shownError ? [shownError] : [];
 
   return (
     <div
@@ -42,7 +65,7 @@ export function RechazarVerificacionDialog({
       aria-modal="true"
       aria-labelledby="rechazar-verificacion-title"
     >
-      <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-lg">
+      <div className="max-h-full w-full max-w-md overflow-y-auto rounded-xl bg-white p-6 shadow-lg">
         <div className="flex items-start justify-between gap-4">
           <h2
             id="rechazar-verificacion-title"
@@ -69,10 +92,12 @@ export function RechazarVerificacionDialog({
         </p>
 
         {error ? (
-          <p className="mt-4 text-sm font-bold text-franja-error">{error}</p>
+          <p className="mt-4 text-sm font-bold text-franja-error" role="alert">
+            {error}
+          </p>
         ) : null}
 
-        <div className="mt-4">
+        <div className="mt-4" data-field>
           <label className="block">
             <span className="text-sm font-bold text-franja-dark">
               Motivo (obligatorio)
@@ -83,16 +108,20 @@ export function RechazarVerificacionDialog({
               disabled={submitting}
               rows={3}
               maxLength={MOTIVO_MAX}
-              className="mt-2 w-full rounded-lg border border-franja-border px-4 py-3 text-base text-franja-dark"
+              id="rechazar-motivo"
+              {...fieldErrorProps(errors, "rechazar-motivo")}
+              className={cn(
+                "mt-2 w-full rounded-lg border border-franja-border px-4 py-3 text-base text-franja-dark",
+                hasFieldError(errors, "rechazar-motivo") && fieldErrorClassName,
+              )}
               placeholder="Contá brevemente el motivo"
             />
           </label>
-          {motivoInvalid ? (
-            <p className="mt-2 text-sm text-franja-error">
-              El motivo tiene que tener entre {MOTIVO_MIN} y {MOTIVO_MAX}{" "}
-              caracteres.
-            </p>
-          ) : null}
+          <FieldError
+            errors={errors}
+            id="rechazar-motivo"
+            announce={fieldError !== null}
+          />
         </div>
 
         <div className="mt-6 space-y-3">
