@@ -11,7 +11,6 @@ import { EventEditorPreview } from "../components/EventEditorPreview";
 import { MarkdownToolbar } from "../components/MarkdownToolbar";
 import {
   PublishConfirmOverlay,
-  PublishSuccessBanner,
   ValidationOverlay,
 } from "../components/PostEditorOverlays";
 import { PostStatusBadge } from "../components/PostStatusBadge";
@@ -40,7 +39,6 @@ export function EventoEditorPage() {
     hasImage,
     lastSavedLabel,
     confirmOpen,
-    showSuccess,
     showValidationPanel,
     setShowValidation,
     setUiState,
@@ -119,9 +117,6 @@ export function EventoEditorPage() {
 
         {dataState === "ok" ? (
           <>
-            {showSuccess ? (
-              <PublishSuccessBanner title="¡Evento publicado!" />
-            ) : null}
             {showValidationPanel ? (
               <ValidationOverlay
                 message={EVENT_VALIDATION_MESSAGE}

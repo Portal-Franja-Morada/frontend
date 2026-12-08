@@ -273,16 +273,14 @@ export function useEventEditor() {
         return event;
       }
       const event = await createEvent(payload);
-      setEventId(event.id);
-      setGalleryFromSaved(event.galeria ?? []);
       markGalleryCommitted();
-      setLastSavedAt(new Date(event.updatedAt));
-      setEstado(event.estado);
-      navigate(`/eventos/${event.id}/editar`, {
-        replace: true,
-        state: { event },
-      });
       invalidateEvents();
+      navigate("/eventos", {
+        replace: true,
+        state: {
+          successToast: `Guardamos «${payload.titulo}» como borrador.`,
+        },
+      });
       return event;
     } catch {
       markSaveFailed();
@@ -326,6 +324,8 @@ export function useEventEditor() {
     setBusy(true);
     clearSaveError();
     clearGalleryError();
+    // Si falla la publicación de uno nuevo, el borrador ya existe.
+    let createdDraft: AdminEvent | null = null;
     try {
       const formForSave = await ensureImageUploaded(form, applyImageFields);
       if (!formForSave || !formForSave.imagenUrl) {
@@ -343,28 +343,33 @@ export function useEventEditor() {
       let currentId = eventId;
       if (!currentId) {
         const created = await createEvent(payload);
+        createdDraft = created;
         currentId = created.id;
         setEventId(created.id);
         setGalleryFromSaved(created.galeria ?? []);
         markGalleryCommitted();
-        navigate(`/eventos/${created.id}/editar`, {
-          replace: true,
-          state: { event: created },
-        });
       } else {
         const updated = await updateEvent(currentId, payload);
         setGalleryFromSaved(updated.galeria ?? []);
         markGalleryCommitted();
         setLastSavedAt(new Date(updated.updatedAt));
       }
-      const published = await publishEvent(currentId);
-      setEstado(published.estado);
-      setLastSavedAt(new Date(published.updatedAt));
-      setUiState("listo");
+      await publishEvent(currentId);
       invalidateEvents();
+      navigate("/eventos", {
+        replace: true,
+        state: { successToast: `Publicamos «${payload.titulo}».` },
+      });
     } catch {
       markSaveFailed();
       setUiState(null);
+      if (createdDraft) {
+        invalidateEvents();
+        navigate(`/eventos/${createdDraft.id}/editar`, {
+          replace: true,
+          state: { event: createdDraft },
+        });
+      }
     } finally {
       setBusy(false);
     }
@@ -416,7 +421,6 @@ export function useEventEditor() {
 
   const dataState = resolveDataState(previewDataState, fetchState, notFound);
   const confirmOpen = uiState === "confirmar" || previewUi === "confirmar";
-  const showSuccess = uiState === "listo" || previewUi === "listo";
   const showValidationPanel = showValidation || previewUi === "validacion";
 
   return {
@@ -441,7 +445,6 @@ export function useEventEditor() {
       ? `Guardado por última vez a las ${formatLastSavedTime(lastSavedAt)} h`
       : null,
     confirmOpen,
-    showSuccess,
     showValidationPanel,
     setShowValidation,
     setUiState,

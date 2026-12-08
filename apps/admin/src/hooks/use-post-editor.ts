@@ -225,16 +225,14 @@ export function usePostEditor() {
         return post;
       }
       const post = await createPost(payload);
-      setPostId(post.id);
-      setGalleryFromSaved(post.galeria ?? []);
       markGalleryCommitted();
-      setLastSavedAt(new Date(post.updatedAt));
-      setEstado(post.estado);
-      navigate(`/novedades/${post.id}/editar`, {
-        replace: true,
-        state: { post },
-      });
       invalidatePosts();
+      navigate("/novedades", {
+        replace: true,
+        state: {
+          successToast: `Guardamos «${payload.titulo}» como borrador.`,
+        },
+      });
       return post;
     } catch {
       markSaveFailed();
@@ -278,6 +276,8 @@ export function usePostEditor() {
     setBusy(true);
     clearSaveError();
     clearGalleryError();
+    // Si falla la publicación de uno nuevo, el borrador ya existe.
+    let createdDraft: AdminPost | null = null;
     try {
       const formForSave = await ensureImageUploaded(form, applyImageFields);
       if (!formForSave || !formForSave.imagenUrl) {
@@ -295,28 +295,33 @@ export function usePostEditor() {
       let currentId = postId;
       if (!currentId) {
         const created = await createPost(payload);
+        createdDraft = created;
         currentId = created.id;
         setPostId(created.id);
         setGalleryFromSaved(created.galeria ?? []);
         markGalleryCommitted();
-        navigate(`/novedades/${created.id}/editar`, {
-          replace: true,
-          state: { post: created },
-        });
       } else {
         const updated = await updatePost(currentId, payload);
         setGalleryFromSaved(updated.galeria ?? []);
         markGalleryCommitted();
         setLastSavedAt(new Date(updated.updatedAt));
       }
-      const published = await publishPost(currentId);
-      setEstado(published.estado);
-      setLastSavedAt(new Date(published.updatedAt));
-      setUiState("listo");
+      await publishPost(currentId);
       invalidatePosts();
+      navigate("/novedades", {
+        replace: true,
+        state: { successToast: `Publicamos «${payload.titulo}».` },
+      });
     } catch {
       markSaveFailed();
       setUiState(null);
+      if (createdDraft) {
+        invalidatePosts();
+        navigate(`/novedades/${createdDraft.id}/editar`, {
+          replace: true,
+          state: { post: createdDraft },
+        });
+      }
     } finally {
       setBusy(false);
     }
@@ -368,7 +373,6 @@ export function usePostEditor() {
 
   const dataState = resolveDataState(previewDataState, fetchState, notFound);
   const confirmOpen = uiState === "confirmar" || previewUi === "confirmar";
-  const showSuccess = uiState === "listo" || previewUi === "listo";
   const showValidationPanel = showValidation || previewUi === "validacion";
 
   return {
@@ -393,7 +397,6 @@ export function usePostEditor() {
       ? `Guardado por última vez a las ${formatLastSavedTime(lastSavedAt)} h`
       : null,
     confirmOpen,
-    showSuccess,
     showValidationPanel,
     setShowValidation,
     setUiState,
