@@ -1,4 +1,9 @@
 import { Button } from "@franja/ui/components/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+} from "@franja/ui/components/dialog";
 
 type DeleteContentDialogProps = {
   titulo: string;
@@ -18,16 +23,20 @@ export function DeleteContentDialog({
   const titleId = "delete-content-dialog-title";
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-franja-dark/40 px-5"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby={titleId}
+    <Dialog
+      open
+      destructive
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen && !busy) onCancel();
+      }}
     >
-      <div className="w-full max-w-[560px] rounded-[10px] border border-franja-border bg-white p-6 shadow-sm">
-        <h2 id={titleId} className="text-xl font-bold text-franja-dark">
+      <DialogContent layout="admin">
+        <DialogTitle
+          id={titleId}
+          className="text-xl font-bold text-franja-dark"
+        >
           {"¿Eliminar '" + titulo + "'? Esta acción no se puede deshacer."}
-        </h2>
+        </DialogTitle>
         {error ? (
           <p className="mt-4 text-sm font-bold text-franja-error" role="alert">
             {error}
@@ -52,7 +61,7 @@ export function DeleteContentDialog({
             Cancelar
           </Button>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

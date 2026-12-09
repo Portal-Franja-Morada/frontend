@@ -1,4 +1,10 @@
 import { Button } from "@franja/ui/components/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@franja/ui/components/dialog";
 import { cn } from "@franja/ui/lib/utils";
 import { adminNombreCompleto } from "../lib/admin-display";
 import type { UsuarioBusquedaItem } from "../types/admins";
@@ -34,28 +40,27 @@ export function AgregarAdminDialog({
   onConfirm,
   onCancel,
 }: AgregarAdminDialogProps) {
-  if (!open) return null;
-
   const trimmed = query.trim();
   const canSearch = trimmed.length >= 3 && !searching && !promoting;
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-franja-dark/40 px-5"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="agregar-admin-title"
+    <Dialog
+      open={open}
+      dismissOnOverlayClick={false}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen && !promoting) onCancel();
+      }}
     >
-      <div className="w-full max-w-[560px] rounded-[10px] border border-franja-border bg-white p-6 shadow-sm">
-        <h2
+      <DialogContent layout="admin">
+        <DialogTitle
           id="agregar-admin-title"
           className="text-xl font-bold text-franja-dark"
         >
           Agregar administrador
-        </h2>
-        <p className="mt-3 text-sm text-franja-muted">
+        </DialogTitle>
+        <DialogDescription className="mt-3 text-sm text-franja-muted">
           Buscá por email, DNI o apellido y elegí a quién promover.
-        </p>
+        </DialogDescription>
 
         <div className="mt-6 flex flex-col gap-3 sm:flex-row">
           <label className="block flex-1">
@@ -155,7 +160,7 @@ export function AgregarAdminDialog({
             Cancelar
           </Button>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

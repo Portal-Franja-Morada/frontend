@@ -1,3 +1,10 @@
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@franja/ui/components/dialog";
+
 type EditarLinkApuntesDialogProps = {
   open: boolean;
   codigo: string;
@@ -25,23 +32,22 @@ export function EditarLinkApuntesDialog({
   onRemove,
   onCancel,
 }: EditarLinkApuntesDialogProps) {
-  if (!open) return null;
-
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-5 sm:items-center"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="editar-link-apuntes-title"
+    <Dialog
+      open={open}
+      dismissOnOverlayClick={false}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen && !submitting) onCancel();
+      }}
     >
-      <div className="w-full max-w-lg rounded-xl bg-white p-6 shadow-lg">
+      <DialogContent className="max-w-lg">
         <div className="flex items-start justify-between gap-4">
-          <h2
+          <DialogTitle
             id="editar-link-apuntes-title"
             className="text-xl font-bold text-franja-dark"
           >
             Link de apuntes
-          </h2>
+          </DialogTitle>
           <button
             type="button"
             onClick={onCancel}
@@ -57,10 +63,10 @@ export function EditarLinkApuntesDialog({
           {codigo} · {nombre}
         </p>
 
-        <p className="mt-2 text-sm text-franja-muted">
+        <DialogDescription className="mt-2 text-sm text-franja-muted">
           Pegá un link de OneDrive o Google Drive. Los estudiantes lo van a ver
           en el banco de apuntes.
-        </p>
+        </DialogDescription>
 
         {error ? (
           <p className="mt-4 text-sm font-bold text-franja-error">{error}</p>
@@ -106,7 +112,7 @@ export function EditarLinkApuntesDialog({
             Cancelar
           </button>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

@@ -1,3 +1,9 @@
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@franja/ui/components/dropdown-menu";
 import { ErrorState } from "@franja/ui/components/error-state";
 import { LoadingState } from "@franja/ui/components/loading-state";
 import { cn } from "@franja/ui/lib/utils";
@@ -73,7 +79,7 @@ export function HistorialPage() {
               activeSlug={vm.activeCareer?.slug ?? null}
               careerMenuOpen={careerMenuOpen}
               showDemoBadge={Boolean(import.meta.env.DEV && vm.devState)}
-              onToggleMenu={() => setCareerMenuOpen((v) => !v)}
+              onCareerMenuOpenChange={setCareerMenuOpen}
               onSelectCareer={vm.selectCareer}
               verificationGate={verificationGate}
               onEdit={vm.setEditing}
@@ -165,7 +171,7 @@ function HistorialContent({
   activeSlug,
   careerMenuOpen,
   showDemoBadge,
-  onToggleMenu,
+  onCareerMenuOpenChange,
   onSelectCareer,
   verificationGate,
   onEdit,
@@ -176,7 +182,7 @@ function HistorialContent({
   activeSlug: string | null;
   careerMenuOpen: boolean;
   showDemoBadge: boolean;
-  onToggleMenu: () => void;
+  onCareerMenuOpenChange: (open: boolean) => void;
   onSelectCareer: (slug: string) => void;
   verificationGate: ReturnType<typeof verificationImportVariant>;
   onEdit: (r: AcademicRecordItem) => void;
@@ -207,41 +213,37 @@ function HistorialContent({
           </div>
 
           {multipleCareers ? (
-            <div className="relative shrink-0">
-              <button
-                type="button"
-                onClick={onToggleMenu}
-                className="inline-flex h-11 items-center gap-2 rounded-lg border border-franja-border bg-white px-4 text-sm font-bold text-franja-morada"
-              >
+            <DropdownMenu
+              open={careerMenuOpen}
+              onOpenChange={onCareerMenuOpenChange}
+            >
+              <DropdownMenuTrigger className="inline-flex h-11 shrink-0 items-center gap-2 rounded-lg border border-franja-border bg-white px-4 text-sm font-bold text-franja-morada">
                 Cambiar carrera
                 <span aria-hidden>{careerMenuOpen ? "▴" : "▾"}</span>
-              </button>
-              {careerMenuOpen ? (
-                <ul className="absolute right-0 z-10 mt-2 min-w-[12rem] rounded-lg border border-franja-border bg-white p-2 shadow-sm">
-                  {careers
-                    .filter((c) => c.anioPlan)
-                    .map((c) => (
-                      <li key={c.slug}>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            onSelectCareer(c.slug);
-                            onToggleMenu();
-                          }}
-                          className={cn(
-                            "w-full rounded-md px-3 py-2 text-left text-sm font-bold",
-                            c.slug === activeSlug
-                              ? "bg-franja-surface text-franja-dark"
-                              : "text-franja-morada hover:bg-franja-surface",
-                          )}
-                        >
-                          {c.nombre}
-                        </button>
-                      </li>
-                    ))}
-                </ul>
-              ) : null}
-            </div>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                align="end"
+                sideOffset={8}
+                className="min-w-[12rem] rounded-lg border border-franja-border bg-white p-2 shadow-sm"
+              >
+                {careers
+                  .filter((c) => c.anioPlan)
+                  .map((c) => (
+                    <DropdownMenuItem
+                      key={c.slug}
+                      onClick={() => onSelectCareer(c.slug)}
+                      className={cn(
+                        "w-full cursor-pointer rounded-md px-3 py-2 text-sm font-bold",
+                        c.slug === activeSlug
+                          ? "bg-franja-surface text-franja-dark"
+                          : "text-franja-morada hover:bg-franja-surface",
+                      )}
+                    >
+                      {c.nombre}
+                    </DropdownMenuItem>
+                  ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
           ) : null}
         </div>
 

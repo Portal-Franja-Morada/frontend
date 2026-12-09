@@ -1,4 +1,10 @@
 import { cn } from "@franja/ui/lib/utils";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetTitle,
+} from "@franja/ui/components/dialog";
 import { useState } from "react";
 import type {
   AcademicHistoryPatchBody,
@@ -39,28 +45,24 @@ export function EditRecordDialog({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 lg:items-center lg:p-6"
-      role="presentation"
-      onClick={onCancel}
+    <Sheet
+      open
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) onCancel();
+      }}
     >
-      <div
-        role="dialog"
-        aria-labelledby="edit-record-title"
-        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-white p-6 shadow-xl lg:rounded-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
+      <SheetContent>
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h2
+            <SheetTitle
               id="edit-record-title"
               className="text-xl font-bold text-franja-dark"
             >
               Editar {record.nombre}
-            </h2>
-            <p className="mt-1 text-sm text-franja-muted">
+            </SheetTitle>
+            <SheetDescription className="mt-1 text-sm text-franja-muted">
               {record.codigo} · importada del SIU
-            </p>
+            </SheetDescription>
           </div>
           <button
             type="button"
@@ -182,7 +184,7 @@ export function EditRecordDialog({
             Cancelar
           </button>
         </div>
-      </div>
-    </div>
+      </SheetContent>
+    </Sheet>
   );
 }
