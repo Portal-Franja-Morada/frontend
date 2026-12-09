@@ -22,10 +22,7 @@ export function ImageLightbox({ src, alt, onClose }: ImageLightboxProps) {
         if (!nextOpen) onClose();
       }}
     >
-      <DialogContent
-        layout="lightbox"
-        initialFocus={closeRef}
-      >
+      <DialogContent layout="lightbox" initialFocus={closeRef}>
         <DialogTitle className="sr-only">{alt}</DialogTitle>
         <button
           ref={closeRef}

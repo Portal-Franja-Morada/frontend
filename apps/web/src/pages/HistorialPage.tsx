@@ -217,9 +217,7 @@ function HistorialContent({
               open={careerMenuOpen}
               onOpenChange={onCareerMenuOpenChange}
             >
-              <DropdownMenuTrigger
-                className="inline-flex h-11 shrink-0 items-center gap-2 rounded-lg border border-franja-border bg-white px-4 text-sm font-bold text-franja-morada"
-              >
+              <DropdownMenuTrigger className="inline-flex h-11 shrink-0 items-center gap-2 rounded-lg border border-franja-border bg-white px-4 text-sm font-bold text-franja-morada">
                 Cambiar carrera
                 <span aria-hidden>{careerMenuOpen ? "▴" : "▾"}</span>
               </DropdownMenuTrigger>

@@ -46,7 +46,10 @@ export function AdminActionDialog({
       }}
     >
       <DialogContent layout="admin">
-        <DialogTitle id={titleId} className="text-xl font-bold text-franja-dark">
+        <DialogTitle
+          id={titleId}
+          className="text-xl font-bold text-franja-dark"
+        >
           {title}
         </DialogTitle>
         {description ? (

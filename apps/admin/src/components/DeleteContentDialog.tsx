@@ -31,7 +31,10 @@ export function DeleteContentDialog({
       }}
     >
       <DialogContent layout="admin">
-        <DialogTitle id={titleId} className="text-xl font-bold text-franja-dark">
+        <DialogTitle
+          id={titleId}
+          className="text-xl font-bold text-franja-dark"
+        >
           {"¿Eliminar '" + titulo + "'? Esta acción no se puede deshacer."}
         </DialogTitle>
         {error ? (

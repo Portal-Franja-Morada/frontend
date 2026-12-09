@@ -53,9 +53,7 @@ function Dialog(props: DialogRootProps) {
 }
 
 function DialogTrigger(
-  props:
-    | DialogPrimitive.Trigger.Props
-    | AlertDialogPrimitive.Trigger.Props,
+  props: DialogPrimitive.Trigger.Props | AlertDialogPrimitive.Trigger.Props,
 ) {
   const { destructive } = React.useContext(DialogOptionsContext);
   if (destructive) {
@@ -74,22 +72,15 @@ function DialogTrigger(
   );
 }
 
-function DialogPortal({
-  ...props
-}: DialogPrimitive.Portal.Props) {
+function DialogPortal({ ...props }: DialogPrimitive.Portal.Props) {
   return <DialogPrimitive.Portal data-slot="dialog-portal" {...props} />;
 }
 
-function DialogClose({
-  ...props
-}: DialogPrimitive.Close.Props) {
+function DialogClose({ ...props }: DialogPrimitive.Close.Props) {
   return <DialogPrimitive.Close data-slot="dialog-close" {...props} />;
 }
 
-function DialogTitle({
-  className,
-  ...props
-}: DialogPrimitive.Title.Props) {
+function DialogTitle({ className, ...props }: DialogPrimitive.Title.Props) {
   return (
     <DialogPrimitive.Title
       data-slot="dialog-title"
