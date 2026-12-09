@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { ApiError, getApiBaseUrl, isNetworkError } from "../lib/api";
@@ -29,6 +29,31 @@ const EMPTY_PENDING: PendingResponse = {
 function readTab(search: string): PendingTab {
   const tab = new URLSearchParams(search).get("tab");
   return tab === "diferencias" ? "diferencias" : "verificacion";
+}
+
+function removeVerificacionItem(
+  data: PendingResponse,
+  userId: string,
+): PendingResponse {
+  const items = data.verificacion.items.filter(
+    (item) => item.userId !== userId,
+  );
+  const removed = items.length !== data.verificacion.items.length;
+  return {
+    ...data,
+    verificacion: {
+      total: removed
+        ? Math.max(0, data.verificacion.total - 1)
+        : data.verificacion.total,
+      items,
+    },
+  };
+}
+
+function pendingMutationError(error: unknown, fallback: string): string {
+  if (error instanceof ApiError) return error.message;
+  if (isNetworkError(error)) return fallback;
+  return fallback;
 }
 
 export function useAdminPendingPage() {
@@ -113,7 +138,6 @@ export function useAdminPendingPage() {
   );
   const [rechazarMotivo, setRechazarMotivo] = useState("");
   const [rechazarError, setRechazarError] = useState<string | null>(null);
-  const [rechazarSubmitting, setRechazarSubmitting] = useState(false);
 
   const [verificarOpen, setVerificarOpen] = useState(
     devState === "modal-verificar",
@@ -133,7 +157,8 @@ export function useAdminPendingPage() {
     devState === "modal-verificar" ? "Gómez" : "",
   );
   const [verificarError, setVerificarError] = useState<string | null>(null);
-  const [verificarSubmitting, setVerificarSubmitting] = useState(false);
+
+  const [errorToast, setErrorToast] = useState<string | null>(null);
 
   const [verificacionResolvedNotice, setVerificacionResolvedNotice] = useState<{
     dni: string;
@@ -144,6 +169,119 @@ export function useAdminPendingPage() {
     if (devState || !apiReady) return;
     await queryClient.invalidateQueries({ queryKey: adminQueryKeys.pending });
   }, [apiReady, devState, queryClient]);
+
+  type VerificacionActionVars = {
+    userId: string;
+    dni: string;
+    nombre: string;
+    apellido: string;
+  };
+
+  const verificarMutation = useMutation({
+    mutationFn: ({ userId }: VerificacionActionVars) =>
+      verificarUsuario(userId),
+    onMutate: async ({ userId }) => {
+      setErrorToast(null);
+      await queryClient.cancelQueries({ queryKey: adminQueryKeys.pending });
+      const previous = queryClient.getQueryData<PendingResponse>(
+        adminQueryKeys.pending,
+      );
+      if (previous) {
+        queryClient.setQueryData(
+          adminQueryKeys.pending,
+          removeVerificacionItem(previous, userId),
+        );
+      }
+      setVerificarOpen(false);
+      setActionUserId(userId);
+      return { previous };
+    },
+    onError: (error, variables, context) => {
+      if (error instanceof ApiError && error.status === 409) {
+        setVerificacionResolvedNotice({
+          dni: variables.dni,
+          nombre: `${variables.nombre} ${variables.apellido}`.trim(),
+        });
+        void queryClient.invalidateQueries({
+          queryKey: adminQueryKeys.pending,
+        });
+        return;
+      }
+      if (context?.previous) {
+        queryClient.setQueryData(adminQueryKeys.pending, context.previous);
+      }
+      setErrorToast(
+        pendingMutationError(error, "No pudimos verificar. Probá de nuevo."),
+      );
+    },
+    onSuccess: () => {
+      setSuccessBanner("verificar");
+    },
+    onSettled: () => {
+      setActionUserId(null);
+      if (!devState && apiReady) {
+        void queryClient.invalidateQueries({
+          queryKey: adminQueryKeys.pending,
+        });
+      }
+    },
+  });
+
+  const rechazarMutation = useMutation({
+    mutationFn: ({
+      userId,
+      motivo,
+    }: VerificacionActionVars & { motivo: string }) =>
+      rechazarUsuario(userId, motivo),
+    onMutate: async ({ userId }) => {
+      setErrorToast(null);
+      await queryClient.cancelQueries({ queryKey: adminQueryKeys.pending });
+      const previous = queryClient.getQueryData<PendingResponse>(
+        adminQueryKeys.pending,
+      );
+      if (previous) {
+        queryClient.setQueryData(
+          adminQueryKeys.pending,
+          removeVerificacionItem(previous, userId),
+        );
+      }
+      setRechazarOpen(false);
+      setActionUserId(userId);
+      return { previous };
+    },
+    onError: (error, variables, context) => {
+      if (error instanceof ApiError && error.status === 409) {
+        setVerificacionResolvedNotice({
+          dni: variables.dni,
+          nombre: `${variables.nombre} ${variables.apellido}`.trim(),
+        });
+        void queryClient.invalidateQueries({
+          queryKey: adminQueryKeys.pending,
+        });
+        return;
+      }
+      if (context?.previous) {
+        queryClient.setQueryData(adminQueryKeys.pending, context.previous);
+      }
+      setErrorToast(
+        pendingMutationError(error, "No pudimos rechazar. Probá de nuevo."),
+      );
+    },
+    onSuccess: () => {
+      setSuccessBanner("rechazar");
+    },
+    onSettled: () => {
+      setActionUserId(null);
+      if (!devState && apiReady) {
+        void queryClient.invalidateQueries({
+          queryKey: adminQueryKeys.pending,
+        });
+      }
+    },
+  });
+
+  const verificarSubmitting = verificarMutation.isPending;
+  const rechazarSubmitting = rechazarMutation.isPending;
 
   const setTab = useCallback(
     (next: PendingTab) => {
@@ -300,7 +438,7 @@ export function useAdminPendingPage() {
     setRechazarError(null);
   }, [rechazarSubmitting]);
 
-  const confirmRechazar = useCallback(async () => {
+  const confirmRechazar = useCallback(() => {
     if (!rechazarUserId) return;
     if (!isRechazoMotivoValid(rechazarMotivo)) {
       setRechazarError("Contá brevemente el motivo");
@@ -308,49 +446,25 @@ export function useAdminPendingPage() {
     }
 
     if (devState) {
-      setRechazarSubmitting(true);
-      window.setTimeout(() => {
-        setRechazarSubmitting(false);
-        setRechazarOpen(false);
-        setSuccessBanner("rechazar");
-      }, 500);
+      setRechazarOpen(false);
+      setSuccessBanner("rechazar");
       return;
     }
 
-    setRechazarSubmitting(true);
     setRechazarError(null);
-    setActionUserId(rechazarUserId);
-    const motivo = rechazarMotivo.trim();
-    try {
-      await rechazarUsuario(rechazarUserId, motivo);
-      setRechazarOpen(false);
-      setSuccessBanner("rechazar");
-      await load();
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 409) {
-        setRechazarOpen(false);
-        setVerificacionResolvedNotice({
-          dni: rechazarDni,
-          nombre: `${rechazarNombre} ${rechazarApellido}`.trim(),
-        });
-        await load();
-      } else if (error instanceof ApiError) {
-        setRechazarError(error.message);
-      } else if (isNetworkError(error)) {
-        setRechazarError("No pudimos rechazar. Probá de nuevo.");
-      } else {
-        setRechazarError("No pudimos rechazar. Probá de nuevo.");
-      }
-    } finally {
-      setRechazarSubmitting(false);
-      setActionUserId(null);
-    }
+    rechazarMutation.mutate({
+      userId: rechazarUserId,
+      motivo: rechazarMotivo.trim(),
+      dni: rechazarDni,
+      nombre: rechazarNombre,
+      apellido: rechazarApellido,
+    });
   }, [
     devState,
-    load,
     rechazarApellido,
     rechazarDni,
     rechazarMotivo,
+    rechazarMutation,
     rechazarNombre,
     rechazarUserId,
   ]);
@@ -373,51 +487,27 @@ export function useAdminPendingPage() {
     setVerificarError(null);
   }, [verificarSubmitting]);
 
-  const confirmVerificar = useCallback(async () => {
+  const confirmVerificar = useCallback(() => {
     if (!verificarUserId) return;
 
     if (devState) {
-      setVerificarSubmitting(true);
-      window.setTimeout(() => {
-        setVerificarSubmitting(false);
-        setVerificarOpen(false);
-        setSuccessBanner("verificar");
-      }, 500);
+      setVerificarOpen(false);
+      setSuccessBanner("verificar");
       return;
     }
 
-    setVerificarSubmitting(true);
     setVerificarError(null);
-    setActionUserId(verificarUserId);
-    try {
-      await verificarUsuario(verificarUserId);
-      setVerificarOpen(false);
-      setSuccessBanner("verificar");
-      await load();
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 409) {
-        setVerificarOpen(false);
-        setVerificacionResolvedNotice({
-          dni: verificarDni,
-          nombre: `${verificarNombre} ${verificarApellido}`.trim(),
-        });
-        await load();
-      } else if (error instanceof ApiError) {
-        setVerificarError(error.message);
-      } else if (isNetworkError(error)) {
-        setVerificarError("No pudimos verificar. Probá de nuevo.");
-      } else {
-        setVerificarError("No pudimos verificar. Probá de nuevo.");
-      }
-    } finally {
-      setVerificarSubmitting(false);
-      setActionUserId(null);
-    }
+    verificarMutation.mutate({
+      userId: verificarUserId,
+      dni: verificarDni,
+      nombre: verificarNombre,
+      apellido: verificarApellido,
+    });
   }, [
     devState,
-    load,
     verificarApellido,
     verificarDni,
+    verificarMutation,
     verificarNombre,
     verificarUserId,
   ]);
@@ -462,6 +552,8 @@ export function useAdminPendingPage() {
     currentTotal,
     successBanner,
     dismissSuccessBanner: () => setSuccessBanner(null),
+    errorToast,
+    dismissErrorToast: () => setErrorToast(null),
     resolvedNotice,
     dismissResolvedNotice: () => setResolvedNotice(null),
     verificacionResolvedNotice,

@@ -1,11 +1,14 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { ApiError, isNetworkError } from "../lib/api";
 import { studentQueryKeys } from "../lib/query-keys";
 import { fetchApuntesPlan } from "../lib/apuntes-api";
 import { fetchPublicCareers } from "../lib/careers-public-api";
+import type { CareersResponse } from "../types/apuntes";
 
 type DataState = "idle" | "cargando" | "ok" | "error" | "vacio";
+type CareerItem = CareersResponse["items"][number];
 
 function apuntesLoadError(error: unknown): string {
   if (error instanceof ApiError) return error.message;
@@ -15,9 +18,39 @@ function apuntesLoadError(error: unknown): string {
   return "No pudimos cargar el banco de apuntes. Probá de nuevo.";
 }
 
+function resolveApuntesSelection(
+  careers: CareerItem[],
+  carreraParam: string | null,
+  planParam: string | null,
+): { carrera: string; plan: number } | null {
+  if (careers.length === 0) return null;
+
+  const career =
+    careers.find((item) => item.slug === carreraParam) ?? careers[0]!;
+  const defaultPlan = career.planes[0];
+  if (!defaultPlan) return null;
+
+  const parsedPlan = planParam ? Number(planParam) : Number.NaN;
+  const plan =
+    career.planes.find((item) => item.anio === parsedPlan) ?? defaultPlan;
+
+  return { carrera: career.slug, plan: plan.anio };
+}
+
+function selectionMatchesParams(
+  selection: { carrera: string; plan: number },
+  carreraParam: string | null,
+  planParam: string | null,
+): boolean {
+  return (
+    carreraParam === selection.carrera && planParam === String(selection.plan)
+  );
+}
+
 export function useApuntesPage() {
-  const [selectedCarrera, setSelectedCarrera] = useState<string | null>(null);
-  const [selectedPlan, setSelectedPlan] = useState<number | null>(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const carreraParam = searchParams.get("carrera");
+  const planParam = searchParams.get("plan");
   const [soloConApuntes, setSoloConApuntes] = useState(false);
 
   const careersQuery = useQuery({
@@ -36,6 +69,23 @@ export function useApuntesPage() {
       : careers.length === 0
         ? "vacio"
         : "ok";
+
+  const selection = useMemo(
+    () => resolveApuntesSelection(careers, carreraParam, planParam),
+    [careers, carreraParam, planParam],
+  );
+
+  useEffect(() => {
+    if (!selection) return;
+    if (selectionMatchesParams(selection, carreraParam, planParam)) return;
+    setSearchParams(
+      { carrera: selection.carrera, plan: String(selection.plan) },
+      { replace: true },
+    );
+  }, [carreraParam, planParam, selection, setSearchParams]);
+
+  const selectedCarrera = selection?.carrera ?? null;
+  const selectedPlan = selection?.plan ?? null;
 
   const planQuery = useQuery({
     queryKey: studentQueryKeys.apuntes.plan(
@@ -70,14 +120,6 @@ export function useApuntesPage() {
       ? apuntesLoadError(planQuery.error)
       : null;
 
-  useEffect(() => {
-    const items = careersQuery.data;
-    if (!items || items.length === 0) return;
-    const first = items[0]!;
-    setSelectedCarrera((prev) => prev ?? first.slug);
-    setSelectedPlan((prev) => prev ?? first.planes[0]!.anio);
-  }, [careersQuery.data]);
-
   const career = useMemo(
     () => careers.find((c) => c.slug === selectedCarrera) ?? null,
     [careers, selectedCarrera],
@@ -85,16 +127,27 @@ export function useApuntesPage() {
 
   const selectCareer = useCallback(
     (slug: string) => {
-      setSelectedCarrera(slug);
       const item = careers.find((c) => c.slug === slug);
-      setSelectedPlan(item?.planes[0]?.anio ?? null);
+      const plan = item?.planes[0]?.anio;
+      if (!plan) return;
+      setSearchParams(
+        { carrera: slug, plan: String(plan) },
+        { replace: false },
+      );
     },
-    [careers],
+    [careers, setSearchParams],
   );
 
-  const selectPlan = useCallback((anio: number) => {
-    setSelectedPlan(anio);
-  }, []);
+  const selectPlan = useCallback(
+    (anio: number) => {
+      if (!selectedCarrera) return;
+      setSearchParams(
+        { carrera: selectedCarrera, plan: String(anio) },
+        { replace: false },
+      );
+    },
+    [selectedCarrera, setSearchParams],
+  );
 
   const retry = useCallback(() => {
     if (careersQuery.isError) {

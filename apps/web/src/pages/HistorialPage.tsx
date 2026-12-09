@@ -83,6 +83,7 @@ export function HistorialPage() {
               onSelectCareer={vm.selectCareer}
               verificationGate={verificationGate}
               onEdit={vm.setEditing}
+              savingCodigo={vm.savingCodigo}
               onDeleteOpen={() => vm.setDeleteOpen(true)}
             />
           ) : (
@@ -108,6 +109,12 @@ export function HistorialPage() {
       />
 
       {vm.savedBanner ? <SavedBanner dismiss={vm.dismissSavedBanner} /> : null}
+      {vm.mutationError ? (
+        <MutationErrorBanner
+          message={vm.mutationError}
+          dismiss={vm.dismissMutationError}
+        />
+      ) : null}
     </StudentLayout>
   );
 }
@@ -175,6 +182,7 @@ function HistorialContent({
   onSelectCareer,
   verificationGate,
   onEdit,
+  savingCodigo,
   onDeleteOpen,
 }: {
   data: AcademicHistoryResponse;
@@ -186,6 +194,7 @@ function HistorialContent({
   onSelectCareer: (slug: string) => void;
   verificationGate: ReturnType<typeof verificationImportVariant>;
   onEdit: (r: AcademicRecordItem) => void;
+  savingCodigo: string | null;
   onDeleteOpen: () => void;
 }) {
   const multipleCareers = careers.filter((c) => c.anioPlan).length > 1;
@@ -306,6 +315,7 @@ function HistorialContent({
                   key={record.codigo}
                   record={record}
                   onEdit={onEdit}
+                  saving={savingCodigo === record.codigo}
                 />
               ))}
             </tbody>
@@ -349,9 +359,11 @@ function ImportSummary({
 function RecordRow({
   record,
   onEdit,
+  saving,
 }: {
   record: AcademicRecordItem;
   onEdit: (r: AcademicRecordItem) => void;
+  saving: boolean;
 }) {
   const aplazosText =
     record.aplazos.length > 0 ? record.aplazos.join(", ") : "-";
@@ -380,8 +392,9 @@ function RecordRow({
       <td className="px-3 py-3">
         <button
           type="button"
+          disabled={saving}
           onClick={() => onEdit(record)}
-          className="text-sm font-bold text-franja-morada"
+          className="text-sm font-bold text-franja-morada disabled:cursor-not-allowed disabled:opacity-40"
         >
           Editar
         </button>
@@ -395,6 +408,32 @@ function SavedBanner({ dismiss }: { dismiss: () => void }) {
     <div className="fixed bottom-5 left-1/2 z-40 w-[min(100%-2.5rem,28rem)] -translate-x-1/2 rounded-lg border border-franja-border bg-white p-4 shadow-lg">
       <p className="text-xs font-bold uppercase tracking-wide text-[#246448]">
         ✓ Guardamos los cambios.
+      </p>
+      <button
+        type="button"
+        onClick={dismiss}
+        className="mt-2 text-sm font-bold text-franja-morada"
+      >
+        Cerrar
+      </button>
+    </div>
+  );
+}
+
+function MutationErrorBanner({
+  message,
+  dismiss,
+}: {
+  message: string;
+  dismiss: () => void;
+}) {
+  return (
+    <div
+      className="fixed bottom-5 left-1/2 z-40 w-[min(100%-2.5rem,28rem)] -translate-x-1/2 rounded-lg border border-franja-border bg-white p-4 shadow-lg"
+      role="alert"
+    >
+      <p className="text-xs font-bold uppercase tracking-wide text-franja-error">
+        {message}
       </p>
       <button
         type="button"
