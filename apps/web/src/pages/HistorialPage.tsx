@@ -82,7 +82,7 @@ export function HistorialPage() {
               onCareerMenuOpenChange={setCareerMenuOpen}
               onSelectCareer={vm.selectCareer}
               verificationGate={verificationGate}
-              onEdit={vm.setEditing}
+              onEdit={vm.openEditing}
               savingCodigo={vm.savingCodigo}
               onDeleteOpen={() => vm.setDeleteOpen(true)}
             />
@@ -94,10 +94,13 @@ export function HistorialPage() {
 
       {vm.editing ? (
         <EditRecordDialog
+          key={vm.editFormKey}
           record={vm.editing}
+          draft={vm.editDraft}
+          error={vm.editError}
           saving={vm.saving}
           onSave={(body) => void vm.saveRecord(vm.editing!.codigo, body)}
-          onCancel={() => vm.setEditing(null)}
+          onCancel={vm.dismissEditing}
         />
       ) : null}
 
@@ -109,7 +112,7 @@ export function HistorialPage() {
       />
 
       {vm.savedBanner ? <SavedBanner dismiss={vm.dismissSavedBanner} /> : null}
-      {vm.mutationError ? (
+      {vm.mutationError && !vm.editing ? (
         <MutationErrorBanner
           message={vm.mutationError}
           dismiss={vm.dismissMutationError}

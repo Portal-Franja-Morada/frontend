@@ -5,7 +5,7 @@ import {
   SheetDescription,
   SheetTitle,
 } from "@franja/ui/components/dialog";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type {
   AcademicHistoryPatchBody,
   AcademicRecordItem,
@@ -19,20 +19,58 @@ const ESTADOS: { value: EstadoMateria; label: string }[] = [
   { value: "libre", label: "Libre" },
 ];
 
+function notaInputValue(
+  draft: AcademicHistoryPatchBody | null | undefined,
+  record: AcademicRecordItem,
+): string {
+  if (draft?.nota !== undefined) {
+    return draft.nota === null ? "" : String(draft.nota);
+  }
+  return record.nota?.toString() ?? "";
+}
+
+function formValuesFromProps(
+  record: AcademicRecordItem,
+  draft: AcademicHistoryPatchBody | null | undefined,
+) {
+  return {
+    estado: draft?.estado ?? record.estado,
+    nota: notaInputValue(draft, record),
+    aplazos: draft?.aplazos ? [...draft.aplazos] : [...record.aplazos],
+  };
+}
+
 export function EditRecordDialog({
   record,
+  draft,
+  error,
   saving,
   onSave,
   onCancel,
 }: {
   record: AcademicRecordItem;
+  draft?: AcademicHistoryPatchBody | null;
+  error?: string | null;
   saving: boolean;
   onSave: (body: AcademicHistoryPatchBody) => void;
   onCancel: () => void;
 }) {
-  const [estado, setEstado] = useState<EstadoMateria>(record.estado);
-  const [nota, setNota] = useState(record.nota?.toString() ?? "");
-  const [aplazos, setAplazos] = useState<number[]>(record.aplazos);
+  const [estado, setEstado] = useState<EstadoMateria>(
+    () => formValuesFromProps(record, draft).estado,
+  );
+  const [nota, setNota] = useState(
+    () => formValuesFromProps(record, draft).nota,
+  );
+  const [aplazos, setAplazos] = useState<number[]>(
+    () => formValuesFromProps(record, draft).aplazos,
+  );
+
+  useEffect(() => {
+    const values = formValuesFromProps(record, draft);
+    setEstado(values.estado);
+    setNota(values.nota);
+    setAplazos(values.aplazos);
+  }, [record, draft]);
 
   const parsedNota = nota.trim() === "" ? null : Number(nota);
 
@@ -166,6 +204,12 @@ export function EditRecordDialog({
             Solo podés editar materias importadas.
           </p>
         </div>
+
+        {error ? (
+          <p className="mt-6 text-sm font-bold text-franja-error" role="alert">
+            {error}
+          </p>
+        ) : null}
 
         <div className="mt-8 flex flex-col gap-3 sm:flex-row">
           <button

@@ -251,6 +251,11 @@ export function useHistorialPage(user: MeResponse | null) {
   const [editing, setEditing] = useState<AcademicRecordItem | null>(() =>
     devState === "editar" ? demoHistory().registros[1]! : null,
   );
+  const [editDraft, setEditDraft] = useState<AcademicHistoryPatchBody | null>(
+    null,
+  );
+  const [editError, setEditError] = useState<string | null>(null);
+  const [editFormKey, setEditFormKey] = useState(0);
   const [deleteOpen, setDeleteOpen] = useState(
     devState === "confirmar-borrado",
   );
@@ -300,11 +305,12 @@ export function useHistorialPage(user: MeResponse | null) {
       slug: string;
       codigo: string;
       body: AcademicHistoryPatchBody;
+      record: AcademicRecordItem;
     }) => {
       await patchAcademicRecord(slug, codigo, body);
     },
-    onMutate: async ({ slug, codigo, body }) => {
-      setMutationError(null);
+    onMutate: async ({ slug, codigo, body, record }) => {
+      setEditError(null);
       const queryKey = studentQueryKeys.historial(slug);
       await queryClient.cancelQueries({ queryKey });
       const previous =
@@ -316,16 +322,23 @@ export function useHistorialPage(user: MeResponse | null) {
         );
       }
       setEditing(null);
-      return { previous, slug, queryKey };
+      return { previous, slug, queryKey, record, body };
     },
     onError: (error, _variables, context) => {
       if (context?.previous) {
         queryClient.setQueryData(context.queryKey, context.previous);
       }
-      setMutationError(historyMutationError(error));
+      if (context?.record) {
+        setEditing(context.record);
+        setEditDraft(context.body);
+        setEditFormKey((key) => key + 1);
+      }
+      setEditError(historyMutationError(error));
     },
     onSuccess: () => {
       setSavedBanner(true);
+      setEditDraft(null);
+      setEditError(null);
     },
     onSettled: async (_data, _error, variables) => {
       await invalidateHistorialAndMapa(variables.slug);
@@ -350,21 +363,38 @@ export function useHistorialPage(user: MeResponse | null) {
     },
   });
 
+  const openEditing = useCallback((record: AcademicRecordItem) => {
+    setEditDraft(null);
+    setEditError(null);
+    setEditing(record);
+  }, []);
+
+  const dismissEditing = useCallback(() => {
+    setEditing(null);
+    setEditDraft(null);
+    setEditError(null);
+  }, []);
+
   const saveRecord = useCallback(
     (codigo: string, body: AcademicHistoryPatchBody) => {
       if (devState) {
         setEditing(null);
+        setEditDraft(null);
+        setEditError(null);
         setSavedBanner(true);
         return;
       }
       if (!activeCareer?.slug) return;
+      const record = viewData?.registros.find((item) => item.codigo === codigo);
+      if (!record) return;
       saveRecordMutation.mutate({
         slug: activeCareer.slug,
         codigo,
         body,
+        record,
       });
     },
-    [activeCareer?.slug, devState, saveRecordMutation],
+    [activeCareer?.slug, devState, saveRecordMutation, viewData],
   );
 
   const confirmDelete = useCallback(() => {
@@ -400,7 +430,11 @@ export function useHistorialPage(user: MeResponse | null) {
     savedBanner,
     dismissSavedBanner: () => setSavedBanner(false),
     editing,
-    setEditing,
+    editDraft,
+    editError,
+    editFormKey,
+    openEditing,
+    dismissEditing,
     deleteOpen,
     setDeleteOpen,
     saving,
