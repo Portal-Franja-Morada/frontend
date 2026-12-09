@@ -1,3 +1,8 @@
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+} from "@franja/ui/components/dialog";
 import type { CorregirIdentidadBody } from "../types/usuarios";
 import { formatDni } from "../lib/dni";
 
@@ -30,23 +35,22 @@ export function CorregirNombreDialog({
   onConfirm,
   onCancel,
 }: CorregirNombreDialogProps) {
-  if (!open) return null;
-
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-5 sm:items-center"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="corregir-nombre-title"
+    <Dialog
+      open={open}
+      dismissOnOverlayClick={false}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen && !submitting) onCancel();
+      }}
     >
-      <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-lg">
+      <DialogContent>
         <div className="flex items-start justify-between gap-4">
-          <h2
+          <DialogTitle
             id="corregir-nombre-title"
             className="text-xl font-bold text-franja-dark"
           >
             Corregir nombre
-          </h2>
+          </DialogTitle>
           <button
             type="button"
             onClick={onCancel}
@@ -120,8 +124,8 @@ export function CorregirNombreDialog({
             Cancelar
           </button>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 

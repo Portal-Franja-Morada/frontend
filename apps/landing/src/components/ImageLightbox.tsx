@@ -1,4 +1,9 @@
-import { useCallback, useEffect, useId, useRef } from "react";
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+} from "@franja/ui/components/dialog";
+import { useRef } from "react";
 import { OptimizedImage } from "./OptimizedImage";
 
 type ImageLightboxProps = {
@@ -8,44 +13,20 @@ type ImageLightboxProps = {
 };
 
 export function ImageLightbox({ src, alt, onClose }: ImageLightboxProps) {
-  const titleId = useId();
   const closeRef = useRef<HTMLButtonElement>(null);
 
-  const handleKeyDown = useCallback(
-    (keyboardEvent: KeyboardEvent) => {
-      if (keyboardEvent.code === "Escape") {
-        onClose();
-      }
-    },
-    [onClose],
-  );
-
-  useEffect(() => {
-    document.addEventListener("keydown", handleKeyDown);
-    closeRef.current?.focus();
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.removeEventListener("keydown", handleKeyDown);
-      document.body.style.overflow = previousOverflow;
-    };
-  }, [handleKeyDown]);
-
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby={titleId}
-      onClick={onClose}
+    <Dialog
+      open
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) onClose();
+      }}
     >
-      <div
-        className="relative w-full max-w-5xl"
-        onClick={(clickEvent) => clickEvent.stopPropagation()}
+      <DialogContent
+        layout="lightbox"
+        initialFocus={closeRef}
       >
-        <h2 id={titleId} className="sr-only">
-          {alt}
-        </h2>
+        <DialogTitle className="sr-only">{alt}</DialogTitle>
         <button
           ref={closeRef}
           type="button"
@@ -61,7 +42,7 @@ export function ImageLightbox({ src, alt, onClose }: ImageLightboxProps) {
           loading="eager"
           className="aspect-[960/400] max-h-[80vh] w-full rounded-xl object-contain"
         />
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

@@ -1,3 +1,8 @@
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+} from "@franja/ui/components/dialog";
 import { formatDni } from "../lib/dni";
 
 const MOTIVO_MIN = 5;
@@ -28,28 +33,27 @@ export function RechazarVerificacionDialog({
   onConfirm,
   onCancel,
 }: RechazarVerificacionDialogProps) {
-  if (!open) return null;
-
   const trimmed = motivo.trim();
   const motivoInvalid =
     trimmed.length > 0 &&
     (trimmed.length < MOTIVO_MIN || trimmed.length > MOTIVO_MAX);
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-5 sm:items-center"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="rechazar-verificacion-title"
+    <Dialog
+      open={open}
+      dismissOnOverlayClick={false}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen && !submitting) onCancel();
+      }}
     >
-      <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-lg">
+      <DialogContent>
         <div className="flex items-start justify-between gap-4">
-          <h2
+          <DialogTitle
             id="rechazar-verificacion-title"
             className="text-xl font-bold text-franja-dark"
           >
             Rechazar verificación
-          </h2>
+          </DialogTitle>
           <button
             type="button"
             onClick={onCancel}
@@ -113,8 +117,8 @@ export function RechazarVerificacionDialog({
             Cancelar
           </button>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 

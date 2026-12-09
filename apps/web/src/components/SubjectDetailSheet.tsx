@@ -1,3 +1,9 @@
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetTitle,
+} from "@franja/ui/components/dialog";
 import type { CurriculumMapResponse, MateriaPlan } from "../types/curriculum";
 import {
   anioLabel,
@@ -33,29 +39,24 @@ export function SubjectDetailSheet({
   const reglas = [...item.faltanReglas, ...item.requisitosExtra];
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 lg:items-center lg:p-6"
-      role="presentation"
-      onClick={onClose}
+    <Sheet
+      open
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) onClose();
+      }}
     >
-      <div
-        role="dialog"
-        aria-labelledby="materia-detalle-titulo"
-        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-white p-6 shadow-xl lg:rounded-2xl"
-        onClick={(e) => e.stopPropagation()}
-        onKeyDown={(e) => {
-          if (e.key === "Escape") onClose();
-        }}
-      >
+      <SheetContent>
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h2
+            <SheetTitle
               id="materia-detalle-titulo"
               className="text-xl font-bold text-franja-dark"
             >
               {materia.nombre}
-            </h2>
-            <p className="mt-1 text-sm text-franja-muted">{subtitulo}</p>
+            </SheetTitle>
+            <SheetDescription className="mt-1 text-sm text-franja-muted">
+              {subtitulo}
+            </SheetDescription>
           </div>
           <button
             type="button"
@@ -137,7 +138,7 @@ export function SubjectDetailSheet({
         >
           Cerrar
         </button>
-      </div>
-    </div>
+      </SheetContent>
+    </Sheet>
   );
 }

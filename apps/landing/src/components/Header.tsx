@@ -1,4 +1,5 @@
 import { buttonVariants } from "@franja/ui/components/button";
+import { Dialog, DialogContent } from "@franja/ui/components/dialog";
 import { cn } from "@franja/ui/lib/utils";
 import { useEffect, useRef, useState } from "react";
 import { navLinks } from "../data/site";
@@ -216,6 +217,8 @@ function isNavActive(currentPath: string, href: string): boolean {
 export function Header({ currentPath = "/" }: HeaderProps) {
   const [open, setOpen] = useState(false);
   const [accountHref, setAccountHref] = useState<string | null>(null);
+  const headerRef = useRef<HTMLElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
   const activeIndex = navLinks.findIndex((link) =>
     isNavActive(currentPath, link.href),
   );
@@ -243,7 +246,10 @@ export function Header({ currentPath = "/" }: HeaderProps) {
   );
 
   return (
-    <header className="border-b border-franja-border bg-white px-5 py-5.5 lg:px-20 lg:py-[22px]">
+    <header
+      ref={headerRef}
+      className="border-b border-franja-border bg-white px-5 py-5.5 lg:px-20 lg:py-[22px]"
+    >
       <div className="mx-auto flex w-full max-w-[1280px] items-center justify-between gap-6">
         <a href="/" className="shrink-0">
           <img
@@ -301,6 +307,7 @@ export function Header({ currentPath = "/" }: HeaderProps) {
         )}
 
         <button
+          ref={menuButtonRef}
           type="button"
           className="text-sm font-bold text-franja-morada lg:hidden"
           aria-expanded={open}
@@ -311,36 +318,44 @@ export function Header({ currentPath = "/" }: HeaderProps) {
         </button>
       </div>
 
-      {open ? (
-        <nav
-          id="mobile-nav"
-          className="mx-auto mt-4 flex w-full max-w-[1280px] flex-col gap-4 border-t border-franja-border pt-4 lg:hidden"
-          aria-label="Navegación móvil"
+      <Dialog open={open} onOpenChange={setOpen} modal="trap-focus">
+        <DialogContent
+          layout="menu"
+          showBackdrop={false}
+          portalContainer={headerRef}
+          finalFocus={menuButtonRef}
+          className="mx-auto max-w-[1280px]"
         >
-          {navLinks.map((link) => (
-            <a
-              key={link.label}
-              href={link.href}
-              className={`text-sm font-bold ${
-                isNavActive(currentPath, link.href)
-                  ? "text-franja-morada"
-                  : "text-franja-dark"
-              }`}
-            >
-              {link.label}
-            </a>
-          ))}
-          {accountHref ? (
-            <a href={accountHref} className={cn(accountButtonClass, "w-fit")}>
-              Mi cuenta
-            </a>
-          ) : (
-            <a href="/ingresar" className={cn(accountButtonClass, "w-fit")}>
-              Ingresar
-            </a>
-          )}
-        </nav>
-      ) : null}
+          <nav
+            id="mobile-nav"
+            aria-label="Navegación móvil"
+            className="flex flex-col gap-4"
+          >
+            {navLinks.map((link) => (
+              <a
+                key={link.label}
+                href={link.href}
+                className={`text-sm font-bold ${
+                  isNavActive(currentPath, link.href)
+                    ? "text-franja-morada"
+                    : "text-franja-dark"
+                }`}
+              >
+                {link.label}
+              </a>
+            ))}
+            {accountHref ? (
+              <a href={accountHref} className={cn(accountButtonClass, "w-fit")}>
+                Mi cuenta
+              </a>
+            ) : (
+              <a href="/ingresar" className={cn(accountButtonClass, "w-fit")}>
+                Ingresar
+              </a>
+            )}
+          </nav>
+        </DialogContent>
+      </Dialog>
     </header>
   );
 }

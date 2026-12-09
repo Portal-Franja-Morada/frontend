@@ -1,3 +1,10 @@
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@franja/ui/components/dialog";
+
 export function DeleteImportDialog({
   open,
   deleting,
@@ -9,25 +16,24 @@ export function DeleteImportDialog({
   onConfirm: () => void;
   onCancel: () => void;
 }) {
-  if (!open) return null;
-
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-5 sm:items-center"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="delete-import-title"
+    <Dialog
+      open={open}
+      destructive
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) onCancel();
+      }}
     >
-      <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-lg">
-        <h2
+      <DialogContent>
+        <DialogTitle
           id="delete-import-title"
           className="whitespace-pre-line text-[26px] font-bold text-franja-dark"
         >
           ¿BORRAMOS LO IMPORTADO{"\n"}DEL SIU?
-        </h2>
-        <p className="mt-2 text-base text-franja-muted">
+        </DialogTitle>
+        <DialogDescription className="mt-2 text-base text-franja-muted">
           Se borra lo que vino del SIU. Lo que editaste a mano se mantiene.
-        </p>
+        </DialogDescription>
         <div className="mt-6 space-y-3">
           <button
             type="button"
@@ -45,7 +51,7 @@ export function DeleteImportDialog({
             Cancelar
           </button>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

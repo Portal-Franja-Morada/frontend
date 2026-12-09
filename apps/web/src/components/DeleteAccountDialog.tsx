@@ -1,3 +1,10 @@
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@franja/ui/components/dialog";
+
 type DeleteAccountDialogProps = {
   open: boolean;
   password: string;
@@ -17,23 +24,22 @@ export function DeleteAccountDialog({
   onConfirm,
   onCancel,
 }: DeleteAccountDialogProps) {
-  if (!open) return null;
-
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-5 sm:items-center"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="delete-account-title"
+    <Dialog
+      open={open}
+      destructive
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen && !submitting) onCancel();
+      }}
     >
-      <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-lg">
+      <DialogContent>
         <div className="flex items-start justify-between gap-4">
-          <h2
+          <DialogTitle
             id="delete-account-title"
             className="text-xl font-bold text-franja-dark"
           >
             ¿Dar de baja tu cuenta?
-          </h2>
+          </DialogTitle>
           <button
             type="button"
             onClick={onCancel}
@@ -45,9 +51,9 @@ export function DeleteAccountDialog({
           </button>
         </div>
 
-        <p className="mt-3 text-base text-franja-muted">
+        <DialogDescription className="mt-3 text-base text-franja-muted">
           Se borran tus datos personales. No se puede deshacer.
-        </p>
+        </DialogDescription>
 
         <label className="mt-6 block">
           <span className="text-sm font-bold text-franja-dark">Contraseña</span>
@@ -87,7 +93,7 @@ export function DeleteAccountDialog({
             Cancelar
           </button>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

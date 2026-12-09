@@ -22,7 +22,8 @@ type DialogRootProps =
 
 function Dialog(props: DialogRootProps) {
   if (props.destructive) {
-    const { destructive: _destructive, ...alertProps } = props;
+    const { destructive: _, ...alertProps } = props;
+    void _;
     return (
       <DialogOptionsContext.Provider value={{ destructive: true }}>
         <AlertDialogPrimitive.Root data-slot="dialog" {...alertProps} />
@@ -31,11 +32,12 @@ function Dialog(props: DialogRootProps) {
   }
 
   const {
-    destructive: _destructive,
+    destructive: _,
     dismissOnOverlayClick,
     disablePointerDismissal,
     ...dialogProps
   } = props;
+  void _;
 
   return (
     <DialogOptionsContext.Provider value={{ destructive: false }}>

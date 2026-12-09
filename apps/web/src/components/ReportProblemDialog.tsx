@@ -1,4 +1,10 @@
 import { cn } from "@franja/ui/lib/utils";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@franja/ui/components/dialog";
 import { useEffect, useState } from "react";
 import { ApiError } from "../lib/api";
 import { submitFeedback, validateFeedbackMensaje } from "../lib/feedback-api";
@@ -52,10 +58,6 @@ export function ReportProblemDialog({
     setSuccess(false);
   }, [open]);
 
-  if (!open) {
-    return null;
-  }
-
   const handleSubmit = async () => {
     const validation = validateFeedbackMensaje(mensaje);
     if (validation) {
@@ -83,24 +85,25 @@ export function ReportProblemDialog({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-5 sm:items-center"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="report-problem-title"
+    <Dialog
+      open={open}
+      dismissOnOverlayClick={false}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen && !submitting) onClose();
+      }}
     >
-      <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-lg">
+      <DialogContent>
         <div className="flex items-start justify-between gap-4">
           <div>
             <p className="text-xs font-bold uppercase tracking-wide text-franja-morada">
               Ayuda
             </p>
-            <h2
+            <DialogTitle
               id="report-problem-title"
               className="mt-2 text-xl font-bold text-franja-dark"
             >
               Reportar un problema
-            </h2>
+            </DialogTitle>
           </div>
           <button
             type="button"
@@ -130,9 +133,9 @@ export function ReportProblemDialog({
           </div>
         ) : (
           <>
-            <p className="mt-3 text-sm text-franja-muted">
+            <DialogDescription className="mt-3 text-sm text-franja-muted">
               Contanos qué viste. Vamos a registrar la página donde estás.
-            </p>
+            </DialogDescription>
             <p className="mt-2 text-[13px] text-franja-muted">
               Página:{" "}
               <span className="font-bold text-franja-dark">{pageUrl}</span>
@@ -192,7 +195,7 @@ export function ReportProblemDialog({
             </div>
           </>
         )}
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }
