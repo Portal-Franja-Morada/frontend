@@ -3,6 +3,7 @@ import { useCallback, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { ApiError, getApiBaseUrl, isNetworkError } from "../lib/api";
 import { adminQueryKeys } from "../lib/query-keys";
+import type { FieldError } from "../lib/form-validation";
 import { DEMO_PENDING } from "../lib/pending-demo";
 import { readPendingDevState } from "../lib/pending-dev-state";
 import {
@@ -117,6 +118,11 @@ export function useAdminPendingPage() {
       : null,
   );
   const [dialogSubmitting, setDialogSubmitting] = useState(false);
+  const [dialogFieldError, setDialogFieldError] = useState<FieldError | null>(
+    null,
+  );
+  const [rechazarFieldError, setRechazarFieldError] =
+    useState<FieldError | null>(null);
   const [actionUserId, setActionUserId] = useState<string | null>(null);
 
   const [rechazarOpen, setRechazarOpen] = useState(
@@ -303,6 +309,7 @@ export function useAdminPendingPage() {
       setInitialApellido(apellido);
       setDialogMotivo("");
       setDialogError(null);
+      setDialogFieldError(null);
       setDialogOpen(true);
     },
     [],
@@ -324,13 +331,23 @@ export function useAdminPendingPage() {
       initialApellido,
     );
     if (!body) {
-      setDialogError(
+      setDialogError(null);
+      setDialogFieldError(
         dialogMotivo.trim().length < 5
-          ? "Contá brevemente el motivo"
-          : "Indicá un cambio en nombre o apellido",
+          ? {
+              id: "corregir-motivo",
+              label: "motivo",
+              message: "Contá brevemente el motivo",
+            }
+          : {
+              id: "corregir-nombre",
+              label: "nombre",
+              message: "Indicá un cambio en nombre o apellido",
+            },
       );
       return;
     }
+    setDialogFieldError(null);
 
     if (devState) {
       if (devState === "sin-cambios") return;
@@ -427,6 +444,7 @@ export function useAdminPendingPage() {
       setRechazarApellido(apellido);
       setRechazarMotivo("");
       setRechazarError(null);
+      setRechazarFieldError(null);
       setRechazarOpen(true);
     },
     [],
@@ -441,9 +459,15 @@ export function useAdminPendingPage() {
   const confirmRechazar = useCallback(() => {
     if (!rechazarUserId) return;
     if (!isRechazoMotivoValid(rechazarMotivo)) {
-      setRechazarError("Contá brevemente el motivo");
+      setRechazarError(null);
+      setRechazarFieldError({
+        id: "rechazar-motivo",
+        label: "motivo",
+        message: "Contá brevemente el motivo",
+      });
       return;
     }
+    setRechazarFieldError(null);
 
     if (devState) {
       setRechazarOpen(false);
@@ -566,9 +590,19 @@ export function useAdminPendingPage() {
     dialogMotivo,
     dialogError,
     dialogSubmitting,
-    setDialogNombre,
-    setDialogApellido,
-    setDialogMotivo,
+    dialogFieldError,
+    setDialogNombre: (value: string) => {
+      setDialogNombre(value);
+      setDialogFieldError(null);
+    },
+    setDialogApellido: (value: string) => {
+      setDialogApellido(value);
+      setDialogFieldError(null);
+    },
+    setDialogMotivo: (value: string) => {
+      setDialogMotivo(value);
+      setDialogFieldError(null);
+    },
     openCorregir,
     closeCorregir,
     saveCorregir,
@@ -585,7 +619,11 @@ export function useAdminPendingPage() {
     rechazarMotivo,
     rechazarError,
     rechazarSubmitting,
-    setRechazarMotivo,
+    rechazarFieldError,
+    setRechazarMotivo: (value: string) => {
+      setRechazarMotivo(value);
+      setRechazarFieldError(null);
+    },
     openVerificar,
     closeVerificar,
     confirmVerificar,

@@ -6,6 +6,14 @@ import {
   DialogTitle,
 } from "@franja/ui/components/dialog";
 import { cn } from "@franja/ui/lib/utils";
+import { useFocusFieldError } from "../hooks/use-focus-field-error";
+import type { FieldError as FieldErrorData } from "../lib/form-validation";
+import {
+  FieldError,
+  fieldErrorClassName,
+  fieldErrorProps,
+  hasFieldError,
+} from "./FieldError";
 import { adminNombreCompleto } from "../lib/admin-display";
 import type { UsuarioBusquedaItem } from "../types/admins";
 
@@ -18,6 +26,7 @@ type AgregarAdminDialogProps = {
   promoting: boolean;
   searched: boolean;
   error: string | null;
+  fieldError: FieldErrorData | null;
   onQueryChange: (value: string) => void;
   onSelect: (userId: string) => void;
   onSearch: () => void;
@@ -34,14 +43,18 @@ export function AgregarAdminDialog({
   promoting,
   searched,
   error,
+  fieldError,
   onQueryChange,
   onSelect,
   onSearch,
   onConfirm,
   onCancel,
 }: AgregarAdminDialogProps) {
+  useFocusFieldError(fieldError);
+
   const trimmed = query.trim();
   const canSearch = trimmed.length >= 3 && !searching && !promoting;
+  const errors = fieldError ? [fieldError] : [];
 
   return (
     <Dialog
@@ -63,24 +76,33 @@ export function AgregarAdminDialog({
         </DialogDescription>
 
         <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-          <label className="block flex-1">
-            <span className="sr-only">Buscar usuario</span>
-            <input
-              type="search"
-              value={query}
-              onChange={(event) => onQueryChange(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter" && canSearch) {
-                  event.preventDefault();
-                  onSearch();
-                }
-              }}
-              placeholder="Email, DNI o apellido…"
-              disabled={promoting}
-              className="h-14 w-full rounded-lg border border-franja-border bg-white px-4 text-base text-franja-dark outline-none transition-colors placeholder:text-franja-muted focus:border-franja-morada disabled:opacity-50"
-              autoComplete="off"
-            />
-          </label>
+          <div className="flex-1" data-field>
+            <label className="block">
+              <span className="sr-only">Buscar usuario</span>
+              <input
+                type="search"
+                value={query}
+                onChange={(event) => onQueryChange(event.target.value)}
+                onKeyDown={(event) => {
+                  // Con menos de 3 caracteres, onSearch muestra el motivo.
+                  if (event.key === "Enter" && !searching && !promoting) {
+                    event.preventDefault();
+                    onSearch();
+                  }
+                }}
+                placeholder="Email, DNI o apellido…"
+                disabled={promoting}
+                id="admin-search"
+                {...fieldErrorProps(errors, "admin-search")}
+                className={cn(
+                  "h-14 w-full rounded-lg border border-franja-border bg-white px-4 text-base text-franja-dark outline-none transition-colors placeholder:text-franja-muted focus:border-franja-morada disabled:opacity-50",
+                  hasFieldError(errors, "admin-search") && fieldErrorClassName,
+                )}
+                autoComplete="off"
+              />
+            </label>
+            <FieldError errors={errors} id="admin-search" announce />
+          </div>
           <Button
             type="button"
             disabled={!canSearch}

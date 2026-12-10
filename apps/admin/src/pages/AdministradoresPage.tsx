@@ -120,6 +120,7 @@ export function AdministradoresPage() {
         promoting={vm.promoting}
         searched={vm.addSearched}
         error={vm.addError}
+        fieldError={vm.addFieldError}
         onQueryChange={vm.setAddQuery}
         onSelect={vm.setSelectedUserId}
         onSearch={() => void vm.runSearch()}

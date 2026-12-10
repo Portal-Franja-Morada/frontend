@@ -3,6 +3,15 @@ import {
   DialogContent,
   DialogTitle,
 } from "@franja/ui/components/dialog";
+import { cn } from "@franja/ui/lib/utils";
+import { useFocusFieldError } from "../hooks/use-focus-field-error";
+import type { FieldError as FieldErrorData } from "../lib/form-validation";
+import {
+  FieldError,
+  fieldErrorClassName,
+  fieldErrorProps,
+  hasFieldError,
+} from "./FieldError";
 import type { CorregirIdentidadBody } from "../types/usuarios";
 import { formatDni } from "../lib/dni";
 
@@ -13,6 +22,7 @@ type CorregirNombreDialogProps = {
   apellido: string;
   motivo: string;
   error: string | null;
+  fieldError: FieldErrorData | null;
   submitting: boolean;
   onNombreChange: (value: string) => void;
   onApellidoChange: (value: string) => void;
@@ -28,6 +38,7 @@ export function CorregirNombreDialog({
   apellido,
   motivo,
   error,
+  fieldError,
   submitting,
   onNombreChange,
   onApellidoChange,
@@ -35,6 +46,10 @@ export function CorregirNombreDialog({
   onConfirm,
   onCancel,
 }: CorregirNombreDialogProps) {
+  useFocusFieldError(fieldError);
+
+  const errors = fieldError ? [fieldError] : [];
+
   return (
     <Dialog
       open={open}
@@ -67,20 +82,31 @@ export function CorregirNombreDialog({
         </p>
 
         {error ? (
-          <p className="mt-4 text-sm font-bold text-franja-error">{error}</p>
+          <p className="mt-4 text-sm font-bold text-franja-error" role="alert">
+            {error}
+          </p>
         ) : null}
 
         <div className="mt-4 space-y-4">
-          <label className="block">
-            <span className="text-sm font-bold text-franja-dark">Nombre</span>
-            <input
-              type="text"
-              value={nombre}
-              onChange={(e) => onNombreChange(e.target.value)}
-              disabled={submitting}
-              className="mt-2 h-12 w-full rounded-lg border border-franja-border px-4 text-base text-franja-dark"
-            />
-          </label>
+          <div data-field>
+            <label className="block">
+              <span className="text-sm font-bold text-franja-dark">Nombre</span>
+              <input
+                type="text"
+                value={nombre}
+                onChange={(e) => onNombreChange(e.target.value)}
+                disabled={submitting}
+                id="corregir-nombre"
+                {...fieldErrorProps(errors, "corregir-nombre")}
+                className={cn(
+                  "mt-2 h-12 w-full rounded-lg border border-franja-border px-4 text-base text-franja-dark",
+                  hasFieldError(errors, "corregir-nombre") &&
+                    fieldErrorClassName,
+                )}
+              />
+            </label>
+            <FieldError errors={errors} id="corregir-nombre" announce />
+          </div>
           <label className="block">
             <span className="text-sm font-bold text-franja-dark">Apellido</span>
             <input
@@ -91,19 +117,28 @@ export function CorregirNombreDialog({
               className="mt-2 h-12 w-full rounded-lg border border-franja-border px-4 text-base text-franja-dark"
             />
           </label>
-          <label className="block">
-            <span className="text-sm font-bold text-franja-dark">
-              Motivo (obligatorio)
-            </span>
-            <textarea
-              value={motivo}
-              onChange={(e) => onMotivoChange(e.target.value)}
-              disabled={submitting}
-              rows={3}
-              className="mt-2 w-full rounded-lg border border-franja-border px-4 py-3 text-base text-franja-dark"
-              placeholder="Contá brevemente el motivo"
-            />
-          </label>
+          <div data-field>
+            <label className="block">
+              <span className="text-sm font-bold text-franja-dark">
+                Motivo (obligatorio)
+              </span>
+              <textarea
+                value={motivo}
+                onChange={(e) => onMotivoChange(e.target.value)}
+                disabled={submitting}
+                rows={3}
+                id="corregir-motivo"
+                {...fieldErrorProps(errors, "corregir-motivo")}
+                className={cn(
+                  "mt-2 w-full rounded-lg border border-franja-border px-4 py-3 text-base text-franja-dark",
+                  hasFieldError(errors, "corregir-motivo") &&
+                    fieldErrorClassName,
+                )}
+                placeholder="Contá brevemente el motivo"
+              />
+            </label>
+            <FieldError errors={errors} id="corregir-motivo" announce />
+          </div>
         </div>
 
         <div className="mt-6 space-y-3">

@@ -14,6 +14,7 @@ import {
   validateApuntesLink,
 } from "../lib/apuntes-api";
 import { fetchPublicCareers } from "../lib/careers-api";
+import type { FieldError } from "../lib/form-validation";
 import type { ApunteMateria } from "../types/apuntes";
 
 type DataState = "idle" | "cargando" | "ok" | "error" | "vacio";
@@ -44,6 +45,7 @@ export function useAdminApuntesPage() {
   const [editLink, setEditLink] = useState("");
   const [editError, setEditError] = useState<string | null>(null);
   const [editSubmitting, setEditSubmitting] = useState(false);
+  const [editFieldError, setEditFieldError] = useState<FieldError | null>(null);
 
   const careersQuery = useQuery({
     queryKey: adminQueryKeys.apuntes.careers,
@@ -138,6 +140,7 @@ export function useAdminApuntesPage() {
     });
     setEditLink(materia.link ?? "");
     setEditError(null);
+    setEditFieldError(null);
   }, []);
 
   const closeEdit = useCallback(() => {
@@ -151,9 +154,15 @@ export function useAdminApuntesPage() {
     if (!editTarget || !selectedCarrera || selectedPlan === null) return;
     const validation = validateApuntesLink(editLink);
     if (validation) {
-      setEditError(validation);
+      setEditError(null);
+      setEditFieldError({
+        id: "apunte-link",
+        label: "link",
+        message: validation,
+      });
       return;
     }
+    setEditFieldError(null);
 
     setEditSubmitting(true);
     setEditError(null);
@@ -185,6 +194,7 @@ export function useAdminApuntesPage() {
     if (!editTarget || !selectedCarrera || selectedPlan === null) return;
     setEditSubmitting(true);
     setEditError(null);
+    setEditFieldError(null);
     try {
       await deleteApunteLink(selectedCarrera, selectedPlan, editTarget.codigo);
       setEditTarget(null);
@@ -249,7 +259,11 @@ export function useAdminApuntesPage() {
     editSubmitting,
     openEdit,
     closeEdit,
-    setEditLink,
+    editFieldError,
+    setEditLink: (value: string) => {
+      setEditLink(value);
+      setEditFieldError(null);
+    },
     saveLink,
     removeLink,
   };

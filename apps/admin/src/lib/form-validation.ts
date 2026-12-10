@@ -122,7 +122,10 @@ export function validationSummary(errors: FieldError[]): string {
 }
 
 /** Lleva la vista y el foco al control; el bloque `data-field` queda visible. */
-export function focusField(id: string): void {
+export function focusField(
+  id: string,
+  block: ScrollLogicalPosition = "center",
+): void {
   const control = document.getElementById(id);
   if (!control) {
     return;
@@ -132,7 +135,7 @@ export function focusField(id: string): void {
   ).matches;
   (control.closest("[data-field]") ?? control).scrollIntoView({
     behavior: reduceMotion ? "auto" : "smooth",
-    block: "center",
+    block,
   });
   control.focus({ preventScroll: true });
 }
