@@ -1,4 +1,10 @@
 import { Button } from "@franja/ui/components/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@franja/ui/components/dialog";
 import { cn } from "@franja/ui/lib/utils";
 import type { ReactNode } from "react";
 
@@ -42,20 +48,23 @@ export function PublishConfirmOverlay({
   error,
 }: PublishConfirmOverlayProps) {
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-franja-dark/40 px-5"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="publish-dialog-title"
+    <Dialog
+      open
+      destructive
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen && !busy) onCancel();
+      }}
     >
-      <OverlayCard>
-        <h2
+      <DialogContent layout="admin">
+        <DialogTitle
           id="publish-dialog-title"
           className="text-xl font-bold text-franja-dark"
         >
           {title}
-        </h2>
-        <p className="mt-3 text-base text-franja-muted">{message}</p>
+        </DialogTitle>
+        <DialogDescription className="mt-3 text-base text-franja-muted">
+          {message}
+        </DialogDescription>
         {error ? (
           <p className="mt-4 text-sm font-bold text-franja-error">{error}</p>
         ) : null}
@@ -78,8 +87,8 @@ export function PublishConfirmOverlay({
             {cancelLabel}
           </Button>
         </div>
-      </OverlayCard>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 

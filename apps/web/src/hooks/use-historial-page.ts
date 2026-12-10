@@ -1,21 +1,24 @@
 import {
   keepPreviousData,
+  useMutation,
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
 import { useCallback, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { studentQueryKeys } from "../lib/query-keys";
+import { ApiError, isNetworkError } from "../lib/api";
 import {
   deleteImportedHistory,
   fetchAcademicHistory,
   patchAcademicRecord,
 } from "../lib/academic-history-api";
+import { studentQueryKeys } from "../lib/query-keys";
 import {
   readHistorialDevState,
   type HistorialDevState,
 } from "../lib/historial-dev-state";
 import type {
+  AcademicHistoryPatchBody,
   AcademicHistoryResponse,
   AcademicRecordItem,
 } from "../types/academic-history";
@@ -142,6 +145,41 @@ function devPhase(
   }
 }
 
+function patchHistoryRecord(
+  data: AcademicHistoryResponse,
+  codigo: string,
+  body: AcademicHistoryPatchBody,
+): AcademicHistoryResponse {
+  return {
+    ...data,
+    registros: data.registros.map((record) => {
+      if (record.codigo !== codigo) return record;
+      return {
+        ...record,
+        ...(body.estado !== undefined ? { estado: body.estado } : {}),
+        ...(body.nota !== undefined ? { nota: body.nota } : {}),
+        ...(body.aplazos !== undefined ? { aplazos: body.aplazos } : {}),
+      };
+    }),
+  };
+}
+
+function historyMutationError(error: unknown): string {
+  if (error instanceof ApiError) return error.message;
+  if (isNetworkError(error)) {
+    return "No pudimos guardar. Probá de nuevo.";
+  }
+  return "No pudimos guardar. Probá de nuevo.";
+}
+
+function deleteImportError(error: unknown): string {
+  if (error instanceof ApiError) return error.message;
+  if (isNetworkError(error)) {
+    return "No pudimos borrar lo importado. Probá de nuevo.";
+  }
+  return "No pudimos borrar lo importado. Probá de nuevo.";
+}
+
 function derivePhase(
   careers: StudentCareer[],
   slug: string | null,
@@ -209,14 +247,13 @@ export function useHistorialPage(user: MeResponse | null) {
   });
 
   const [savedBanner, setSavedBanner] = useState(devState === "guardado-ok");
+  const [mutationError, setMutationError] = useState<string | null>(null);
   const [editing, setEditing] = useState<AcademicRecordItem | null>(() =>
     devState === "editar" ? demoHistory().registros[1]! : null,
   );
   const [deleteOpen, setDeleteOpen] = useState(
     devState === "confirmar-borrado",
   );
-  const [saving, setSaving] = useState(false);
-  const [deleting, setDeleting] = useState(false);
 
   const queryClient = useQueryClient();
   const historyQuery = useQuery({
@@ -242,46 +279,108 @@ export function useHistorialPage(user: MeResponse | null) {
     return viewData.registros.length === 0 && !viewData.ultimoImport;
   }, [phase, viewData]);
 
+  const invalidateHistorialAndMapa = useCallback(
+    async (slug: string) => {
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: studentQueryKeys.historial(slug),
+        }),
+        queryClient.invalidateQueries({ queryKey: studentQueryKeys.mapaAll }),
+      ]);
+    },
+    [queryClient],
+  );
+
+  const saveRecordMutation = useMutation({
+    mutationFn: async ({
+      slug,
+      codigo,
+      body,
+    }: {
+      slug: string;
+      codigo: string;
+      body: AcademicHistoryPatchBody;
+    }) => {
+      await patchAcademicRecord(slug, codigo, body);
+    },
+    onMutate: async ({ slug, codigo, body }) => {
+      setMutationError(null);
+      const queryKey = studentQueryKeys.historial(slug);
+      await queryClient.cancelQueries({ queryKey });
+      const previous =
+        queryClient.getQueryData<AcademicHistoryResponse>(queryKey);
+      if (previous) {
+        queryClient.setQueryData(
+          queryKey,
+          patchHistoryRecord(previous, codigo, body),
+        );
+      }
+      setEditing(null);
+      return { previous, slug, queryKey };
+    },
+    onError: (error, _variables, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(context.queryKey, context.previous);
+      }
+      setMutationError(historyMutationError(error));
+    },
+    onSuccess: () => {
+      setSavedBanner(true);
+    },
+    onSettled: async (_data, _error, variables) => {
+      await invalidateHistorialAndMapa(variables.slug);
+    },
+  });
+
+  const deleteImportMutation = useMutation({
+    mutationFn: async (slug: string) => {
+      await deleteImportedHistory(slug);
+    },
+    onMutate: () => {
+      setMutationError(null);
+    },
+    onSuccess: () => {
+      setDeleteOpen(false);
+    },
+    onError: (error) => {
+      setMutationError(deleteImportError(error));
+    },
+    onSettled: async (_data, _error, slug) => {
+      await invalidateHistorialAndMapa(slug);
+    },
+  });
+
   const saveRecord = useCallback(
-    async (codigo: string, body: Parameters<typeof patchAcademicRecord>[2]) => {
+    (codigo: string, body: AcademicHistoryPatchBody) => {
       if (devState) {
         setEditing(null);
         setSavedBanner(true);
         return;
       }
       if (!activeCareer?.slug) return;
-      setSaving(true);
-      try {
-        await patchAcademicRecord(activeCareer.slug, codigo, body);
-        setEditing(null);
-        setSavedBanner(true);
-        await queryClient.invalidateQueries({
-          queryKey: studentQueryKeys.historial(activeCareer.slug),
-        });
-      } finally {
-        setSaving(false);
-      }
+      saveRecordMutation.mutate({
+        slug: activeCareer.slug,
+        codigo,
+        body,
+      });
     },
-    [devState, activeCareer, queryClient],
+    [activeCareer?.slug, devState, saveRecordMutation],
   );
 
-  const confirmDelete = useCallback(async () => {
+  const confirmDelete = useCallback(() => {
     if (devState) {
       setDeleteOpen(false);
       return;
     }
     if (!activeCareer?.slug) return;
-    setDeleting(true);
-    try {
-      await deleteImportedHistory(activeCareer.slug);
-      setDeleteOpen(false);
-      await queryClient.invalidateQueries({
-        queryKey: studentQueryKeys.historial(activeCareer.slug),
-      });
-    } finally {
-      setDeleting(false);
-    }
-  }, [devState, activeCareer, queryClient]);
+    deleteImportMutation.mutate(activeCareer.slug);
+  }, [activeCareer?.slug, deleteImportMutation, devState]);
+
+  const savingCodigo = saveRecordMutation.isPending
+    ? (saveRecordMutation.variables?.codigo ?? null)
+    : null;
+  const saving = saveRecordMutation.isPending;
+  const deleting = deleteImportMutation.isPending;
 
   const selectCareer = useCallback(
     (slug: string) => setSearchParams({ carrera: slug }),
@@ -305,9 +404,12 @@ export function useHistorialPage(user: MeResponse | null) {
     deleteOpen,
     setDeleteOpen,
     saving,
+    savingCodigo,
     deleting,
     saveRecord,
     confirmDelete,
+    mutationError,
+    dismissMutationError: () => setMutationError(null),
     selectCareer,
     retry: () => {
       if (!devState) void historyQuery.refetch();

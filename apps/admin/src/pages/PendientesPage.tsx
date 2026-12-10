@@ -161,6 +161,13 @@ export function PendientesPage() {
           onDismiss={vm.dismissSuccessBanner}
         />
       ) : null}
+
+      {vm.errorToast ? (
+        <ErrorBannerToast
+          message={vm.errorToast}
+          onDismiss={vm.dismissErrorToast}
+        />
+      ) : null}
     </AdminLayout>
   );
 }
@@ -232,6 +239,32 @@ function TabInfo({ tab, total }: { tab: PendingTab; total: number }) {
         </span>
         Elegí qué nombre queda. También podés corregirlo a mano.
       </p>
+    </div>
+  );
+}
+
+function ErrorBannerToast({
+  message,
+  onDismiss,
+}: {
+  message: string;
+  onDismiss: () => void;
+}) {
+  return (
+    <div
+      className="fixed bottom-5 left-1/2 z-40 w-[min(100%-2.5rem,28rem)] -translate-x-1/2 rounded-lg border border-franja-border bg-white p-4 shadow-lg"
+      role="alert"
+    >
+      <p className="text-xs font-bold uppercase tracking-wide text-franja-error">
+        {message}
+      </p>
+      <button
+        type="button"
+        onClick={onDismiss}
+        className="mt-2 text-sm font-bold text-franja-morada"
+      >
+        Cerrar
+      </button>
     </div>
   );
 }

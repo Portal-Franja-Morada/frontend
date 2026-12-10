@@ -1,3 +1,9 @@
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@franja/ui/components/dropdown-menu";
 import { ErrorState } from "@franja/ui/components/error-state";
 import { LoadingState } from "@franja/ui/components/loading-state";
 import { cn } from "@franja/ui/lib/utils";
@@ -73,10 +79,11 @@ export function HistorialPage() {
               activeSlug={vm.activeCareer?.slug ?? null}
               careerMenuOpen={careerMenuOpen}
               showDemoBadge={Boolean(import.meta.env.DEV && vm.devState)}
-              onToggleMenu={() => setCareerMenuOpen((v) => !v)}
+              onCareerMenuOpenChange={setCareerMenuOpen}
               onSelectCareer={vm.selectCareer}
               verificationGate={verificationGate}
               onEdit={vm.setEditing}
+              savingCodigo={vm.savingCodigo}
               onDeleteOpen={() => vm.setDeleteOpen(true)}
             />
           ) : (
@@ -102,6 +109,12 @@ export function HistorialPage() {
       />
 
       {vm.savedBanner ? <SavedBanner dismiss={vm.dismissSavedBanner} /> : null}
+      {vm.mutationError ? (
+        <MutationErrorBanner
+          message={vm.mutationError}
+          dismiss={vm.dismissMutationError}
+        />
+      ) : null}
     </StudentLayout>
   );
 }
@@ -165,10 +178,11 @@ function HistorialContent({
   activeSlug,
   careerMenuOpen,
   showDemoBadge,
-  onToggleMenu,
+  onCareerMenuOpenChange,
   onSelectCareer,
   verificationGate,
   onEdit,
+  savingCodigo,
   onDeleteOpen,
 }: {
   data: AcademicHistoryResponse;
@@ -176,10 +190,11 @@ function HistorialContent({
   activeSlug: string | null;
   careerMenuOpen: boolean;
   showDemoBadge: boolean;
-  onToggleMenu: () => void;
+  onCareerMenuOpenChange: (open: boolean) => void;
   onSelectCareer: (slug: string) => void;
   verificationGate: ReturnType<typeof verificationImportVariant>;
   onEdit: (r: AcademicRecordItem) => void;
+  savingCodigo: string | null;
   onDeleteOpen: () => void;
 }) {
   const multipleCareers = careers.filter((c) => c.anioPlan).length > 1;
@@ -207,41 +222,37 @@ function HistorialContent({
           </div>
 
           {multipleCareers ? (
-            <div className="relative shrink-0">
-              <button
-                type="button"
-                onClick={onToggleMenu}
-                className="inline-flex h-11 items-center gap-2 rounded-lg border border-franja-border bg-white px-4 text-sm font-bold text-franja-morada"
-              >
+            <DropdownMenu
+              open={careerMenuOpen}
+              onOpenChange={onCareerMenuOpenChange}
+            >
+              <DropdownMenuTrigger className="inline-flex h-11 shrink-0 items-center gap-2 rounded-lg border border-franja-border bg-white px-4 text-sm font-bold text-franja-morada">
                 Cambiar carrera
                 <span aria-hidden>{careerMenuOpen ? "▴" : "▾"}</span>
-              </button>
-              {careerMenuOpen ? (
-                <ul className="absolute right-0 z-10 mt-2 min-w-[12rem] rounded-lg border border-franja-border bg-white p-2 shadow-sm">
-                  {careers
-                    .filter((c) => c.anioPlan)
-                    .map((c) => (
-                      <li key={c.slug}>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            onSelectCareer(c.slug);
-                            onToggleMenu();
-                          }}
-                          className={cn(
-                            "w-full rounded-md px-3 py-2 text-left text-sm font-bold",
-                            c.slug === activeSlug
-                              ? "bg-franja-surface text-franja-dark"
-                              : "text-franja-morada hover:bg-franja-surface",
-                          )}
-                        >
-                          {c.nombre}
-                        </button>
-                      </li>
-                    ))}
-                </ul>
-              ) : null}
-            </div>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                align="end"
+                sideOffset={8}
+                className="min-w-[12rem] rounded-lg border border-franja-border bg-white p-2 shadow-sm"
+              >
+                {careers
+                  .filter((c) => c.anioPlan)
+                  .map((c) => (
+                    <DropdownMenuItem
+                      key={c.slug}
+                      onClick={() => onSelectCareer(c.slug)}
+                      className={cn(
+                        "w-full cursor-pointer rounded-md px-3 py-2 text-sm font-bold",
+                        c.slug === activeSlug
+                          ? "bg-franja-surface text-franja-dark"
+                          : "text-franja-morada hover:bg-franja-surface",
+                      )}
+                    >
+                      {c.nombre}
+                    </DropdownMenuItem>
+                  ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
           ) : null}
         </div>
 
@@ -304,6 +315,7 @@ function HistorialContent({
                   key={record.codigo}
                   record={record}
                   onEdit={onEdit}
+                  saving={savingCodigo === record.codigo}
                 />
               ))}
             </tbody>
@@ -347,9 +359,11 @@ function ImportSummary({
 function RecordRow({
   record,
   onEdit,
+  saving,
 }: {
   record: AcademicRecordItem;
   onEdit: (r: AcademicRecordItem) => void;
+  saving: boolean;
 }) {
   const aplazosText =
     record.aplazos.length > 0 ? record.aplazos.join(", ") : "-";
@@ -378,8 +392,9 @@ function RecordRow({
       <td className="px-3 py-3">
         <button
           type="button"
+          disabled={saving}
           onClick={() => onEdit(record)}
-          className="text-sm font-bold text-franja-morada"
+          className="text-sm font-bold text-franja-morada disabled:cursor-not-allowed disabled:opacity-40"
         >
           Editar
         </button>
@@ -393,6 +408,32 @@ function SavedBanner({ dismiss }: { dismiss: () => void }) {
     <div className="fixed bottom-5 left-1/2 z-40 w-[min(100%-2.5rem,28rem)] -translate-x-1/2 rounded-lg border border-franja-border bg-white p-4 shadow-lg">
       <p className="text-xs font-bold uppercase tracking-wide text-[#246448]">
         ✓ Guardamos los cambios.
+      </p>
+      <button
+        type="button"
+        onClick={dismiss}
+        className="mt-2 text-sm font-bold text-franja-morada"
+      >
+        Cerrar
+      </button>
+    </div>
+  );
+}
+
+function MutationErrorBanner({
+  message,
+  dismiss,
+}: {
+  message: string;
+  dismiss: () => void;
+}) {
+  return (
+    <div
+      className="fixed bottom-5 left-1/2 z-40 w-[min(100%-2.5rem,28rem)] -translate-x-1/2 rounded-lg border border-franja-border bg-white p-4 shadow-lg"
+      role="alert"
+    >
+      <p className="text-xs font-bold uppercase tracking-wide text-franja-error">
+        {message}
       </p>
       <button
         type="button"

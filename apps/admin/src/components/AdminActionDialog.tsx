@@ -1,4 +1,10 @@
 import { Button } from "@franja/ui/components/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@franja/ui/components/dialog";
 
 type AdminActionDialogProps = {
   title: string;
@@ -30,18 +36,26 @@ export function AdminActionDialog({
       : "h-12 rounded-lg bg-franja-morada text-sm font-bold text-white hover:bg-franja-morada/90";
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-franja-dark/40 px-5"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby={titleId}
+    <Dialog
+      open
+      {...(variant === "danger"
+        ? { destructive: true as const }
+        : { dismissOnOverlayClick: false })}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen && !busy) onCancel();
+      }}
     >
-      <div className="w-full max-w-[560px] rounded-[10px] border border-franja-border bg-white p-6 shadow-sm">
-        <h2 id={titleId} className="text-xl font-bold text-franja-dark">
+      <DialogContent layout="admin">
+        <DialogTitle
+          id={titleId}
+          className="text-xl font-bold text-franja-dark"
+        >
           {title}
-        </h2>
+        </DialogTitle>
         {description ? (
-          <p className="mt-3 text-sm text-franja-muted">{description}</p>
+          <DialogDescription className="mt-3 text-sm text-franja-muted">
+            {description}
+          </DialogDescription>
         ) : null}
         {error ? (
           <p className="mt-4 text-sm font-bold text-franja-error" role="alert">
@@ -67,7 +81,7 @@ export function AdminActionDialog({
             Cancelar
           </Button>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

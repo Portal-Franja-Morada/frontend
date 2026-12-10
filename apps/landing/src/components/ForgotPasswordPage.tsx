@@ -1,4 +1,5 @@
 import { Button } from "@franja/ui/components/button";
+import { authBusyMessageIfApplicable } from "@franja/ui/lib/api-error-messages";
 import { cn } from "@franja/ui/lib/utils";
 import { type FormEvent, useId, useMemo, useState } from "react";
 import { Footer } from "./Footer";
@@ -99,6 +100,12 @@ export function ForgotPasswordPage() {
       }
 
       if (error instanceof ApiError) {
+        const authBusy = authBusyMessageIfApplicable(error);
+        if (authBusy) {
+          setRequestError(authBusy);
+          refreshTurnstileWidget();
+          return;
+        }
         if (isTurnstileFailure(error)) {
           setTurnstileError(TURNSTILE_VERIFICATION_ERROR);
           refreshTurnstileWidget();

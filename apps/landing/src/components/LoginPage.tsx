@@ -1,4 +1,5 @@
 import { Button } from "@franja/ui/components/button";
+import { authBusyMessageIfApplicable } from "@franja/ui/lib/api-error-messages";
 import { cn } from "@franja/ui/lib/utils";
 import { type FormEvent, type MouseEvent, useId, useState } from "react";
 import { ApiError, isNetworkError, login } from "../lib/auth-api";
@@ -29,6 +30,10 @@ function PasswordToggle({
 
 function resolveErrorMessage(error: unknown): string {
   if (error instanceof ApiError) {
+    const authBusy = authBusyMessageIfApplicable(error);
+    if (authBusy) {
+      return authBusy;
+    }
     if (error.status === 401) {
       return "Credenciales inválidas.";
     }

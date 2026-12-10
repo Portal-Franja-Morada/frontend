@@ -1,4 +1,5 @@
 import { Button } from "@franja/ui/components/button";
+import { authBusyMessageIfApplicable } from "@franja/ui/lib/api-error-messages";
 import { cn } from "@franja/ui/lib/utils";
 import { type FormEvent, useEffect, useId, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -34,6 +35,10 @@ function resolveErrorKind(error: unknown): {
   }
 
   if (error instanceof ApiError) {
+    const authBusy = authBusyMessageIfApplicable(error);
+    if (authBusy) {
+      return { kind: "network", message: authBusy };
+    }
     if (error.status === 401) {
       return { kind: "credentials", message: "Credenciales inválidas." };
     }

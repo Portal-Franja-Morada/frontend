@@ -1,3 +1,8 @@
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+} from "@franja/ui/components/dialog";
 import { cn } from "@franja/ui/lib/utils";
 import { useFocusFieldError } from "../hooks/use-focus-field-error";
 import type { FieldError as FieldErrorData } from "../lib/form-validation";
@@ -41,8 +46,6 @@ export function RechazarVerificacionDialog({
 }: RechazarVerificacionDialogProps) {
   useFocusFieldError(fieldError);
 
-  if (!open) return null;
-
   const trimmed = motivo.trim();
   const motivoInvalid =
     trimmed.length > 0 &&
@@ -59,20 +62,21 @@ export function RechazarVerificacionDialog({
   const errors = shownError ? [shownError] : [];
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-5 sm:items-center"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="rechazar-verificacion-title"
+    <Dialog
+      open={open}
+      dismissOnOverlayClick={false}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen && !submitting) onCancel();
+      }}
     >
-      <div className="max-h-full w-full max-w-md overflow-y-auto rounded-xl bg-white p-6 shadow-lg">
+      <DialogContent>
         <div className="flex items-start justify-between gap-4">
-          <h2
+          <DialogTitle
             id="rechazar-verificacion-title"
             className="text-xl font-bold text-franja-dark"
           >
             Rechazar verificación
-          </h2>
+          </DialogTitle>
           <button
             type="button"
             onClick={onCancel}
@@ -142,8 +146,8 @@ export function RechazarVerificacionDialog({
             Cancelar
           </button>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 

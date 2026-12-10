@@ -1,4 +1,10 @@
 import { Button } from "@franja/ui/components/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@franja/ui/components/dialog";
 import { cn } from "@franja/ui/lib/utils";
 import { useFocusFieldError } from "../hooks/use-focus-field-error";
 import type { FieldError as FieldErrorData } from "../lib/form-validation";
@@ -46,30 +52,28 @@ export function AgregarAdminDialog({
 }: AgregarAdminDialogProps) {
   useFocusFieldError(fieldError);
 
-  if (!open) return null;
-
-  const errors = fieldError ? [fieldError] : [];
-
   const trimmed = query.trim();
   const canSearch = trimmed.length >= 3 && !searching && !promoting;
+  const errors = fieldError ? [fieldError] : [];
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-franja-dark/40 px-5"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="agregar-admin-title"
+    <Dialog
+      open={open}
+      dismissOnOverlayClick={false}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen && !promoting) onCancel();
+      }}
     >
-      <div className="w-full max-w-[560px] rounded-[10px] border border-franja-border bg-white p-6 shadow-sm">
-        <h2
+      <DialogContent layout="admin">
+        <DialogTitle
           id="agregar-admin-title"
           className="text-xl font-bold text-franja-dark"
         >
           Agregar administrador
-        </h2>
-        <p className="mt-3 text-sm text-franja-muted">
+        </DialogTitle>
+        <DialogDescription className="mt-3 text-sm text-franja-muted">
           Buscá por email, DNI o apellido y elegí a quién promover.
-        </p>
+        </DialogDescription>
 
         <div className="mt-6 flex flex-col gap-3 sm:flex-row">
           <div className="flex-1" data-field>
@@ -178,7 +182,7 @@ export function AgregarAdminDialog({
             Cancelar
           </Button>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }
