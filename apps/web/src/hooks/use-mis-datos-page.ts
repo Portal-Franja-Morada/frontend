@@ -1,3 +1,4 @@
+import { authBusyMessageIfApplicable } from "@franja/ui/lib/api-error-messages";
 import { useCallback, useMemo, useState } from "react";
 import { ApiError, isNetworkError } from "../lib/api";
 import { getLandingSiteUrl } from "../lib/constants";
@@ -71,7 +72,7 @@ export function useMisDatosPage() {
       } else if (isNetworkError(error)) {
         setDeleteError("No pudimos dar de baja tu cuenta. Probá de nuevo.");
       } else if (error instanceof ApiError) {
-        setDeleteError(error.message);
+        setDeleteError(authBusyMessageIfApplicable(error) ?? error.message);
       } else {
         setDeleteError("No pudimos dar de baja tu cuenta. Probá de nuevo.");
       }
