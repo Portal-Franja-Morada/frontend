@@ -10,7 +10,6 @@ import { EditorGallerySection } from "../components/EditorGallerySection";
 import { MarkdownToolbar } from "../components/MarkdownToolbar";
 import {
   PublishConfirmOverlay,
-  PublishSuccessBanner,
   ValidationOverlay,
 } from "../components/PostEditorOverlays";
 import { PostEditorPreview } from "../components/PostEditorPreview";
@@ -37,7 +36,6 @@ export function NovedadEditorPage() {
     hasImage,
     lastSavedLabel,
     confirmOpen,
-    showSuccess,
     showValidationPanel,
     setShowValidation,
     setUiState,
@@ -116,7 +114,6 @@ export function NovedadEditorPage() {
 
         {dataState === "ok" ? (
           <>
-            {showSuccess ? <PublishSuccessBanner /> : null}
             {showValidationPanel ? (
               <ValidationOverlay onBack={() => setShowValidation(false)} />
             ) : null}

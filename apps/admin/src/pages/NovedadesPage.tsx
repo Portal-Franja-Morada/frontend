@@ -19,6 +19,7 @@ const inputClassName =
 
 type NovedadesLocationState = {
   deletedToast?: string;
+  successToast?: string;
 };
 
 export function NovedadesPage() {
@@ -67,10 +68,12 @@ export function NovedadesPage() {
 
   useEffect(() => {
     const state = location.state as NovedadesLocationState | null;
-    if (!state?.deletedToast) {
+    const message = state?.successToast ?? state?.deletedToast;
+    if (!message) {
       return;
     }
-    showToast(state.deletedToast);
+    window.scrollTo({ top: 0 });
+    showToast(message);
     navigate(location.pathname + location.search, {
       replace: true,
       state: null,

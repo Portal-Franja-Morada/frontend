@@ -1,6 +1,6 @@
 export type DataState = "ok" | "cargando" | "vacio" | "error";
 
-export type EditorUiState = "confirmar" | "validacion" | "listo" | null;
+export type EditorUiState = "confirmar" | "validacion" | null;
 
 export function readPreviewDataState(): DataState | null {
   if (!import.meta.env.DEV || typeof window === "undefined") {
@@ -21,7 +21,7 @@ export function readEditorUiPreview(): EditorUiState {
   }
 
   const estado = new URLSearchParams(window.location.search).get("estado");
-  if (estado === "confirmar" || estado === "validacion" || estado === "listo") {
+  if (estado === "confirmar" || estado === "validacion") {
     return estado;
   }
 

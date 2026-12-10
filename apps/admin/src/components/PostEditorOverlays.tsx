@@ -123,20 +123,3 @@ export function ValidationOverlay({
     </div>
   );
 }
-
-type PublishSuccessBannerProps = {
-  title?: string;
-};
-
-export function PublishSuccessBanner({
-  title = "¡Novedad publicada!",
-}: PublishSuccessBannerProps) {
-  return (
-    <div className="mb-6 w-full max-w-[632px] rounded-[10px] border border-franja-border bg-white p-[18px]">
-      <p className="text-sm font-bold text-[#246448]">{title}</p>
-      <p className="mt-2 text-[13px] text-franja-muted">
-        La publicación ya está disponible en el sitio.
-      </p>
-    </div>
-  );
-}
