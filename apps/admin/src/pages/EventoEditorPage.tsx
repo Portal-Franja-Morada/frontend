@@ -7,6 +7,12 @@ import { AdminLayout } from "../components/AdminLayout";
 import { ContentActionToast } from "../components/ContentActionToast";
 import { DeleteContentDialog } from "../components/DeleteContentDialog";
 import { EditorGallerySection } from "../components/EditorGallerySection";
+import {
+  FieldError,
+  fieldErrorClassName,
+  fieldErrorProps,
+  hasFieldError,
+} from "../components/FieldError";
 import { EventEditorPreview } from "../components/EventEditorPreview";
 import { MarkdownToolbar } from "../components/MarkdownToolbar";
 import {
@@ -16,12 +22,10 @@ import {
 import { PostStatusBadge } from "../components/PostStatusBadge";
 import { useDeleteContent } from "../hooks/use-delete-content";
 import { useEventEditor } from "../hooks/use-event-editor";
+import { validationSummary } from "../lib/form-validation";
 
 const fieldClassName =
   "h-14 w-full rounded-lg border border-franja-border bg-white px-4 text-base text-franja-dark outline-none transition-colors placeholder:text-franja-muted focus:border-franja-morada";
-
-const EVENT_VALIDATION_MESSAGE =
-  "Elegí una fecha y completá el horario del evento.";
 
 export function EventoEditorPage() {
   const navigate = useNavigate();
@@ -39,8 +43,9 @@ export function EventoEditorPage() {
     hasImage,
     lastSavedLabel,
     confirmOpen,
-    showValidationPanel,
-    setShowValidation,
+    validationIntent,
+    errors,
+    focusError,
     setUiState,
     selection,
     setSelection,
@@ -117,10 +122,15 @@ export function EventoEditorPage() {
 
         {dataState === "ok" ? (
           <>
-            {showValidationPanel ? (
+            {validationIntent && errors[0] ? (
               <ValidationOverlay
-                message={EVENT_VALIDATION_MESSAGE}
-                onBack={() => setShowValidation(false)}
+                message={validationSummary(errors)}
+                note={
+                  validationIntent === "publish"
+                    ? "No se publicó nada. Tus cambios se conservan."
+                    : "No se guardó nada. Tus cambios se conservan."
+                }
+                onBack={() => focusError(errors[0]!.id)}
               />
             ) : null}
 
@@ -134,7 +144,7 @@ export function EventoEditorPage() {
                 </div>
 
                 <div className="space-y-6">
-                  <div>
+                  <div data-field>
                     <label
                       htmlFor="event-title"
                       className="text-sm font-bold text-franja-dark"
@@ -148,13 +158,20 @@ export function EventoEditorPage() {
                       onChange={(event) =>
                         applyForm({ titulo: event.target.value })
                       }
-                      className={cn(fieldClassName, "mt-2")}
+                      className={cn(
+                        fieldClassName,
+                        "mt-2",
+                        hasFieldError(errors, "event-title") &&
+                          fieldErrorClassName,
+                      )}
+                      {...fieldErrorProps(errors, "event-title")}
                       disabled={formBusy}
                     />
+                    <FieldError errors={errors} id="event-title" />
                   </div>
 
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <div>
+                    <div data-field>
                       <label
                         htmlFor="event-date"
                         className="text-sm font-bold text-franja-dark"
@@ -168,41 +185,62 @@ export function EventoEditorPage() {
                         onChange={(event) =>
                           applyForm({ fecha: event.target.value })
                         }
-                        className={cn(fieldClassName, "mt-2")}
+                        className={cn(
+                          fieldClassName,
+                          "mt-2",
+                          hasFieldError(errors, "event-date") &&
+                            fieldErrorClassName,
+                        )}
+                        {...fieldErrorProps(errors, "event-date")}
                         disabled={formBusy}
                       />
+                      <FieldError errors={errors} id="event-date" />
                     </div>
-                    <div>
+                    <div data-field>
                       <span className="text-sm font-bold text-franja-dark">
                         Horario *
                       </span>
                       <div className="mt-2 flex items-center gap-2">
                         <input
+                          id="event-time-start"
+                          {...fieldErrorProps(errors, "event-time-start")}
                           type="time"
                           value={form.horaInicio}
                           onChange={(event) =>
                             applyForm({ horaInicio: event.target.value })
                           }
-                          className={fieldClassName}
+                          className={cn(
+                            fieldClassName,
+                            hasFieldError(errors, "event-time-start") &&
+                              fieldErrorClassName,
+                          )}
                           disabled={formBusy}
                           aria-label="Hora de inicio"
                         />
                         <span className="text-sm text-franja-muted">a</span>
                         <input
+                          id="event-time-end"
+                          {...fieldErrorProps(errors, "event-time-end")}
                           type="time"
                           value={form.horaFin}
                           onChange={(event) =>
                             applyForm({ horaFin: event.target.value })
                           }
-                          className={fieldClassName}
+                          className={cn(
+                            fieldClassName,
+                            hasFieldError(errors, "event-time-end") &&
+                              fieldErrorClassName,
+                          )}
                           disabled={formBusy}
                           aria-label="Hora de fin"
                         />
                       </div>
+                      <FieldError errors={errors} id="event-time-start" />
+                      <FieldError errors={errors} id="event-time-end" />
                     </div>
                   </div>
 
-                  <div>
+                  <div data-field>
                     <label
                       htmlFor="event-place"
                       className="text-sm font-bold text-franja-dark"
@@ -216,12 +254,19 @@ export function EventoEditorPage() {
                       onChange={(event) =>
                         applyForm({ lugar: event.target.value })
                       }
-                      className={cn(fieldClassName, "mt-2")}
+                      className={cn(
+                        fieldClassName,
+                        "mt-2",
+                        hasFieldError(errors, "event-place") &&
+                          fieldErrorClassName,
+                      )}
+                      {...fieldErrorProps(errors, "event-place")}
                       disabled={formBusy}
                     />
+                    <FieldError errors={errors} id="event-place" />
                   </div>
 
-                  <div>
+                  <div data-field>
                     <span className="text-sm font-bold text-franja-dark">
                       Imagen destacada *
                     </span>
@@ -237,10 +282,18 @@ export function EventoEditorPage() {
                       </div>
                     )}
                     <div className="mt-3 flex flex-wrap gap-3">
-                      <label className="inline-flex h-12 cursor-pointer items-center justify-center rounded-lg border border-franja-border bg-white px-5 text-sm font-bold text-franja-morada hover:bg-franja-surface">
+                      <label
+                        className={cn(
+                          "inline-flex h-12 cursor-pointer items-center justify-center rounded-lg border border-franja-border bg-white px-5 text-sm font-bold text-franja-morada hover:bg-franja-surface focus-within:ring-2 focus-within:ring-franja-morada",
+                          hasFieldError(errors, "event-image") &&
+                            "border-franja-error focus-within:ring-franja-error",
+                        )}
+                      >
                         {hasImage ? "Cambiar imagen" : "Elegir imagen"}
                         <input
+                          id="event-image"
                           type="file"
+                          {...fieldErrorProps(errors, "event-image")}
                           accept="image/jpeg,image/png,image/webp"
                           className="sr-only"
                           disabled={formBusy}
@@ -260,6 +313,7 @@ export function EventoEditorPage() {
                         </button>
                       ) : null}
                     </div>
+                    <FieldError errors={errors} id="event-image" />
                     <p className="mt-2 text-[13px] text-franja-muted">
                       JPG, PNG o WEBP · Hasta 2 MB
                       <br />
@@ -296,14 +350,20 @@ export function EventoEditorPage() {
                     onMoveDown={moveGalleryDown}
                   />
 
-                  <div>
+                  <div data-field>
                     <label
                       htmlFor="event-description"
                       className="text-sm font-bold text-franja-dark"
                     >
                       Descripción *
                     </label>
-                    <div className="mt-2 overflow-hidden rounded-lg border border-franja-border">
+                    <div
+                      className={cn(
+                        "mt-2 overflow-hidden rounded-lg border border-franja-border focus-within:border-franja-morada",
+                        hasFieldError(errors, "event-description") &&
+                          "border-franja-error ring-franja-error/30 focus-within:border-franja-error focus-within:ring-2",
+                      )}
+                    >
                       <MarkdownToolbar
                         disabled={formBusy}
                         value={form.descripcion}
@@ -337,9 +397,11 @@ export function EventoEditorPage() {
                           });
                         }}
                         className="w-full resize-y border-0 bg-white px-4 py-3 text-base text-franja-dark outline-none"
+                        {...fieldErrorProps(errors, "event-description")}
                         disabled={formBusy}
                       />
                     </div>
+                    <FieldError errors={errors} id="event-description" />
                   </div>
                 </div>
 

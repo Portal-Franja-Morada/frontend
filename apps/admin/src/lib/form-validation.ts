@@ -1,0 +1,138 @@
+import { isFinBeforeInicio } from "./event-datetime";
+
+export type ValidationIntent = "draft" | "publish";
+
+export type FieldError = {
+  /** id del control que recibe el foco. */
+  id: string;
+  /** Nombre del campo en el resumen. */
+  label: string;
+  /** Mensaje junto al campo. */
+  message: string;
+};
+
+type EventFields = {
+  titulo: string;
+  descripcion: string;
+  lugar: string;
+  fecha: string;
+  horaInicio: string;
+  horaFin: string;
+};
+
+type PostFields = {
+  titulo: string;
+  cuerpo: string;
+};
+
+type ImageRequirement = {
+  intent: ValidationIntent;
+  hasImage: boolean;
+};
+
+function missingImage(id: string): FieldError {
+  return {
+    id,
+    label: "imagen destacada",
+    message: "Elegí una imagen para publicar.",
+  };
+}
+
+/** Errores en el mismo orden en que aparecen los campos en pantalla. */
+export function getEventErrors(
+  form: EventFields,
+  { intent, hasImage }: ImageRequirement,
+): FieldError[] {
+  const errors: FieldError[] = [];
+  if (!form.titulo.trim()) {
+    errors.push({
+      id: "event-title",
+      label: "título",
+      message: "Escribí un título.",
+    });
+  }
+  if (!form.fecha) {
+    errors.push({
+      id: "event-date",
+      label: "fecha",
+      message: "Elegí una fecha.",
+    });
+  }
+  if (!form.horaInicio) {
+    errors.push({
+      id: "event-time-start",
+      label: "hora de inicio",
+      message: "Completá la hora de inicio.",
+    });
+  }
+  if (isFinBeforeInicio(form.fecha, form.horaInicio, form.horaFin)) {
+    errors.push({
+      id: "event-time-end",
+      label: "hora de fin",
+      message: "La hora de fin no puede ser anterior a la de inicio.",
+    });
+  }
+  if (!form.lugar.trim()) {
+    errors.push({
+      id: "event-place",
+      label: "lugar",
+      message: "Indicá el lugar.",
+    });
+  }
+  if (intent === "publish" && !hasImage) {
+    errors.push(missingImage("event-image"));
+  }
+  if (!form.descripcion.trim()) {
+    errors.push({
+      id: "event-description",
+      label: "descripción",
+      message: "Escribí una descripción.",
+    });
+  }
+  return errors;
+}
+
+export function getPostErrors(
+  form: PostFields,
+  { intent, hasImage }: ImageRequirement,
+): FieldError[] {
+  const errors: FieldError[] = [];
+  if (!form.titulo.trim()) {
+    errors.push({
+      id: "post-title",
+      label: "título",
+      message: "Escribí un título.",
+    });
+  }
+  if (intent === "publish" && !hasImage) {
+    errors.push(missingImage("post-image"));
+  }
+  if (!form.cuerpo.trim()) {
+    errors.push({
+      id: "post-body",
+      label: "cuerpo de la novedad",
+      message: "Escribí el cuerpo de la novedad.",
+    });
+  }
+  return errors;
+}
+
+export function validationSummary(errors: FieldError[]): string {
+  return `Falta corregir: ${errors.map((error) => error.label).join(", ")}.`;
+}
+
+/** Lleva la vista y el foco al control; el bloque `data-field` queda visible. */
+export function focusField(id: string): void {
+  const control = document.getElementById(id);
+  if (!control) {
+    return;
+  }
+  const reduceMotion = window.matchMedia(
+    "(prefers-reduced-motion: reduce)",
+  ).matches;
+  (control.closest("[data-field]") ?? control).scrollIntoView({
+    behavior: reduceMotion ? "auto" : "smooth",
+    block: "center",
+  });
+  control.focus({ preventScroll: true });
+}

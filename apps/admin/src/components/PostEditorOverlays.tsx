@@ -94,23 +94,23 @@ export function PublishConfirmOverlay({
 
 type ValidationOverlayProps = {
   onBack: () => void;
-  message?: string;
+  message: string;
+  note: string;
 };
 
 export function ValidationOverlay({
   onBack,
-  message = "Agregá un título y el cuerpo de la novedad.",
+  message,
+  note,
 }: ValidationOverlayProps) {
   return (
-    <div className="mb-6 w-full max-w-[632px]">
+    <div className="mb-6 w-full max-w-[632px]" role="alert">
       <OverlayCard className="border-franja-error/30">
         <p className="text-xs font-bold uppercase tracking-wide text-franja-error">
           Revisá los campos
         </p>
         <p className="mt-2 text-base text-franja-muted">{message}</p>
-        <p className="mt-2 text-[13px] text-franja-muted">
-          No se publicó nada. Tus cambios se conservan.
-        </p>
+        <p className="mt-2 text-[13px] text-franja-muted">{note}</p>
         <Button
           type="button"
           variant="outline"

@@ -5,6 +5,7 @@ import { adminQueryKeys } from "../lib/query-keys";
 import type { DataState, EditorUiState } from "../lib/data-state";
 import { readEditorUiPreview, readPreviewDataState } from "../lib/data-state";
 import { getApiBaseUrl } from "../lib/api";
+import { getPostErrors, type ValidationIntent } from "../lib/form-validation";
 import { formatLastSavedTime } from "../lib/dates";
 import { deriveResumen } from "../lib/resumen";
 import {
@@ -15,6 +16,7 @@ import {
 } from "../lib/posts-api";
 import type { AdminPost, ContentEstado, GaleriaImagen } from "../types/content";
 import { useEditorGallery } from "./use-editor-gallery";
+import { useEditorValidation } from "./use-editor-validation";
 import { useEditorImage } from "./use-editor-image";
 import { useUnsavedImageGuard } from "./use-unsaved-image-guard";
 
@@ -65,10 +67,6 @@ function buildPayload(form: FormState, galeria: GaleriaImagen[]) {
   };
 }
 
-function validateForDraft(form: FormState): boolean {
-  return Boolean(form.titulo.trim() && form.cuerpo.trim());
-}
-
 export function usePostEditor() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -104,9 +102,6 @@ export function usePostEditor() {
   const [notFound, setNotFound] = useState(false);
   const [busy, setBusy] = useState(false);
   const [uiState, setUiState] = useState<EditorUiState>(previewUi);
-  const [showValidation, setShowValidation] = useState(
-    previewUi === "validacion",
-  );
   const [selection, setSelection] = useState({ start: 0, end: 0 });
 
   const bodyRef = useRef<HTMLTextAreaElement | null>(null);
@@ -196,9 +191,23 @@ export function usePostEditor() {
     setForm((current) => ({ ...current, ...patch }));
   }, []);
 
+  const getErrors = useCallback(
+    (intent: ValidationIntent) =>
+      getPostErrors(form, { intent, hasImage: hasImage(form) }),
+    [form, hasImage],
+  );
+  const {
+    intent: validationIntent,
+    errors,
+    validate,
+    requestFocus,
+  } = useEditorValidation(
+    getErrors,
+    previewUi === "validacion" ? "publish" : null,
+  );
+
   const persistDraft = useCallback(async (): Promise<AdminPost | null> => {
-    if (!validateForDraft(form)) {
-      setShowValidation(true);
+    if (!validate("draft")) {
       return null;
     }
     setBusy(true);
@@ -253,6 +262,7 @@ export function usePostEditor() {
     navigate,
     postId,
     setGalleryFromSaved,
+    validate,
   ]);
 
   const handleSaveDraft = useCallback(() => {
@@ -260,17 +270,15 @@ export function usePostEditor() {
   }, [persistDraft]);
 
   const handlePublishClick = useCallback(() => {
-    if (!validateForDraft(form) || !hasImage(form)) {
-      setShowValidation(true);
+    if (!validate("publish")) {
       return;
     }
     setUiState("confirmar");
-  }, [form, hasImage]);
+  }, [validate]);
 
   const handlePublishConfirm = useCallback(async () => {
-    if (!validateForDraft(form) || !hasImage(form)) {
+    if (!validate("publish")) {
       setUiState(null);
-      setShowValidation(true);
       return;
     }
     setBusy(true);
@@ -282,7 +290,7 @@ export function usePostEditor() {
       const formForSave = await ensureImageUploaded(form, applyImageFields);
       if (!formForSave || !formForSave.imagenUrl) {
         setUiState(null);
-        setShowValidation(true);
+        requestFocus("post-image");
         return;
       }
       const galeriaForSave = await ensureGalleryUploaded();
@@ -332,13 +340,14 @@ export function usePostEditor() {
     ensureGalleryUploaded,
     ensureImageUploaded,
     form,
-    hasImage,
     invalidatePosts,
     markGalleryCommitted,
     markSaveFailed,
     navigate,
     postId,
     setGalleryFromSaved,
+    requestFocus,
+    validate,
   ]);
 
   const handleImageChange = useCallback(
@@ -373,7 +382,6 @@ export function usePostEditor() {
 
   const dataState = resolveDataState(previewDataState, fetchState, notFound);
   const confirmOpen = uiState === "confirmar" || previewUi === "confirmar";
-  const showValidationPanel = showValidation || previewUi === "validacion";
 
   return {
     mode,
@@ -397,8 +405,9 @@ export function usePostEditor() {
       ? `Guardado por última vez a las ${formatLastSavedTime(lastSavedAt)} h`
       : null,
     confirmOpen,
-    showValidationPanel,
-    setShowValidation,
+    validationIntent,
+    errors,
+    focusError: requestFocus,
     setUiState,
     selection,
     setSelection,
