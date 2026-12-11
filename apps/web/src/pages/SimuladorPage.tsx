@@ -1,5 +1,6 @@
 import { ErrorState } from "@franja/ui/components/error-state";
 import { LoadingState } from "@franja/ui/components/loading-state";
+import { RecomendacionCard } from "../components/simulador/RecomendacionCard";
 import { StudentLayout } from "../components/StudentLayout";
 import { useAuth } from "../hooks/use-auth";
 import { useSimuladorPage } from "../hooks/use-simulador-page";
@@ -123,6 +124,12 @@ export function SimuladorPage() {
               title="Algo no salió bien"
               message="No pudimos cargar el simulador. Probá de nuevo en unos segundos."
               onRetry={vm.retry}
+            />
+          ) : vm.data ? (
+            <RecomendacionCard
+              recomendacion={vm.data.recomendacion}
+              planOrigen={vm.data.planOrigen}
+              planDestino={vm.data.planDestino}
             />
           ) : null}
         </div>

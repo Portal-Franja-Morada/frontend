@@ -29,3 +29,7 @@ export function parseSimuladorMes(raw: string | null): SimuladorMesEvaluado {
     SIMULADOR_DEFAULT_MES
   );
 }
+
+export function simuladorMesLabel(mes: SimuladorMesEvaluado): string {
+  return SIMULADOR_MESES.find((m) => m.value === mes)?.label ?? String(mes);
+}
