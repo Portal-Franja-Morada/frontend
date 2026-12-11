@@ -2,8 +2,10 @@ import { EmptyState } from "@franja/ui/components/empty-state";
 import { ErrorState } from "@franja/ui/components/error-state";
 import { LoadingState } from "@franja/ui/components/loading-state";
 import { cn } from "@franja/ui/lib/utils";
+import { useRef } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { AdminLayout } from "../components/AdminLayout";
+import { CharacterCounter } from "../components/CharacterCounter";
 import { ContentActionToast } from "../components/ContentActionToast";
 import { DeleteContentDialog } from "../components/DeleteContentDialog";
 import { EditorGallerySection } from "../components/EditorGallerySection";
@@ -22,6 +24,8 @@ import { PostEditorPreview } from "../components/PostEditorPreview";
 import { PostStatusBadge } from "../components/PostStatusBadge";
 import { useDeleteContent } from "../hooks/use-delete-content";
 import { usePostEditor } from "../hooks/use-post-editor";
+import { useScrollClearOfToast } from "../hooks/use-scroll-clear-of-toast";
+import { counterIdFor, CUERPO_MAX, TITULO_MAX } from "../lib/content-limits";
 import { validationSummary } from "../lib/form-validation";
 
 const fieldClassName =
@@ -45,6 +49,9 @@ export function NovedadEditorPage() {
     confirmOpen,
     validationIntent,
     errors,
+    fieldErrors,
+    savedToast,
+    dismissSavedToast,
     focusError,
     setUiState,
     selection,
@@ -90,6 +97,8 @@ export function NovedadEditorPage() {
   });
 
   const formBusy = busy || deleting;
+  const actionsRef = useRef<HTMLDivElement>(null);
+  useScrollClearOfToast(actionsRef, savedToast);
   const isCreate = mode === "create";
   const heading = isCreate ? "CREAR NOVEDAD" : "EDITAR NOVEDAD";
   const breadcrumbTail = isCreate ? "Nueva publicación" : "Editar publicación";
@@ -154,6 +163,7 @@ export function NovedadEditorPage() {
                     <input
                       id="post-title"
                       type="text"
+                      maxLength={TITULO_MAX}
                       value={form.titulo}
                       onChange={(event) =>
                         applyForm({ titulo: event.target.value })
@@ -161,13 +171,26 @@ export function NovedadEditorPage() {
                       className={cn(
                         fieldClassName,
                         "mt-2",
-                        hasFieldError(errors, "post-title") &&
+                        hasFieldError(fieldErrors, "post-title") &&
                           fieldErrorClassName,
                       )}
-                      {...fieldErrorProps(errors, "post-title")}
+                      {...fieldErrorProps(
+                        fieldErrors,
+                        "post-title",
+                        counterIdFor(
+                          "post-title-count",
+                          form.titulo.length,
+                          TITULO_MAX,
+                        ),
+                      )}
                       disabled={formBusy}
                     />
-                    <FieldError errors={errors} id="post-title" />
+                    <FieldError errors={fieldErrors} id="post-title" />
+                    <CharacterCounter
+                      id="post-title-count"
+                      length={form.titulo.length}
+                      max={TITULO_MAX}
+                    />
                   </div>
 
                   <div data-field>
@@ -189,7 +212,7 @@ export function NovedadEditorPage() {
                       <label
                         className={cn(
                           "inline-flex h-12 cursor-pointer items-center justify-center rounded-lg border border-franja-border bg-white px-5 text-sm font-bold text-franja-morada hover:bg-franja-surface focus-within:ring-2 focus-within:ring-franja-morada",
-                          hasFieldError(errors, "post-image") &&
+                          hasFieldError(fieldErrors, "post-image") &&
                             "border-franja-error focus-within:ring-franja-error",
                         )}
                       >
@@ -197,7 +220,7 @@ export function NovedadEditorPage() {
                         <input
                           id="post-image"
                           type="file"
-                          {...fieldErrorProps(errors, "post-image")}
+                          {...fieldErrorProps(fieldErrors, "post-image")}
                           accept="image/jpeg,image/png,image/webp"
                           className="sr-only"
                           disabled={formBusy}
@@ -217,7 +240,7 @@ export function NovedadEditorPage() {
                         </button>
                       ) : null}
                     </div>
-                    <FieldError errors={errors} id="post-image" />
+                    <FieldError errors={fieldErrors} id="post-image" />
                     <p className="mt-2 text-[13px] text-franja-muted">
                       JPG, PNG o WEBP · Hasta 2 MB
                       <br />
@@ -231,14 +254,6 @@ export function NovedadEditorPage() {
                         role="alert"
                       >
                         {imageError}
-                      </p>
-                    ) : null}
-                    {saveError ? (
-                      <p
-                        className="mt-2 text-sm text-franja-error"
-                        role="alert"
-                      >
-                        {saveError}
                       </p>
                     ) : null}
                   </div>
@@ -264,7 +279,7 @@ export function NovedadEditorPage() {
                     <div
                       className={cn(
                         "mt-2 overflow-hidden rounded-lg border border-franja-border focus-within:border-franja-morada",
-                        hasFieldError(errors, "post-body") &&
+                        hasFieldError(fieldErrors, "post-body") &&
                           "border-franja-error ring-franja-error/30 focus-within:border-franja-error focus-within:ring-2",
                       )}
                     >
@@ -301,11 +316,24 @@ export function NovedadEditorPage() {
                           });
                         }}
                         className="w-full resize-y border-0 bg-white px-4 py-3 text-base text-franja-dark outline-none"
-                        {...fieldErrorProps(errors, "post-body")}
+                        {...fieldErrorProps(
+                          fieldErrors,
+                          "post-body",
+                          counterIdFor(
+                            "post-body-count",
+                            form.cuerpo.trim().length,
+                            CUERPO_MAX,
+                          ),
+                        )}
                         disabled={formBusy}
                       />
                     </div>
-                    <FieldError errors={errors} id="post-body" />
+                    <FieldError errors={fieldErrors} id="post-body" />
+                    <CharacterCounter
+                      id="post-body-count"
+                      length={form.cuerpo.trim().length}
+                      max={CUERPO_MAX}
+                    />
                   </div>
                 </div>
 
@@ -315,7 +343,19 @@ export function NovedadEditorPage() {
                   </p>
                 ) : null}
 
-                <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+                {saveError ? (
+                  <p
+                    className="mt-6 rounded-lg border border-franja-error/40 bg-franja-error/5 px-4 py-3 text-sm text-franja-error"
+                    role="alert"
+                  >
+                    {saveError}
+                  </p>
+                ) : null}
+
+                <div
+                  ref={actionsRef}
+                  className="mt-6 flex scroll-mb-44 flex-col gap-3 sm:flex-row sm:flex-wrap"
+                >
                   <button
                     type="button"
                     disabled={formBusy}
@@ -383,6 +423,12 @@ export function NovedadEditorPage() {
 
       {toast ? (
         <ContentActionToast message={toast} onDismiss={dismissToast} />
+      ) : savedToast ? (
+        <ContentActionToast
+          key={savedToast.id}
+          message={savedToast.message}
+          onDismiss={dismissSavedToast}
+        />
       ) : null}
     </AdminLayout>
   );

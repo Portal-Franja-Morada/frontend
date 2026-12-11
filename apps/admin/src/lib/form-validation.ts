@@ -1,4 +1,10 @@
-import { isFinBeforeInicio } from "./event-datetime";
+import {
+  CUERPO_MAX,
+  DESCRIPCION_MAX,
+  LUGAR_MAX,
+  TITULO_MAX,
+} from "./content-limits";
+import { isFinEqualInicio } from "./event-datetime";
 
 export type ValidationIntent = "draft" | "publish";
 
@@ -30,6 +36,19 @@ type ImageRequirement = {
   hasImage: boolean;
 };
 
+function tooLong(
+  id: string,
+  label: string,
+  noun: string,
+  max: number,
+): FieldError {
+  return {
+    id,
+    label,
+    message: `${noun} admite hasta ${max.toLocaleString("es-AR")} caracteres.`,
+  };
+}
+
 function missingImage(id: string): FieldError {
   return {
     id,
@@ -50,6 +69,8 @@ export function getEventErrors(
       label: "título",
       message: "Escribí un título.",
     });
+  } else if (form.titulo.trim().length > TITULO_MAX) {
+    errors.push(tooLong("event-title", "título", "El título", TITULO_MAX));
   }
   if (!form.fecha) {
     errors.push({
@@ -65,11 +86,12 @@ export function getEventErrors(
       message: "Completá la hora de inicio.",
     });
   }
-  if (isFinBeforeInicio(form.fecha, form.horaInicio, form.horaFin)) {
+  // Un fin menor que el inicio es válido: el evento termina al día siguiente.
+  if (isFinEqualInicio(form.horaInicio, form.horaFin)) {
     errors.push({
       id: "event-time-end",
       label: "hora de fin",
-      message: "La hora de fin no puede ser anterior a la de inicio.",
+      message: "La hora de fin tiene que ser distinta a la de inicio.",
     });
   }
   if (!form.lugar.trim()) {
@@ -78,6 +100,8 @@ export function getEventErrors(
       label: "lugar",
       message: "Indicá el lugar.",
     });
+  } else if (form.lugar.trim().length > LUGAR_MAX) {
+    errors.push(tooLong("event-place", "lugar", "El lugar", LUGAR_MAX));
   }
   if (intent === "publish" && !hasImage) {
     errors.push(missingImage("event-image"));
@@ -88,6 +112,15 @@ export function getEventErrors(
       label: "descripción",
       message: "Escribí una descripción.",
     });
+  } else if (form.descripcion.trim().length > DESCRIPCION_MAX) {
+    errors.push(
+      tooLong(
+        "event-description",
+        "descripción",
+        "La descripción",
+        DESCRIPCION_MAX,
+      ),
+    );
   }
   return errors;
 }
@@ -103,6 +136,8 @@ export function getPostErrors(
       label: "título",
       message: "Escribí un título.",
     });
+  } else if (form.titulo.trim().length > TITULO_MAX) {
+    errors.push(tooLong("post-title", "título", "El título", TITULO_MAX));
   }
   if (intent === "publish" && !hasImage) {
     errors.push(missingImage("post-image"));
@@ -113,6 +148,15 @@ export function getPostErrors(
       label: "cuerpo de la novedad",
       message: "Escribí el cuerpo de la novedad.",
     });
+  } else if (form.cuerpo.trim().length > CUERPO_MAX) {
+    errors.push(
+      tooLong(
+        "post-body",
+        "cuerpo de la novedad",
+        "El cuerpo de la novedad",
+        CUERPO_MAX,
+      ),
+    );
   }
   return errors;
 }

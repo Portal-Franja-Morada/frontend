@@ -7,6 +7,7 @@ import { readEditorUiPreview, readPreviewDataState } from "../lib/data-state";
 import { getApiBaseUrl } from "../lib/api";
 import { formatLastSavedTime } from "../lib/dates";
 import {
+  argentinaEndIso,
   argentinaLocalToIso,
   isoToArgentinaDate,
   isoToArgentinaTime,
@@ -18,6 +19,12 @@ import {
   updateEvent,
 } from "../lib/events-api";
 import { getEventErrors, type ValidationIntent } from "../lib/form-validation";
+import {
+  describeSaveFailure,
+  EVENT_SAVE_FIELDS,
+  GALLERY_UPLOAD_FAILED,
+  IMAGE_UPLOAD_FAILED,
+} from "../lib/save-error";
 import type {
   AdminEvent,
   ContentEstado,
@@ -88,7 +95,7 @@ function resolveDataState(
 function buildPayload(form: FormState, galeria: GaleriaImagen[]) {
   const inicio = argentinaLocalToIso(form.fecha, form.horaInicio);
   const fin = form.horaFin
-    ? argentinaLocalToIso(form.fecha, form.horaFin)
+    ? argentinaEndIso(form.fecha, form.horaInicio, form.horaFin)
     : null;
   return {
     titulo: form.titulo.trim(),
@@ -117,7 +124,12 @@ export function useEventEditor() {
   const previewDataState = readPreviewDataState();
   const previewUi = readEditorUiPreview();
 
-  const seeded = (location.state as { event?: AdminEvent } | null)?.event;
+  const seededState = location.state as {
+    event?: AdminEvent;
+    saveNotice?: string;
+  } | null;
+  const seeded = seededState?.event;
+  const seededSaveNotice = seededState?.saveNotice ?? null;
   const [eventId, setEventId] = useState<string | null>(id ?? null);
   const [estado, setEstado] = useState<ContentEstado>("borrador");
   const [form, setForm] = useState<FormState>(() =>
@@ -133,6 +145,10 @@ export function useEventEditor() {
   const [busy, setBusy] = useState(false);
   const [uiState, setUiState] = useState<EditorUiState>(previewUi);
   const [selection, setSelection] = useState({ start: 0, end: 0 });
+  const [savedToast, setSavedToast] = useState<{
+    id: number;
+    message: string;
+  } | null>(null);
 
   const bodyRef = useRef<HTMLTextAreaElement | null>(null);
 
@@ -147,7 +163,7 @@ export function useEventEditor() {
     ensureImageUploaded,
     markSaveFailed,
     clearSaveError,
-  } = useEditorImage("evento");
+  } = useEditorImage("evento", seededSaveNotice);
 
   const {
     items: galleryItems,
@@ -226,11 +242,48 @@ export function useEventEditor() {
   const {
     intent: validationIntent,
     errors,
+    fieldErrors,
     validate,
     requestFocus,
+    setServerErrors,
+    clearServerErrors,
   } = useEditorValidation(
     getErrors,
     previewUi === "validacion" ? "publish" : null,
+  );
+
+  const handleFormChange = useCallback(
+    (patch: Partial<FormState>) => {
+      applyForm(patch);
+      clearServerErrors();
+    },
+    [applyForm, clearServerErrors],
+  );
+
+  useEffect(() => {
+    if (!savedToast) {
+      return;
+    }
+    const timer = window.setTimeout(() => setSavedToast(null), 6000);
+    return () => window.clearTimeout(timer);
+  }, [savedToast]);
+
+  const dismissSavedToast = useCallback(() => setSavedToast(null), []);
+
+  /** Dice qué falló (red, API o subida) y marca los campos que la API rechazó. */
+  const reportSaveFailure = useCallback(
+    (error: unknown, prefix = ""): string => {
+      const failure = describeSaveFailure(error, EVENT_SAVE_FIELDS);
+      const message = prefix + failure.message;
+      markSaveFailed(message);
+      setServerErrors(failure.fields);
+      const first = failure.fields[0];
+      if (first) {
+        requestFocus(first.id);
+      }
+      return message;
+    },
+    [markSaveFailed, requestFocus, setServerErrors],
   );
 
   const persistDraft = useCallback(async (): Promise<AdminEvent | null> => {
@@ -240,13 +293,16 @@ export function useEventEditor() {
     setBusy(true);
     clearSaveError();
     clearGalleryError();
+    clearServerErrors();
     try {
       const formForSave = await ensureImageUploaded(form, applyImageFields);
       if (!formForSave) {
+        markSaveFailed(IMAGE_UPLOAD_FAILED);
         return null;
       }
       const galeriaForSave = await ensureGalleryUploaded();
       if (galeriaForSave === null) {
+        markSaveFailed(GALLERY_UPLOAD_FAILED);
         return null;
       }
 
@@ -258,6 +314,10 @@ export function useEventEditor() {
         setLastSavedAt(new Date(event.updatedAt));
         setEstado(event.estado);
         invalidateEvents();
+        setSavedToast({
+          id: Date.now(),
+          message: `Guardamos los cambios de «${payload.titulo}».`,
+        });
         return event;
       }
       const event = await createEvent(payload);
@@ -270,8 +330,8 @@ export function useEventEditor() {
         },
       });
       return event;
-    } catch {
-      markSaveFailed();
+    } catch (error) {
+      reportSaveFailure(error);
       return null;
     } finally {
       setBusy(false);
@@ -280,6 +340,7 @@ export function useEventEditor() {
     applyImageFields,
     clearGalleryError,
     clearSaveError,
+    clearServerErrors,
     ensureGalleryUploaded,
     ensureImageUploaded,
     eventId,
@@ -288,6 +349,7 @@ export function useEventEditor() {
     markGalleryCommitted,
     markSaveFailed,
     navigate,
+    reportSaveFailure,
     setGalleryFromSaved,
     validate,
   ]);
@@ -311,17 +373,22 @@ export function useEventEditor() {
     setBusy(true);
     clearSaveError();
     clearGalleryError();
+    clearServerErrors();
     // Si falla la publicación de uno nuevo, el borrador ya existe.
     let createdDraft: AdminEvent | null = null;
     try {
       const formForSave = await ensureImageUploaded(form, applyImageFields);
       if (!formForSave || !formForSave.imagenUrl) {
+        if (!formForSave) {
+          markSaveFailed(IMAGE_UPLOAD_FAILED);
+        }
         setUiState(null);
         requestFocus("event-image");
         return;
       }
       const galeriaForSave = await ensureGalleryUploaded();
       if (galeriaForSave === null) {
+        markSaveFailed(GALLERY_UPLOAD_FAILED);
         setUiState(null);
         return;
       }
@@ -347,14 +414,19 @@ export function useEventEditor() {
         replace: true,
         state: { successToast: `Publicamos «${payload.titulo}».` },
       });
-    } catch {
-      markSaveFailed();
+    } catch (error) {
+      const message = reportSaveFailure(
+        error,
+        createdDraft
+          ? "Guardamos el borrador, pero no pudimos publicarlo. "
+          : "",
+      );
       setUiState(null);
       if (createdDraft) {
         invalidateEvents();
         navigate(`/eventos/${createdDraft.id}/editar`, {
           replace: true,
-          state: { event: createdDraft },
+          state: { event: createdDraft, saveNotice: message },
         });
       }
     } finally {
@@ -364,6 +436,7 @@ export function useEventEditor() {
     applyImageFields,
     clearGalleryError,
     clearSaveError,
+    clearServerErrors,
     ensureGalleryUploaded,
     ensureImageUploaded,
     eventId,
@@ -372,6 +445,7 @@ export function useEventEditor() {
     markGalleryCommitted,
     markSaveFailed,
     navigate,
+    reportSaveFailure,
     setGalleryFromSaved,
     requestFocus,
     validate,
@@ -414,7 +488,7 @@ export function useEventEditor() {
     mode,
     estado,
     form,
-    applyForm,
+    applyForm: handleFormChange,
     dataState,
     busy,
     imageError,
@@ -434,6 +508,9 @@ export function useEventEditor() {
     confirmOpen,
     validationIntent,
     errors,
+    fieldErrors,
+    savedToast,
+    dismissSavedToast,
     focusError: requestFocus,
     setUiState,
     selection,

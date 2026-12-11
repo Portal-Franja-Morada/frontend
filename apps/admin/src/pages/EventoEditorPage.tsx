@@ -2,8 +2,10 @@ import { EmptyState } from "@franja/ui/components/empty-state";
 import { ErrorState } from "@franja/ui/components/error-state";
 import { LoadingState } from "@franja/ui/components/loading-state";
 import { cn } from "@franja/ui/lib/utils";
+import { useRef } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { AdminLayout } from "../components/AdminLayout";
+import { CharacterCounter } from "../components/CharacterCounter";
 import { ContentActionToast } from "../components/ContentActionToast";
 import { DeleteContentDialog } from "../components/DeleteContentDialog";
 import { EditorGallerySection } from "../components/EditorGallerySection";
@@ -13,6 +15,7 @@ import {
   fieldErrorProps,
   hasFieldError,
 } from "../components/FieldError";
+import { EventDurationHint } from "../components/EventDurationHint";
 import { EventEditorPreview } from "../components/EventEditorPreview";
 import { MarkdownToolbar } from "../components/MarkdownToolbar";
 import {
@@ -22,6 +25,13 @@ import {
 import { PostStatusBadge } from "../components/PostStatusBadge";
 import { useDeleteContent } from "../hooks/use-delete-content";
 import { useEventEditor } from "../hooks/use-event-editor";
+import { useScrollClearOfToast } from "../hooks/use-scroll-clear-of-toast";
+import {
+  counterIdFor,
+  DESCRIPCION_MAX,
+  LUGAR_MAX,
+  TITULO_MAX,
+} from "../lib/content-limits";
 import { validationSummary } from "../lib/form-validation";
 
 const fieldClassName =
@@ -45,6 +55,9 @@ export function EventoEditorPage() {
     confirmOpen,
     validationIntent,
     errors,
+    fieldErrors,
+    savedToast,
+    dismissSavedToast,
     focusError,
     setUiState,
     selection,
@@ -90,6 +103,8 @@ export function EventoEditorPage() {
   });
 
   const formBusy = busy || deleting;
+  const actionsRef = useRef<HTMLDivElement>(null);
+  useScrollClearOfToast(actionsRef, savedToast);
   const isCreate = mode === "create";
   const heading = isCreate ? "CREAR EVENTO" : "EDITAR EVENTO";
   const breadcrumbTail = isCreate ? "Nueva publicación" : "Editar evento";
@@ -135,7 +150,7 @@ export function EventoEditorPage() {
             ) : null}
 
             <div className="grid grid-cols-1 gap-8 xl:grid-cols-[1fr_360px]">
-              <section className="rounded-[10px] border border-franja-border bg-white p-5 lg:p-8">
+              <section className="@container rounded-[10px] border border-franja-border bg-white p-5 lg:p-8">
                 <div className="mb-6 flex flex-wrap items-center gap-3">
                   <PostStatusBadge estado={estado} />
                   <p className="text-[13px] text-franja-muted">
@@ -154,6 +169,7 @@ export function EventoEditorPage() {
                     <input
                       id="event-title"
                       type="text"
+                      maxLength={TITULO_MAX}
                       value={form.titulo}
                       onChange={(event) =>
                         applyForm({ titulo: event.target.value })
@@ -161,16 +177,30 @@ export function EventoEditorPage() {
                       className={cn(
                         fieldClassName,
                         "mt-2",
-                        hasFieldError(errors, "event-title") &&
+                        hasFieldError(fieldErrors, "event-title") &&
                           fieldErrorClassName,
                       )}
-                      {...fieldErrorProps(errors, "event-title")}
+                      {...fieldErrorProps(
+                        fieldErrors,
+                        "event-title",
+                        counterIdFor(
+                          "event-title-count",
+                          form.titulo.length,
+                          TITULO_MAX,
+                        ),
+                      )}
                       disabled={formBusy}
                     />
-                    <FieldError errors={errors} id="event-title" />
+                    <FieldError errors={fieldErrors} id="event-title" />
+                    <CharacterCounter
+                      id="event-title-count"
+                      length={form.titulo.length}
+                      max={TITULO_MAX}
+                    />
                   </div>
 
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  {/* Por ancho de la tarjeta, no de la pantalla: con la vista previa al lado la tarjeta es angosta y los dos campos de hora no entran. */}
+                  <div className="grid grid-cols-1 gap-4 @min-[33rem]:grid-cols-2">
                     <div data-field>
                       <label
                         htmlFor="event-date"
@@ -188,13 +218,13 @@ export function EventoEditorPage() {
                         className={cn(
                           fieldClassName,
                           "mt-2",
-                          hasFieldError(errors, "event-date") &&
+                          hasFieldError(fieldErrors, "event-date") &&
                             fieldErrorClassName,
                         )}
-                        {...fieldErrorProps(errors, "event-date")}
+                        {...fieldErrorProps(fieldErrors, "event-date")}
                         disabled={formBusy}
                       />
-                      <FieldError errors={errors} id="event-date" />
+                      <FieldError errors={fieldErrors} id="event-date" />
                     </div>
                     <div data-field>
                       <span className="text-sm font-bold text-franja-dark">
@@ -203,7 +233,7 @@ export function EventoEditorPage() {
                       <div className="mt-2 flex items-center gap-2">
                         <input
                           id="event-time-start"
-                          {...fieldErrorProps(errors, "event-time-start")}
+                          {...fieldErrorProps(fieldErrors, "event-time-start")}
                           type="time"
                           value={form.horaInicio}
                           onChange={(event) =>
@@ -211,7 +241,8 @@ export function EventoEditorPage() {
                           }
                           className={cn(
                             fieldClassName,
-                            hasFieldError(errors, "event-time-start") &&
+                            "min-w-0 flex-1",
+                            hasFieldError(fieldErrors, "event-time-start") &&
                               fieldErrorClassName,
                           )}
                           disabled={formBusy}
@@ -220,7 +251,7 @@ export function EventoEditorPage() {
                         <span className="text-sm text-franja-muted">a</span>
                         <input
                           id="event-time-end"
-                          {...fieldErrorProps(errors, "event-time-end")}
+                          {...fieldErrorProps(fieldErrors, "event-time-end")}
                           type="time"
                           value={form.horaFin}
                           onChange={(event) =>
@@ -228,15 +259,20 @@ export function EventoEditorPage() {
                           }
                           className={cn(
                             fieldClassName,
-                            hasFieldError(errors, "event-time-end") &&
+                            "min-w-0 flex-1",
+                            hasFieldError(fieldErrors, "event-time-end") &&
                               fieldErrorClassName,
                           )}
                           disabled={formBusy}
                           aria-label="Hora de fin"
                         />
                       </div>
-                      <FieldError errors={errors} id="event-time-start" />
-                      <FieldError errors={errors} id="event-time-end" />
+                      <FieldError errors={fieldErrors} id="event-time-start" />
+                      <FieldError errors={fieldErrors} id="event-time-end" />
+                      <EventDurationHint
+                        horaInicio={form.horaInicio}
+                        horaFin={form.horaFin}
+                      />
                     </div>
                   </div>
 
@@ -250,6 +286,7 @@ export function EventoEditorPage() {
                     <input
                       id="event-place"
                       type="text"
+                      maxLength={LUGAR_MAX}
                       value={form.lugar}
                       onChange={(event) =>
                         applyForm({ lugar: event.target.value })
@@ -257,13 +294,26 @@ export function EventoEditorPage() {
                       className={cn(
                         fieldClassName,
                         "mt-2",
-                        hasFieldError(errors, "event-place") &&
+                        hasFieldError(fieldErrors, "event-place") &&
                           fieldErrorClassName,
                       )}
-                      {...fieldErrorProps(errors, "event-place")}
+                      {...fieldErrorProps(
+                        fieldErrors,
+                        "event-place",
+                        counterIdFor(
+                          "event-place-count",
+                          form.lugar.length,
+                          LUGAR_MAX,
+                        ),
+                      )}
                       disabled={formBusy}
                     />
-                    <FieldError errors={errors} id="event-place" />
+                    <FieldError errors={fieldErrors} id="event-place" />
+                    <CharacterCounter
+                      id="event-place-count"
+                      length={form.lugar.length}
+                      max={LUGAR_MAX}
+                    />
                   </div>
 
                   <div data-field>
@@ -285,7 +335,7 @@ export function EventoEditorPage() {
                       <label
                         className={cn(
                           "inline-flex h-12 cursor-pointer items-center justify-center rounded-lg border border-franja-border bg-white px-5 text-sm font-bold text-franja-morada hover:bg-franja-surface focus-within:ring-2 focus-within:ring-franja-morada",
-                          hasFieldError(errors, "event-image") &&
+                          hasFieldError(fieldErrors, "event-image") &&
                             "border-franja-error focus-within:ring-franja-error",
                         )}
                       >
@@ -293,7 +343,7 @@ export function EventoEditorPage() {
                         <input
                           id="event-image"
                           type="file"
-                          {...fieldErrorProps(errors, "event-image")}
+                          {...fieldErrorProps(fieldErrors, "event-image")}
                           accept="image/jpeg,image/png,image/webp"
                           className="sr-only"
                           disabled={formBusy}
@@ -313,7 +363,7 @@ export function EventoEditorPage() {
                         </button>
                       ) : null}
                     </div>
-                    <FieldError errors={errors} id="event-image" />
+                    <FieldError errors={fieldErrors} id="event-image" />
                     <p className="mt-2 text-[13px] text-franja-muted">
                       JPG, PNG o WEBP · Hasta 2 MB
                       <br />
@@ -327,14 +377,6 @@ export function EventoEditorPage() {
                         role="alert"
                       >
                         {imageError}
-                      </p>
-                    ) : null}
-                    {saveError ? (
-                      <p
-                        className="mt-2 text-sm text-franja-error"
-                        role="alert"
-                      >
-                        {saveError}
                       </p>
                     ) : null}
                   </div>
@@ -360,7 +402,7 @@ export function EventoEditorPage() {
                     <div
                       className={cn(
                         "mt-2 overflow-hidden rounded-lg border border-franja-border focus-within:border-franja-morada",
-                        hasFieldError(errors, "event-description") &&
+                        hasFieldError(fieldErrors, "event-description") &&
                           "border-franja-error ring-franja-error/30 focus-within:border-franja-error focus-within:ring-2",
                       )}
                     >
@@ -397,11 +439,24 @@ export function EventoEditorPage() {
                           });
                         }}
                         className="w-full resize-y border-0 bg-white px-4 py-3 text-base text-franja-dark outline-none"
-                        {...fieldErrorProps(errors, "event-description")}
+                        {...fieldErrorProps(
+                          fieldErrors,
+                          "event-description",
+                          counterIdFor(
+                            "event-description-count",
+                            form.descripcion.trim().length,
+                            DESCRIPCION_MAX,
+                          ),
+                        )}
                         disabled={formBusy}
                       />
                     </div>
-                    <FieldError errors={errors} id="event-description" />
+                    <FieldError errors={fieldErrors} id="event-description" />
+                    <CharacterCounter
+                      id="event-description-count"
+                      length={form.descripcion.trim().length}
+                      max={DESCRIPCION_MAX}
+                    />
                   </div>
                 </div>
 
@@ -411,7 +466,19 @@ export function EventoEditorPage() {
                   </p>
                 ) : null}
 
-                <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+                {saveError ? (
+                  <p
+                    className="mt-6 rounded-lg border border-franja-error/40 bg-franja-error/5 px-4 py-3 text-sm text-franja-error"
+                    role="alert"
+                  >
+                    {saveError}
+                  </p>
+                ) : null}
+
+                <div
+                  ref={actionsRef}
+                  className="mt-6 flex scroll-mb-44 flex-col gap-3 sm:flex-row sm:flex-wrap"
+                >
                   <button
                     type="button"
                     disabled={formBusy}
@@ -485,6 +552,12 @@ export function EventoEditorPage() {
 
       {toast ? (
         <ContentActionToast message={toast} onDismiss={dismissToast} />
+      ) : savedToast ? (
+        <ContentActionToast
+          key={savedToast.id}
+          message={savedToast.message}
+          onDismiss={dismissSavedToast}
+        />
       ) : null}
     </AdminLayout>
   );
