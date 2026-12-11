@@ -7,6 +7,7 @@ import { readEditorUiPreview, readPreviewDataState } from "../lib/data-state";
 import { getApiBaseUrl } from "../lib/api";
 import { formatLastSavedTime } from "../lib/dates";
 import {
+  argentinaEndIso,
   argentinaLocalToIso,
   isoToArgentinaDate,
   isoToArgentinaTime,
@@ -94,7 +95,7 @@ function resolveDataState(
 function buildPayload(form: FormState, galeria: GaleriaImagen[]) {
   const inicio = argentinaLocalToIso(form.fecha, form.horaInicio);
   const fin = form.horaFin
-    ? argentinaLocalToIso(form.fecha, form.horaFin)
+    ? argentinaEndIso(form.fecha, form.horaInicio, form.horaFin)
     : null;
   return {
     titulo: form.titulo.trim(),

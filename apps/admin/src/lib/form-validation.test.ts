@@ -55,11 +55,22 @@ describe("getEventErrors", () => {
     ).toEqual(["event-image"]);
   });
 
-  it("marca la hora de fin anterior a la de inicio", () => {
+  it("acepta una hora de fin menor: el evento termina al día siguiente", () => {
+    const options = { intent: "draft", hasImage: false } as const;
+    expect(getEventErrors({ ...event, horaFin: "17:00" }, options)).toEqual([]);
+    expect(
+      getEventErrors(
+        { ...event, horaInicio: "22:00", horaFin: "00:00" },
+        options,
+      ),
+    ).toEqual([]);
+  });
+
+  it("marca la hora de fin igual a la de inicio", () => {
     expect(
       ids(
         getEventErrors(
-          { ...event, horaFin: "17:00" },
+          { ...event, horaFin: "18:00" },
           { intent: "draft", hasImage: false },
         ),
       ),

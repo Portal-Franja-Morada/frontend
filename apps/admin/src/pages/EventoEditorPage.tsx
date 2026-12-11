@@ -15,6 +15,7 @@ import {
   fieldErrorProps,
   hasFieldError,
 } from "../components/FieldError";
+import { EventDurationHint } from "../components/EventDurationHint";
 import { EventEditorPreview } from "../components/EventEditorPreview";
 import { MarkdownToolbar } from "../components/MarkdownToolbar";
 import {
@@ -267,6 +268,10 @@ export function EventoEditorPage() {
                       </div>
                       <FieldError errors={fieldErrors} id="event-time-start" />
                       <FieldError errors={fieldErrors} id="event-time-end" />
+                      <EventDurationHint
+                        horaInicio={form.horaInicio}
+                        horaFin={form.horaFin}
+                      />
                     </div>
                   </div>
 

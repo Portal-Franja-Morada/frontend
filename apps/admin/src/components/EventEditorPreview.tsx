@@ -4,7 +4,7 @@ import {
   formatEventMonth,
   formatEventPreviewMeta,
 } from "../lib/dates";
-import { argentinaLocalToIso } from "../lib/event-datetime";
+import { argentinaLocalToIso, endsNextDay } from "../lib/event-datetime";
 
 type EventEditorPreviewProps = {
   titulo: string;
@@ -69,6 +69,9 @@ export function EventEditorPreview({
                   ? `${horaInicio} h`
                   : "Horario"}
             </p>
+            {endsNextDay(horaInicio, horaFin) ? (
+              <p>Termina el día siguiente</p>
+            ) : null}
             <p>{place}</p>
           </div>
           {descripcion.trim() ? (

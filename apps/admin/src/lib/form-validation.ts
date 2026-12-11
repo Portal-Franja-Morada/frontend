@@ -4,7 +4,7 @@ import {
   LUGAR_MAX,
   TITULO_MAX,
 } from "./content-limits";
-import { isFinBeforeInicio } from "./event-datetime";
+import { isFinEqualInicio } from "./event-datetime";
 
 export type ValidationIntent = "draft" | "publish";
 
@@ -86,11 +86,12 @@ export function getEventErrors(
       message: "Completá la hora de inicio.",
     });
   }
-  if (isFinBeforeInicio(form.fecha, form.horaInicio, form.horaFin)) {
+  // Un fin menor que el inicio es válido: el evento termina al día siguiente.
+  if (isFinEqualInicio(form.horaInicio, form.horaFin)) {
     errors.push({
       id: "event-time-end",
       label: "hora de fin",
-      message: "La hora de fin no puede ser anterior a la de inicio.",
+      message: "La hora de fin tiene que ser distinta a la de inicio.",
     });
   }
   if (!form.lugar.trim()) {
