@@ -1,5 +1,6 @@
 /** @type {import("prettier").Config} */
 const config = {
+  endOfLine: "lf",
   plugins: ["prettier-plugin-astro"],
   overrides: [
     {
