@@ -150,7 +150,7 @@ export function EventoEditorPage() {
             ) : null}
 
             <div className="grid grid-cols-1 gap-8 xl:grid-cols-[1fr_360px]">
-              <section className="rounded-[10px] border border-franja-border bg-white p-5 lg:p-8">
+              <section className="@container rounded-[10px] border border-franja-border bg-white p-5 lg:p-8">
                 <div className="mb-6 flex flex-wrap items-center gap-3">
                   <PostStatusBadge estado={estado} />
                   <p className="text-[13px] text-franja-muted">
@@ -199,7 +199,8 @@ export function EventoEditorPage() {
                     />
                   </div>
 
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  {/* Por ancho de la tarjeta, no de la pantalla: con la vista previa al lado la tarjeta es angosta y los dos campos de hora no entran. */}
+                  <div className="grid grid-cols-1 gap-4 @min-[33rem]:grid-cols-2">
                     <div data-field>
                       <label
                         htmlFor="event-date"
