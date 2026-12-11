@@ -1,11 +1,54 @@
 import type { MeResponse } from "./auth-api";
 import { getAdminAppUrl, getWebAppUrl } from "./site-urls";
 
-function safeRelativeRedirect(raw: string | null): string | null {
-  if (!raw || !raw.startsWith("/") || raw.startsWith("//")) {
+/**
+ * Valida un path de redirect post-login contra el origin de la landing.
+ * Devuelve pathname+search+hash relativos o null si el destino no es seguro.
+ */
+export function validatePostLoginRedirectPath(
+  raw: string | null,
+  origin: string,
+): string | null {
+  if (!raw) {
     return null;
   }
-  return raw;
+
+  const path = raw.trim();
+  if (!path) {
+    return null;
+  }
+
+  if (path.startsWith("//")) {
+    return null;
+  }
+  if (path.includes("\\")) {
+    return null;
+  }
+  if (path.includes("@")) {
+    return null;
+  }
+  if (/%2f%2f/i.test(path)) {
+    return null;
+  }
+  if (!path.startsWith("/")) {
+    return null;
+  }
+
+  let url: URL;
+  try {
+    url = new URL(path, origin);
+  } catch {
+    return null;
+  }
+
+  if (url.origin !== origin) {
+    return null;
+  }
+  if (url.pathname.startsWith("//") || url.pathname.includes("\\")) {
+    return null;
+  }
+
+  return `${url.pathname}${url.search}${url.hash}`;
 }
 
 function isAdminPanel(rol: MeResponse["rol"]): boolean {
@@ -30,8 +73,9 @@ export function resolveAccountHomeUrl(me: MeResponse): string {
 
 export function resolvePostLoginUrl(me: MeResponse): string {
   if (typeof window !== "undefined") {
-    const redirect = safeRelativeRedirect(
+    const redirect = validatePostLoginRedirectPath(
       new URLSearchParams(window.location.search).get("redirect"),
+      window.location.origin,
     );
     if (redirect) {
       return redirect;

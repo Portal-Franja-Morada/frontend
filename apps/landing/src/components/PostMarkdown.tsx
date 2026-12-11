@@ -1,5 +1,6 @@
 import type { Components } from "react-markdown";
 import ReactMarkdown from "react-markdown";
+import { safeMarkdownUrl } from "../lib/safe-markdown-url";
 
 type PostMarkdownProps = {
   content: string;
@@ -53,7 +54,9 @@ const components: Components = {
 export function PostMarkdown({ content }: PostMarkdownProps) {
   return (
     <div className="[&>*+*]:mt-6">
-      <ReactMarkdown components={components}>{content}</ReactMarkdown>
+      <ReactMarkdown components={components} urlTransform={safeMarkdownUrl}>
+        {content}
+      </ReactMarkdown>
     </div>
   );
 }
