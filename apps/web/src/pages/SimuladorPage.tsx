@@ -1,6 +1,7 @@
 import { ErrorState } from "@franja/ui/components/error-state";
 import { LoadingState } from "@franja/ui/components/loading-state";
 import { AvanceComparativa } from "../components/simulador/AvanceComparativa";
+import { ListadosMaterias } from "../components/simulador/ListadosMaterias";
 import { RecomendacionCard } from "../components/simulador/RecomendacionCard";
 import { StudentLayout } from "../components/StudentLayout";
 import { useAuth } from "../hooks/use-auth";
@@ -139,6 +140,7 @@ export function SimuladorPage() {
                 avanceOrigen={vm.data.avanceOrigen}
                 avanceDestino={vm.data.avanceDestino}
               />
+              <ListadosMaterias data={vm.data} />
             </>
           ) : null}
         </div>
