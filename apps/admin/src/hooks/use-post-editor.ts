@@ -6,6 +6,12 @@ import type { DataState, EditorUiState } from "../lib/data-state";
 import { readEditorUiPreview, readPreviewDataState } from "../lib/data-state";
 import { getApiBaseUrl } from "../lib/api";
 import { getPostErrors, type ValidationIntent } from "../lib/form-validation";
+import {
+  describeSaveFailure,
+  GALLERY_UPLOAD_FAILED,
+  IMAGE_UPLOAD_FAILED,
+  POST_SAVE_FIELDS,
+} from "../lib/save-error";
 import { formatLastSavedTime } from "../lib/dates";
 import { deriveResumen } from "../lib/resumen";
 import {
@@ -80,7 +86,12 @@ export function usePostEditor() {
   const previewDataState = readPreviewDataState();
   const previewUi = readEditorUiPreview();
 
-  const seeded = (location.state as { post?: AdminPost } | null)?.post;
+  const seededState = location.state as {
+    post?: AdminPost;
+    saveNotice?: string;
+  } | null;
+  const seeded = seededState?.post;
+  const seededSaveNotice = seededState?.saveNotice ?? null;
   const [postId, setPostId] = useState<string | null>(id ?? null);
   const [estado, setEstado] = useState<ContentEstado>("borrador");
   const [form, setForm] = useState<FormState>(() =>
@@ -117,7 +128,7 @@ export function usePostEditor() {
     ensureImageUploaded,
     markSaveFailed,
     clearSaveError,
-  } = useEditorImage("novedad");
+  } = useEditorImage("novedad", seededSaveNotice);
 
   const {
     items: galleryItems,
@@ -199,11 +210,38 @@ export function usePostEditor() {
   const {
     intent: validationIntent,
     errors,
+    fieldErrors,
     validate,
     requestFocus,
+    setServerErrors,
+    clearServerErrors,
   } = useEditorValidation(
     getErrors,
     previewUi === "validacion" ? "publish" : null,
+  );
+
+  const handleFormChange = useCallback(
+    (patch: Partial<FormState>) => {
+      applyForm(patch);
+      clearServerErrors();
+    },
+    [applyForm, clearServerErrors],
+  );
+
+  /** Dice qué falló (red, API o subida) y marca los campos que la API rechazó. */
+  const reportSaveFailure = useCallback(
+    (error: unknown, prefix = ""): string => {
+      const failure = describeSaveFailure(error, POST_SAVE_FIELDS);
+      const message = prefix + failure.message;
+      markSaveFailed(message);
+      setServerErrors(failure.fields);
+      const first = failure.fields[0];
+      if (first) {
+        requestFocus(first.id);
+      }
+      return message;
+    },
+    [markSaveFailed, requestFocus, setServerErrors],
   );
 
   const persistDraft = useCallback(async (): Promise<AdminPost | null> => {
@@ -213,13 +251,16 @@ export function usePostEditor() {
     setBusy(true);
     clearSaveError();
     clearGalleryError();
+    clearServerErrors();
     try {
       const formForSave = await ensureImageUploaded(form, applyImageFields);
       if (!formForSave) {
+        markSaveFailed(IMAGE_UPLOAD_FAILED);
         return null;
       }
       const galeriaForSave = await ensureGalleryUploaded();
       if (galeriaForSave === null) {
+        markSaveFailed(GALLERY_UPLOAD_FAILED);
         return null;
       }
 
@@ -243,8 +284,8 @@ export function usePostEditor() {
         },
       });
       return post;
-    } catch {
-      markSaveFailed();
+    } catch (error) {
+      reportSaveFailure(error);
       return null;
     } finally {
       setBusy(false);
@@ -253,6 +294,7 @@ export function usePostEditor() {
     applyImageFields,
     clearGalleryError,
     clearSaveError,
+    clearServerErrors,
     ensureGalleryUploaded,
     ensureImageUploaded,
     form,
@@ -261,6 +303,7 @@ export function usePostEditor() {
     markSaveFailed,
     navigate,
     postId,
+    reportSaveFailure,
     setGalleryFromSaved,
     validate,
   ]);
@@ -284,17 +327,22 @@ export function usePostEditor() {
     setBusy(true);
     clearSaveError();
     clearGalleryError();
+    clearServerErrors();
     // Si falla la publicación de uno nuevo, el borrador ya existe.
     let createdDraft: AdminPost | null = null;
     try {
       const formForSave = await ensureImageUploaded(form, applyImageFields);
       if (!formForSave || !formForSave.imagenUrl) {
+        if (!formForSave) {
+          markSaveFailed(IMAGE_UPLOAD_FAILED);
+        }
         setUiState(null);
         requestFocus("post-image");
         return;
       }
       const galeriaForSave = await ensureGalleryUploaded();
       if (galeriaForSave === null) {
+        markSaveFailed(GALLERY_UPLOAD_FAILED);
         setUiState(null);
         return;
       }
@@ -320,14 +368,19 @@ export function usePostEditor() {
         replace: true,
         state: { successToast: `Publicamos «${payload.titulo}».` },
       });
-    } catch {
-      markSaveFailed();
+    } catch (error) {
+      const message = reportSaveFailure(
+        error,
+        createdDraft
+          ? "Guardamos el borrador, pero no pudimos publicarlo. "
+          : "",
+      );
       setUiState(null);
       if (createdDraft) {
         invalidatePosts();
         navigate(`/novedades/${createdDraft.id}/editar`, {
           replace: true,
-          state: { post: createdDraft },
+          state: { post: createdDraft, saveNotice: message },
         });
       }
     } finally {
@@ -337,6 +390,7 @@ export function usePostEditor() {
     applyImageFields,
     clearGalleryError,
     clearSaveError,
+    clearServerErrors,
     ensureGalleryUploaded,
     ensureImageUploaded,
     form,
@@ -345,6 +399,7 @@ export function usePostEditor() {
     markSaveFailed,
     navigate,
     postId,
+    reportSaveFailure,
     setGalleryFromSaved,
     requestFocus,
     validate,
@@ -387,7 +442,7 @@ export function usePostEditor() {
     mode,
     estado,
     form,
-    applyForm,
+    applyForm: handleFormChange,
     dataState,
     busy,
     imageError,
@@ -407,6 +462,7 @@ export function usePostEditor() {
     confirmOpen,
     validationIntent,
     errors,
+    fieldErrors,
     focusError: requestFocus,
     setUiState,
     selection,

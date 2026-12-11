@@ -45,6 +45,7 @@ export function NovedadEditorPage() {
     confirmOpen,
     validationIntent,
     errors,
+    fieldErrors,
     focusError,
     setUiState,
     selection,
@@ -161,13 +162,13 @@ export function NovedadEditorPage() {
                       className={cn(
                         fieldClassName,
                         "mt-2",
-                        hasFieldError(errors, "post-title") &&
+                        hasFieldError(fieldErrors, "post-title") &&
                           fieldErrorClassName,
                       )}
-                      {...fieldErrorProps(errors, "post-title")}
+                      {...fieldErrorProps(fieldErrors, "post-title")}
                       disabled={formBusy}
                     />
-                    <FieldError errors={errors} id="post-title" />
+                    <FieldError errors={fieldErrors} id="post-title" />
                   </div>
 
                   <div data-field>
@@ -189,7 +190,7 @@ export function NovedadEditorPage() {
                       <label
                         className={cn(
                           "inline-flex h-12 cursor-pointer items-center justify-center rounded-lg border border-franja-border bg-white px-5 text-sm font-bold text-franja-morada hover:bg-franja-surface focus-within:ring-2 focus-within:ring-franja-morada",
-                          hasFieldError(errors, "post-image") &&
+                          hasFieldError(fieldErrors, "post-image") &&
                             "border-franja-error focus-within:ring-franja-error",
                         )}
                       >
@@ -197,7 +198,7 @@ export function NovedadEditorPage() {
                         <input
                           id="post-image"
                           type="file"
-                          {...fieldErrorProps(errors, "post-image")}
+                          {...fieldErrorProps(fieldErrors, "post-image")}
                           accept="image/jpeg,image/png,image/webp"
                           className="sr-only"
                           disabled={formBusy}
@@ -217,7 +218,7 @@ export function NovedadEditorPage() {
                         </button>
                       ) : null}
                     </div>
-                    <FieldError errors={errors} id="post-image" />
+                    <FieldError errors={fieldErrors} id="post-image" />
                     <p className="mt-2 text-[13px] text-franja-muted">
                       JPG, PNG o WEBP · Hasta 2 MB
                       <br />
@@ -231,14 +232,6 @@ export function NovedadEditorPage() {
                         role="alert"
                       >
                         {imageError}
-                      </p>
-                    ) : null}
-                    {saveError ? (
-                      <p
-                        className="mt-2 text-sm text-franja-error"
-                        role="alert"
-                      >
-                        {saveError}
                       </p>
                     ) : null}
                   </div>
@@ -264,7 +257,7 @@ export function NovedadEditorPage() {
                     <div
                       className={cn(
                         "mt-2 overflow-hidden rounded-lg border border-franja-border focus-within:border-franja-morada",
-                        hasFieldError(errors, "post-body") &&
+                        hasFieldError(fieldErrors, "post-body") &&
                           "border-franja-error ring-franja-error/30 focus-within:border-franja-error focus-within:ring-2",
                       )}
                     >
@@ -301,17 +294,26 @@ export function NovedadEditorPage() {
                           });
                         }}
                         className="w-full resize-y border-0 bg-white px-4 py-3 text-base text-franja-dark outline-none"
-                        {...fieldErrorProps(errors, "post-body")}
+                        {...fieldErrorProps(fieldErrors, "post-body")}
                         disabled={formBusy}
                       />
                     </div>
-                    <FieldError errors={errors} id="post-body" />
+                    <FieldError errors={fieldErrors} id="post-body" />
                   </div>
                 </div>
 
                 {lastSavedLabel ? (
                   <p className="mt-6 text-[13px] text-franja-muted">
                     {lastSavedLabel}
+                  </p>
+                ) : null}
+
+                {saveError ? (
+                  <p
+                    className="mt-6 rounded-lg border border-franja-error/40 bg-franja-error/5 px-4 py-3 text-sm text-franja-error"
+                    role="alert"
+                  >
+                    {saveError}
                   </p>
                 ) : null}
 

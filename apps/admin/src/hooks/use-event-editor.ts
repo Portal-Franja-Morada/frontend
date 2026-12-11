@@ -18,6 +18,12 @@ import {
   updateEvent,
 } from "../lib/events-api";
 import { getEventErrors, type ValidationIntent } from "../lib/form-validation";
+import {
+  describeSaveFailure,
+  EVENT_SAVE_FIELDS,
+  GALLERY_UPLOAD_FAILED,
+  IMAGE_UPLOAD_FAILED,
+} from "../lib/save-error";
 import type {
   AdminEvent,
   ContentEstado,
@@ -117,7 +123,12 @@ export function useEventEditor() {
   const previewDataState = readPreviewDataState();
   const previewUi = readEditorUiPreview();
 
-  const seeded = (location.state as { event?: AdminEvent } | null)?.event;
+  const seededState = location.state as {
+    event?: AdminEvent;
+    saveNotice?: string;
+  } | null;
+  const seeded = seededState?.event;
+  const seededSaveNotice = seededState?.saveNotice ?? null;
   const [eventId, setEventId] = useState<string | null>(id ?? null);
   const [estado, setEstado] = useState<ContentEstado>("borrador");
   const [form, setForm] = useState<FormState>(() =>
@@ -147,7 +158,7 @@ export function useEventEditor() {
     ensureImageUploaded,
     markSaveFailed,
     clearSaveError,
-  } = useEditorImage("evento");
+  } = useEditorImage("evento", seededSaveNotice);
 
   const {
     items: galleryItems,
@@ -226,11 +237,38 @@ export function useEventEditor() {
   const {
     intent: validationIntent,
     errors,
+    fieldErrors,
     validate,
     requestFocus,
+    setServerErrors,
+    clearServerErrors,
   } = useEditorValidation(
     getErrors,
     previewUi === "validacion" ? "publish" : null,
+  );
+
+  const handleFormChange = useCallback(
+    (patch: Partial<FormState>) => {
+      applyForm(patch);
+      clearServerErrors();
+    },
+    [applyForm, clearServerErrors],
+  );
+
+  /** Dice qué falló (red, API o subida) y marca los campos que la API rechazó. */
+  const reportSaveFailure = useCallback(
+    (error: unknown, prefix = ""): string => {
+      const failure = describeSaveFailure(error, EVENT_SAVE_FIELDS);
+      const message = prefix + failure.message;
+      markSaveFailed(message);
+      setServerErrors(failure.fields);
+      const first = failure.fields[0];
+      if (first) {
+        requestFocus(first.id);
+      }
+      return message;
+    },
+    [markSaveFailed, requestFocus, setServerErrors],
   );
 
   const persistDraft = useCallback(async (): Promise<AdminEvent | null> => {
@@ -240,13 +278,16 @@ export function useEventEditor() {
     setBusy(true);
     clearSaveError();
     clearGalleryError();
+    clearServerErrors();
     try {
       const formForSave = await ensureImageUploaded(form, applyImageFields);
       if (!formForSave) {
+        markSaveFailed(IMAGE_UPLOAD_FAILED);
         return null;
       }
       const galeriaForSave = await ensureGalleryUploaded();
       if (galeriaForSave === null) {
+        markSaveFailed(GALLERY_UPLOAD_FAILED);
         return null;
       }
 
@@ -270,8 +311,8 @@ export function useEventEditor() {
         },
       });
       return event;
-    } catch {
-      markSaveFailed();
+    } catch (error) {
+      reportSaveFailure(error);
       return null;
     } finally {
       setBusy(false);
@@ -280,6 +321,7 @@ export function useEventEditor() {
     applyImageFields,
     clearGalleryError,
     clearSaveError,
+    clearServerErrors,
     ensureGalleryUploaded,
     ensureImageUploaded,
     eventId,
@@ -288,6 +330,7 @@ export function useEventEditor() {
     markGalleryCommitted,
     markSaveFailed,
     navigate,
+    reportSaveFailure,
     setGalleryFromSaved,
     validate,
   ]);
@@ -311,17 +354,22 @@ export function useEventEditor() {
     setBusy(true);
     clearSaveError();
     clearGalleryError();
+    clearServerErrors();
     // Si falla la publicación de uno nuevo, el borrador ya existe.
     let createdDraft: AdminEvent | null = null;
     try {
       const formForSave = await ensureImageUploaded(form, applyImageFields);
       if (!formForSave || !formForSave.imagenUrl) {
+        if (!formForSave) {
+          markSaveFailed(IMAGE_UPLOAD_FAILED);
+        }
         setUiState(null);
         requestFocus("event-image");
         return;
       }
       const galeriaForSave = await ensureGalleryUploaded();
       if (galeriaForSave === null) {
+        markSaveFailed(GALLERY_UPLOAD_FAILED);
         setUiState(null);
         return;
       }
@@ -347,14 +395,19 @@ export function useEventEditor() {
         replace: true,
         state: { successToast: `Publicamos «${payload.titulo}».` },
       });
-    } catch {
-      markSaveFailed();
+    } catch (error) {
+      const message = reportSaveFailure(
+        error,
+        createdDraft
+          ? "Guardamos el borrador, pero no pudimos publicarlo. "
+          : "",
+      );
       setUiState(null);
       if (createdDraft) {
         invalidateEvents();
         navigate(`/eventos/${createdDraft.id}/editar`, {
           replace: true,
-          state: { event: createdDraft },
+          state: { event: createdDraft, saveNotice: message },
         });
       }
     } finally {
@@ -364,6 +417,7 @@ export function useEventEditor() {
     applyImageFields,
     clearGalleryError,
     clearSaveError,
+    clearServerErrors,
     ensureGalleryUploaded,
     ensureImageUploaded,
     eventId,
@@ -372,6 +426,7 @@ export function useEventEditor() {
     markGalleryCommitted,
     markSaveFailed,
     navigate,
+    reportSaveFailure,
     setGalleryFromSaved,
     requestFocus,
     validate,
@@ -414,7 +469,7 @@ export function useEventEditor() {
     mode,
     estado,
     form,
-    applyForm,
+    applyForm: handleFormChange,
     dataState,
     busy,
     imageError,
@@ -434,6 +489,7 @@ export function useEventEditor() {
     confirmOpen,
     validationIntent,
     errors,
+    fieldErrors,
     focusError: requestFocus,
     setUiState,
     selection,

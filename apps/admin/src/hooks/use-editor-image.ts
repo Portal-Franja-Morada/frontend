@@ -10,11 +10,14 @@ type ImageFields = {
   imagenPublicId: string | null;
 };
 
-export function useEditorImage(tipo: UploadTipo) {
+export function useEditorImage(
+  tipo: UploadTipo,
+  initialSaveError: string | null = null,
+) {
   const [pendingFile, setPendingFile] = useState<File | null>(null);
   const [localPreviewUrl, setLocalPreviewUrl] = useState<string | null>(null);
   const [imageError, setImageError] = useState<string | null>(null);
-  const [saveError, setSaveError] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(initialSaveError);
   const previewRef = useRef<string | null>(null);
 
   const revokePreview = useCallback(() => {
@@ -97,8 +100,8 @@ export function useEditorImage(tipo: UploadTipo) {
     [pendingFile, revokePreview, tipo],
   );
 
-  const markSaveFailed = useCallback(() => {
-    setSaveError("La imagen se subió pero no pudimos guardar. Probá de nuevo.");
+  const markSaveFailed = useCallback((message: string) => {
+    setSaveError(message);
   }, []);
 
   const clearSaveError = useCallback(() => {

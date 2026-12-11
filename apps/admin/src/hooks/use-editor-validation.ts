@@ -12,9 +12,18 @@ export function useEditorValidation(
   const [intent, setIntent] = useState<ValidationIntent | null>(initialIntent);
   // Objeto nuevo en cada pedido, para volver a enfocar el mismo campo.
   const [focusRequest, setFocusRequest] = useState<{ id: string } | null>(null);
+  // Campos que la API rechazó al guardar; se limpian al editar o reintentar.
+  const [serverErrors, setServerErrors] = useState<FieldError[]>([]);
 
   // Se calculan en cada render: se borran a medida que se completa el campo.
   const errors = intent ? getErrors(intent) : [];
+  // Para marcar los campos: los del formulario y los que rechazó la API.
+  const fieldErrors = [
+    ...errors,
+    ...serverErrors.filter(
+      (server) => !errors.some((error) => error.id === server.id),
+    ),
+  ];
 
   useEffect(() => {
     if (focusRequest) {
@@ -39,5 +48,17 @@ export function useEditorValidation(
     [getErrors],
   );
 
-  return { intent, errors, validate, requestFocus };
+  const clearServerErrors = useCallback(() => {
+    setServerErrors((current) => (current.length ? [] : current));
+  }, []);
+
+  return {
+    intent,
+    errors,
+    fieldErrors,
+    validate,
+    requestFocus,
+    setServerErrors,
+    clearServerErrors,
+  };
 }
