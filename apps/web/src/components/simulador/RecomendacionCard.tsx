@@ -1,4 +1,5 @@
 import { cn } from "@franja/ui/lib/utils";
+import { CalendarioPlanes } from "./CalendarioPlanes";
 import { simuladorMesLabel } from "../../lib/simulador-options";
 import type {
   SimuladorPlanRef,
@@ -165,69 +166,78 @@ export function RecomendacionCard({
   planDestino: SimuladorPlanRef;
 }) {
   const { anioDecision } = recomendacion;
-  const hayBloques =
+  const hayIzquierda =
     recomendacion.oportunidadesAntesDeCambiar.length > 0 ||
     recomendacion.sinCursadoOrigen.length > 0 ||
     recomendacion.finalesPendientes > 0;
+  const hayBloques = hayIzquierda || recomendacion.calendario.length > 0;
   return (
     <article className="overflow-hidden rounded-xl border border-franja-border bg-white">
       <RecomendacionEncabezado recomendacion={recomendacion} />
       {hayBloques ? (
         <div className="flex flex-col gap-6 py-5 pr-5 pl-[26px] lg:flex-row lg:gap-10 lg:py-7 lg:pr-7 lg:pl-[34px]">
-          <div className="flex min-w-0 flex-1 flex-col gap-5">
-            {recomendacion.oportunidadesAntesDeCambiar.length > 0 ? (
-              <Bloque
-                titulo={`Antes de cambiarte, en ${anioDecision} todavía podés cursar`}
-                descripcion={`Materias del plan ${planOrigen.anio} que se siguen dictando y suman equivalencia completa al Plan ${planDestino.anio}.`}
-              >
-                {recomendacion.oportunidadesAntesDeCambiar.map((item) => (
-                  <FilaMateria
-                    key={item.codigo}
-                    codigo={item.codigo}
-                    nombre={item.nombre}
-                    anio={item.anio}
-                    detalle={`Suma a ${item.destinoCodigo} · ${item.destinoNombre}`}
-                  />
-                ))}
-              </Bloque>
-            ) : null}
-
-            {recomendacion.sinCursadoOrigen.length > 0 ? (
-              <Bloque
-                titulo={`Obligatorias pendientes que en ${anioDecision} ya no se dictan`}
-                descripcion="Materias obligatorias de tu plan actual que te faltan cursar y cuyo año dejó de dictarse."
-                tituloClass="text-franja-error"
-              >
-                {recomendacion.sinCursadoOrigen.map((item) => (
-                  <FilaMateria
-                    key={item.codigo}
-                    codigo={item.codigo}
-                    nombre={item.nombre}
-                    anio={item.anio}
-                  />
-                ))}
-              </Bloque>
-            ) : null}
-
-            {recomendacion.finalesPendientes > 0 ? (
-              <div className="flex items-center gap-3 rounded-[10px] bg-franja-rose p-3.5">
-                <span
-                  aria-hidden="true"
-                  className="flex size-9 shrink-0 items-center justify-center rounded-full bg-franja-morada text-sm leading-5 font-bold text-white"
+          {hayIzquierda ? (
+            <div className="flex min-w-0 flex-1 flex-col gap-5">
+              {recomendacion.oportunidadesAntesDeCambiar.length > 0 ? (
+                <Bloque
+                  titulo={`Antes de cambiarte, en ${anioDecision} todavía podés cursar`}
+                  descripcion={`Materias del plan ${planOrigen.anio} que se siguen dictando y suman equivalencia completa al Plan ${planDestino.anio}.`}
                 >
-                  {recomendacion.finalesPendientes}
-                </span>
-                <p className="min-w-0 flex-1 text-[13px] leading-5 text-franja-dark">
-                  <strong className="font-bold">
-                    Tenés{" "}
-                    {materiasRegularizadas(recomendacion.finalesPendientes)}
-                  </strong>
-                  . Podés rendirlas por final mientras la regularidad esté
-                  vigente.
-                </p>
-              </div>
-            ) : null}
-          </div>
+                  {recomendacion.oportunidadesAntesDeCambiar.map((item) => (
+                    <FilaMateria
+                      key={item.codigo}
+                      codigo={item.codigo}
+                      nombre={item.nombre}
+                      anio={item.anio}
+                      detalle={`Suma a ${item.destinoCodigo} · ${item.destinoNombre}`}
+                    />
+                  ))}
+                </Bloque>
+              ) : null}
+
+              {recomendacion.sinCursadoOrigen.length > 0 ? (
+                <Bloque
+                  titulo={`Obligatorias pendientes que en ${anioDecision} ya no se dictan`}
+                  descripcion="Materias obligatorias de tu plan actual que te faltan cursar y cuyo año dejó de dictarse."
+                  tituloClass="text-franja-error"
+                >
+                  {recomendacion.sinCursadoOrigen.map((item) => (
+                    <FilaMateria
+                      key={item.codigo}
+                      codigo={item.codigo}
+                      nombre={item.nombre}
+                      anio={item.anio}
+                    />
+                  ))}
+                </Bloque>
+              ) : null}
+
+              {recomendacion.finalesPendientes > 0 ? (
+                <div className="flex items-center gap-3 rounded-[10px] bg-franja-rose p-3.5">
+                  <span
+                    aria-hidden="true"
+                    className="flex size-9 shrink-0 items-center justify-center rounded-full bg-franja-morada text-sm leading-5 font-bold text-white"
+                  >
+                    {recomendacion.finalesPendientes}
+                  </span>
+                  <p className="min-w-0 flex-1 text-[13px] leading-5 text-franja-dark">
+                    <strong className="font-bold">
+                      Tenés{" "}
+                      {materiasRegularizadas(recomendacion.finalesPendientes)}
+                    </strong>
+                    . Podés rendirlas por final mientras la regularidad esté
+                    vigente.
+                  </p>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+          <CalendarioPlanes
+            calendario={recomendacion.calendario}
+            anioDecision={anioDecision}
+            planOrigen={planOrigen}
+            planDestino={planDestino}
+          />
         </div>
       ) : null}
     </article>
