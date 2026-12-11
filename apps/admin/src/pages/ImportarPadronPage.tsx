@@ -34,20 +34,6 @@ export function ImportarPadronPage() {
 
         <FormatHelp />
 
-        {vm.importing ? (
-          <div
-            role="status"
-            aria-busy="true"
-            className="rounded-xl border border-franja-border bg-white p-6"
-          >
-            <p className="text-sm font-bold text-franja-morada">Importando…</p>
-            <p className="mt-1 text-sm text-franja-muted">
-              Puede tardar unos segundos con planillas grandes. No cierres esta
-              pestaña.
-            </p>
-          </div>
-        ) : null}
-
         {vm.result ? (
           <ImportResultCard
             fileName={vm.file?.name ?? "planilla"}
@@ -133,8 +119,19 @@ export function ImportarPadronPage() {
             onClick={() => void vm.importFile()}
             className="mt-6 inline-flex h-12 items-center justify-center rounded-lg bg-franja-morada px-6 text-sm font-bold text-white disabled:opacity-50"
           >
-            Importar
+            {vm.importing ? "Importando…" : "Importar"}
           </button>
+
+          {/* Región viva aparte del botón: así el cambio de etiqueta no se
+              reanuncia y el aviso se lee una sola vez, junto a donde se mira. */}
+          <div role="status" aria-live="polite">
+            {vm.importing ? (
+              <p className="mt-3 text-sm text-franja-muted">
+                Puede tardar unos segundos con planillas grandes. No cierres
+                esta pestaña.
+              </p>
+            ) : null}
+          </div>
         </section>
       </main>
     </AdminLayout>
