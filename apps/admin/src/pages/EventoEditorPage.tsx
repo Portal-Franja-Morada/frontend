@@ -211,6 +211,7 @@ export function EventoEditorPage() {
                           }
                           className={cn(
                             fieldClassName,
+                            "min-w-0 flex-1",
                             hasFieldError(errors, "event-time-start") &&
                               fieldErrorClassName,
                           )}
@@ -228,6 +229,7 @@ export function EventoEditorPage() {
                           }
                           className={cn(
                             fieldClassName,
+                            "min-w-0 flex-1",
                             hasFieldError(errors, "event-time-end") &&
                               fieldErrorClassName,
                           )}
