@@ -1,12 +1,14 @@
-import { ErrorState } from "@franja/ui/components/error-state";
-import { LoadingState } from "@franja/ui/components/loading-state";
 import { AvanceComparativa } from "../components/simulador/AvanceComparativa";
+import { DisclaimerFijo } from "../components/simulador/DisclaimerFijo";
+import { EstadoAviso } from "../components/simulador/EstadoAviso";
 import { ListadosMaterias } from "../components/simulador/ListadosMaterias";
 import { RecomendacionCard } from "../components/simulador/RecomendacionCard";
+import { SimuladorSkeleton } from "../components/simulador/SimuladorSkeleton";
 import { StudentLayout } from "../components/StudentLayout";
 import { useAuth } from "../hooks/use-auth";
 import { useSimuladorPage } from "../hooks/use-simulador-page";
 import { careerLabel } from "../lib/careers";
+import { estadoDeError } from "../lib/simulador-estados";
 import { SIMULADOR_ANIOS, SIMULADOR_MESES } from "../lib/simulador-options";
 
 type SelectorProps = {
@@ -67,22 +69,9 @@ export function SimuladorPage() {
         <div className="flex flex-col gap-6">
           <div className="flex flex-col gap-4 rounded-xl border border-franja-border bg-white p-5 lg:flex-row lg:items-end lg:gap-8 lg:p-7">
             <div className="flex min-w-0 flex-1 flex-col gap-2">
-              {vm.careers.length > 1 ? (
-                <Selector
-                  id="simulador-carrera"
-                  label="CARRERA"
-                  value={vm.carrera ?? ""}
-                  onChange={vm.selectCarrera}
-                  options={vm.careers.map((c) => ({
-                    value: c.slug,
-                    label: careerLabel(c.slug),
-                  }))}
-                />
-              ) : (
-                <p className="text-xl leading-7 font-bold text-franja-dark">
-                  {active ? careerLabel(active.slug) : null}
-                </p>
-              )}
+              <p className="text-xl leading-7 font-bold text-franja-dark">
+                {active ? careerLabel(active.slug) : null}
+              </p>
               {vm.data ? (
                 <p className="text-base leading-[26px] text-franja-muted">
                   Plan {vm.data.planOrigen.anio} → Plan{" "}
@@ -117,16 +106,27 @@ export function SimuladorPage() {
                 />
               </div>
             </fieldset>
+
+            {vm.careers.length > 1 ? (
+              <div className="flex min-w-0 flex-col lg:w-[260px] lg:shrink-0">
+                <Selector
+                  id="simulador-carrera"
+                  label="CARRERA"
+                  value={vm.carrera ?? ""}
+                  onChange={vm.selectCarrera}
+                  options={vm.careers.map((c) => ({
+                    value: c.slug,
+                    label: careerLabel(c.slug),
+                  }))}
+                />
+              </div>
+            ) : null}
           </div>
 
           {vm.isLoading ? (
-            <LoadingState />
+            <SimuladorSkeleton />
           ) : vm.isError ? (
-            <ErrorState
-              title="Algo no salió bien"
-              message="No pudimos cargar el simulador. Probá de nuevo en unos segundos."
-              onRetry={vm.retry}
-            />
+            <EstadoAviso estado={estadoDeError(vm.error)} onRetry={vm.retry} />
           ) : vm.data ? (
             <>
               <RecomendacionCard
@@ -145,6 +145,7 @@ export function SimuladorPage() {
           ) : null}
         </div>
       </section>
+      <DisclaimerFijo texto={vm.data?.disclaimer ?? null} />
     </StudentLayout>
   );
 }

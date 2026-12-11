@@ -48,6 +48,7 @@ export function useSimuladorPage(user: MeResponse | null) {
     data: query.data ?? null,
     isLoading: carrera !== null && query.isPending,
     isError: query.isError && !query.data,
+    error: query.error,
     retry: () => void query.refetch(),
     selectCarrera: (slug: string) => update({ carrera: slug }),
     selectAnio: (value: number) => update({ anio: String(value) }),
