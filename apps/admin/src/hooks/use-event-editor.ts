@@ -144,6 +144,10 @@ export function useEventEditor() {
   const [busy, setBusy] = useState(false);
   const [uiState, setUiState] = useState<EditorUiState>(previewUi);
   const [selection, setSelection] = useState({ start: 0, end: 0 });
+  const [savedToast, setSavedToast] = useState<{
+    id: number;
+    message: string;
+  } | null>(null);
 
   const bodyRef = useRef<HTMLTextAreaElement | null>(null);
 
@@ -255,6 +259,16 @@ export function useEventEditor() {
     [applyForm, clearServerErrors],
   );
 
+  useEffect(() => {
+    if (!savedToast) {
+      return;
+    }
+    const timer = window.setTimeout(() => setSavedToast(null), 6000);
+    return () => window.clearTimeout(timer);
+  }, [savedToast]);
+
+  const dismissSavedToast = useCallback(() => setSavedToast(null), []);
+
   /** Dice qué falló (red, API o subida) y marca los campos que la API rechazó. */
   const reportSaveFailure = useCallback(
     (error: unknown, prefix = ""): string => {
@@ -299,6 +313,10 @@ export function useEventEditor() {
         setLastSavedAt(new Date(event.updatedAt));
         setEstado(event.estado);
         invalidateEvents();
+        setSavedToast({
+          id: Date.now(),
+          message: `Guardamos los cambios de «${payload.titulo}».`,
+        });
         return event;
       }
       const event = await createEvent(payload);
@@ -490,6 +508,8 @@ export function useEventEditor() {
     validationIntent,
     errors,
     fieldErrors,
+    savedToast,
+    dismissSavedToast,
     focusError: requestFocus,
     setUiState,
     selection,

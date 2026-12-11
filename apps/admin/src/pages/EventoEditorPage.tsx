@@ -2,6 +2,7 @@ import { EmptyState } from "@franja/ui/components/empty-state";
 import { ErrorState } from "@franja/ui/components/error-state";
 import { LoadingState } from "@franja/ui/components/loading-state";
 import { cn } from "@franja/ui/lib/utils";
+import { useRef } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { AdminLayout } from "../components/AdminLayout";
 import { CharacterCounter } from "../components/CharacterCounter";
@@ -23,6 +24,7 @@ import {
 import { PostStatusBadge } from "../components/PostStatusBadge";
 import { useDeleteContent } from "../hooks/use-delete-content";
 import { useEventEditor } from "../hooks/use-event-editor";
+import { useScrollClearOfToast } from "../hooks/use-scroll-clear-of-toast";
 import {
   counterIdFor,
   DESCRIPCION_MAX,
@@ -53,6 +55,8 @@ export function EventoEditorPage() {
     validationIntent,
     errors,
     fieldErrors,
+    savedToast,
+    dismissSavedToast,
     focusError,
     setUiState,
     selection,
@@ -98,6 +102,8 @@ export function EventoEditorPage() {
   });
 
   const formBusy = busy || deleting;
+  const actionsRef = useRef<HTMLDivElement>(null);
+  useScrollClearOfToast(actionsRef, savedToast);
   const isCreate = mode === "create";
   const heading = isCreate ? "CREAR EVENTO" : "EDITAR EVENTO";
   const breadcrumbTail = isCreate ? "Nueva publicación" : "Editar evento";
@@ -463,7 +469,10 @@ export function EventoEditorPage() {
                   </p>
                 ) : null}
 
-                <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+                <div
+                  ref={actionsRef}
+                  className="mt-6 flex scroll-mb-44 flex-col gap-3 sm:flex-row sm:flex-wrap"
+                >
                   <button
                     type="button"
                     disabled={formBusy}
@@ -537,6 +546,12 @@ export function EventoEditorPage() {
 
       {toast ? (
         <ContentActionToast message={toast} onDismiss={dismissToast} />
+      ) : savedToast ? (
+        <ContentActionToast
+          key={savedToast.id}
+          message={savedToast.message}
+          onDismiss={dismissSavedToast}
+        />
       ) : null}
     </AdminLayout>
   );

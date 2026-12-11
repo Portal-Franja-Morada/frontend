@@ -114,6 +114,10 @@ export function usePostEditor() {
   const [busy, setBusy] = useState(false);
   const [uiState, setUiState] = useState<EditorUiState>(previewUi);
   const [selection, setSelection] = useState({ start: 0, end: 0 });
+  const [savedToast, setSavedToast] = useState<{
+    id: number;
+    message: string;
+  } | null>(null);
 
   const bodyRef = useRef<HTMLTextAreaElement | null>(null);
 
@@ -228,6 +232,16 @@ export function usePostEditor() {
     [applyForm, clearServerErrors],
   );
 
+  useEffect(() => {
+    if (!savedToast) {
+      return;
+    }
+    const timer = window.setTimeout(() => setSavedToast(null), 6000);
+    return () => window.clearTimeout(timer);
+  }, [savedToast]);
+
+  const dismissSavedToast = useCallback(() => setSavedToast(null), []);
+
   /** Dice qué falló (red, API o subida) y marca los campos que la API rechazó. */
   const reportSaveFailure = useCallback(
     (error: unknown, prefix = ""): string => {
@@ -272,6 +286,10 @@ export function usePostEditor() {
         setLastSavedAt(new Date(post.updatedAt));
         setEstado(post.estado);
         invalidatePosts();
+        setSavedToast({
+          id: Date.now(),
+          message: `Guardamos los cambios de «${payload.titulo}».`,
+        });
         return post;
       }
       const post = await createPost(payload);
@@ -463,6 +481,8 @@ export function usePostEditor() {
     validationIntent,
     errors,
     fieldErrors,
+    savedToast,
+    dismissSavedToast,
     focusError: requestFocus,
     setUiState,
     selection,
