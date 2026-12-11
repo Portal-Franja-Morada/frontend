@@ -7,6 +7,7 @@ import { MapaCurricularPage } from "./pages/MapaCurricularPage";
 import { MisDatosPage } from "./pages/MisDatosPage";
 import { ApuntesPage } from "./pages/ApuntesPage";
 import { PerfilPage } from "./pages/PerfilPage";
+import { SimuladorPage } from "./pages/SimuladorPage";
 
 export function App() {
   return (
@@ -32,6 +33,14 @@ export function App() {
         element={
           <ProtectedRoute>
             <MapaCurricularPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/simulador"
+        element={
+          <ProtectedRoute>
+            <SimuladorPage />
           </ProtectedRoute>
         }
       />
