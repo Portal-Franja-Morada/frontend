@@ -1,5 +1,6 @@
 import { ErrorState } from "@franja/ui/components/error-state";
 import { LoadingState } from "@franja/ui/components/loading-state";
+import { AvanceComparativa } from "../components/simulador/AvanceComparativa";
 import { RecomendacionCard } from "../components/simulador/RecomendacionCard";
 import { StudentLayout } from "../components/StudentLayout";
 import { useAuth } from "../hooks/use-auth";
@@ -126,11 +127,19 @@ export function SimuladorPage() {
               onRetry={vm.retry}
             />
           ) : vm.data ? (
-            <RecomendacionCard
-              recomendacion={vm.data.recomendacion}
-              planOrigen={vm.data.planOrigen}
-              planDestino={vm.data.planDestino}
-            />
+            <>
+              <RecomendacionCard
+                recomendacion={vm.data.recomendacion}
+                planOrigen={vm.data.planOrigen}
+                planDestino={vm.data.planDestino}
+              />
+              <AvanceComparativa
+                planOrigen={vm.data.planOrigen}
+                planDestino={vm.data.planDestino}
+                avanceOrigen={vm.data.avanceOrigen}
+                avanceDestino={vm.data.avanceDestino}
+              />
+            </>
           ) : null}
         </div>
       </section>
