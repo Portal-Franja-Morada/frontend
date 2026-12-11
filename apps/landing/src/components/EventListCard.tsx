@@ -1,3 +1,4 @@
+import { ENDS_NEXT_DAY_LABEL } from "../lib/dates";
 import type { EventListItem } from "../types/view";
 import { OptimizedImage } from "./OptimizedImage";
 
@@ -30,6 +31,7 @@ export function EventListCard({ event }: EventListCardProps) {
 
         <div className="text-base text-franja-muted">
           <p>{event.time}</p>
+          {event.endsNextDay ? <p>{ENDS_NEXT_DAY_LABEL}</p> : null}
           <p>{event.location}</p>
         </div>
 

@@ -2,6 +2,7 @@ import type { PublicEvent } from "../types/content";
 import type { AgendaEvent, EventListItem } from "../types/view";
 import { DEFAULT_NEWS_IMAGE } from "./constants";
 import {
+  endsNextDay,
   formatEventDay,
   formatEventMonth,
   formatEventMonthYear,
@@ -16,6 +17,7 @@ export function mapPublicEventToListItem(event: PublicEvent): EventListItem {
     monthYear: formatEventMonthYear(event.inicio),
     title: event.titulo,
     time: formatEventTimeRange(event.inicio, event.fin),
+    endsNextDay: endsNextDay(event.inicio, event.fin),
     location: event.lugar,
     href: `/eventos/${event.slug}`,
     inicio: event.inicio,
