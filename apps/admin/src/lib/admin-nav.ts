@@ -12,7 +12,6 @@ export const adminNavItems: AdminNavItem[] = [
   { label: "Reportes", to: "/reportes" },
   { label: "Importar padrón", to: "/importar-padron" },
   { label: "Banco de apuntes", to: "/apuntes" },
-  { label: "Importar apuntes", to: "/importar-apuntes" },
   { label: "Administradores", to: "/administradores", superAdminOnly: true },
 ];
 

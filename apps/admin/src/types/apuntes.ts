@@ -24,13 +24,6 @@ export type ApuntesPlanResponse = {
   anios: ApuntesAnio[];
 };
 
-export type ImportLinksResponse = {
-  actualizados: number;
-  sinCambios: number;
-  omitidos: number;
-  rechazados: Array<{ fila: number; motivo: string }>;
-};
-
 export type CareerItem = {
   slug: string;
   nombre: string;

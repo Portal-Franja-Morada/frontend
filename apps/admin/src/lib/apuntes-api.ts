@@ -2,14 +2,9 @@ import { FETCH_TIMEOUT_MS } from "./constants";
 import type {
   ApunteMateria,
   ApuntesPlanResponse,
-  ImportLinksResponse,
   ProveedorApuntes,
 } from "../types/apuntes";
 import { apiFetch, getApiBaseUrl, readApiError } from "./api";
-
-export const MAX_APUNTES_IMPORT_BYTES = 1024 * 1024;
-
-const ALLOWED_EXTENSIONS = /\.(csv|xlsx|xls)$/i;
 
 const EXACT_HOSTS = [
   "onedrive.live.com",
@@ -32,31 +27,6 @@ function isApuntesPlanResponse(data: unknown): data is ApuntesPlanResponse {
 function isApunteMateria(data: unknown): data is ApunteMateria {
   if (!data || typeof data !== "object") return false;
   return typeof (data as ApunteMateria).codigo === "string";
-}
-
-function isImportLinksResponse(data: unknown): data is ImportLinksResponse {
-  if (!data || typeof data !== "object") return false;
-  const record = data as Record<string, unknown>;
-  return (
-    typeof record.actualizados === "number" && Array.isArray(record.rechazados)
-  );
-}
-
-export function validateApuntesFile(file: File): string | null {
-  if (file.size > MAX_APUNTES_IMPORT_BYTES) {
-    return "El archivo pesa más de 1 MB.";
-  }
-  if (!ALLOWED_EXTENSIONS.test(file.name)) {
-    return "Formato no soportado, subí un CSV o Excel.";
-  }
-  return null;
-}
-
-export function formatFileSize(bytes: number): string {
-  if (bytes < 1024 * 1024) {
-    return `${(bytes / 1024).toFixed(1)} KB`;
-  }
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
 export function validateApuntesLink(raw: string): string | null {
@@ -147,42 +117,6 @@ export async function deleteApunteLink(
   }
 }
 
-export async function importApuntesFile(
-  file: File,
-): Promise<ImportLinksResponse> {
-  const baseUrl = getApiBaseUrl();
-  if (!baseUrl) {
-    throw new Error("VITE_API_URL no está configurada");
-  }
-
-  const controller = new AbortController();
-  const timeout = window.setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
-
-  try {
-    const body = new FormData();
-    body.append("file", file);
-
-    const response = await fetch(`${baseUrl}/admin/apuntes/import-archivo`, {
-      method: "POST",
-      credentials: "include",
-      signal: controller.signal,
-      body,
-    });
-
-    if (!response.ok) {
-      throw await readApiError(response);
-    }
-
-    const data: unknown = await response.json();
-    if (!isImportLinksResponse(data)) {
-      throw new Error("Respuesta de importación inválida");
-    }
-    return data;
-  } finally {
-    window.clearTimeout(timeout);
-  }
-}
-
 export async function exportApuntesPlan(
   carrera: string,
   plan: number,
@@ -217,14 +151,3 @@ export async function exportApuntesPlan(
     window.clearTimeout(timeout);
   }
 }
-
-export const DEMO_APUNTES_IMPORT_RESULT: ImportLinksResponse = {
-  actualizados: 18,
-  sinCambios: 4,
-  omitidos: 2,
-  rechazados: [
-    { fila: 7, motivo: "Solo se aceptan links de OneDrive o Google Drive" },
-    { fila: 12, motivo: "Materia no encontrada en ese plan" },
-    { fila: 19, motivo: "Carrera no válida" },
-  ],
-};

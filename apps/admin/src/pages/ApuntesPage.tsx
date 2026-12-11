@@ -1,7 +1,6 @@
 import { EmptyState } from "@franja/ui/components/empty-state";
 import { ErrorState } from "@franja/ui/components/error-state";
 import { LoadingState } from "@franja/ui/components/loading-state";
-import { Link } from "react-router-dom";
 import { AdminLayout } from "../components/AdminLayout";
 import { EditarLinkApuntesDialog } from "../components/EditarLinkApuntesDialog";
 import { useAdminApuntesPage } from "../hooks/use-admin-apuntes-page";
@@ -84,7 +83,7 @@ export function ApuntesPage() {
                 </label>
               </div>
 
-              <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
+              <div className="mt-6">
                 <button
                   type="button"
                   onClick={() => void vm.exportPlan()}
@@ -93,12 +92,6 @@ export function ApuntesPage() {
                 >
                   {vm.exporting ? "Exportando…" : "Exportar plan"}
                 </button>
-                <Link
-                  to="/importar-apuntes"
-                  className="inline-flex h-11 items-center justify-center rounded-lg bg-franja-morada px-5 text-sm font-bold text-white"
-                >
-                  Importar apuntes
-                </Link>
               </div>
 
               {vm.exportError ? (
