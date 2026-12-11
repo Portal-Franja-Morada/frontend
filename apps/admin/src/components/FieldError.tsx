@@ -27,10 +27,18 @@ export function hasFieldError(errors: FieldErrorData[], id: string) {
   return errors.some((item) => item.id === id);
 }
 
-export function fieldErrorProps(errors: FieldErrorData[], id: string) {
+/** `describedBy`: id de otro texto que describe el campo (por ejemplo, su contador). */
+export function fieldErrorProps(
+  errors: FieldErrorData[],
+  id: string,
+  describedBy?: string,
+) {
   const invalid = hasFieldError(errors, id);
+  const ids = [invalid ? `${id}-error` : undefined, describedBy]
+    .filter(Boolean)
+    .join(" ");
   return {
     "aria-invalid": invalid,
-    "aria-describedby": invalid ? `${id}-error` : undefined,
+    "aria-describedby": ids || undefined,
   };
 }

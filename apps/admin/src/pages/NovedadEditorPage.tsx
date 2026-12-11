@@ -4,6 +4,7 @@ import { LoadingState } from "@franja/ui/components/loading-state";
 import { cn } from "@franja/ui/lib/utils";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { AdminLayout } from "../components/AdminLayout";
+import { CharacterCounter } from "../components/CharacterCounter";
 import { ContentActionToast } from "../components/ContentActionToast";
 import { DeleteContentDialog } from "../components/DeleteContentDialog";
 import { EditorGallerySection } from "../components/EditorGallerySection";
@@ -22,6 +23,7 @@ import { PostEditorPreview } from "../components/PostEditorPreview";
 import { PostStatusBadge } from "../components/PostStatusBadge";
 import { useDeleteContent } from "../hooks/use-delete-content";
 import { usePostEditor } from "../hooks/use-post-editor";
+import { counterIdFor, CUERPO_MAX, TITULO_MAX } from "../lib/content-limits";
 import { validationSummary } from "../lib/form-validation";
 
 const fieldClassName =
@@ -155,6 +157,7 @@ export function NovedadEditorPage() {
                     <input
                       id="post-title"
                       type="text"
+                      maxLength={TITULO_MAX}
                       value={form.titulo}
                       onChange={(event) =>
                         applyForm({ titulo: event.target.value })
@@ -165,10 +168,23 @@ export function NovedadEditorPage() {
                         hasFieldError(fieldErrors, "post-title") &&
                           fieldErrorClassName,
                       )}
-                      {...fieldErrorProps(fieldErrors, "post-title")}
+                      {...fieldErrorProps(
+                        fieldErrors,
+                        "post-title",
+                        counterIdFor(
+                          "post-title-count",
+                          form.titulo.length,
+                          TITULO_MAX,
+                        ),
+                      )}
                       disabled={formBusy}
                     />
                     <FieldError errors={fieldErrors} id="post-title" />
+                    <CharacterCounter
+                      id="post-title-count"
+                      length={form.titulo.length}
+                      max={TITULO_MAX}
+                    />
                   </div>
 
                   <div data-field>
@@ -294,11 +310,24 @@ export function NovedadEditorPage() {
                           });
                         }}
                         className="w-full resize-y border-0 bg-white px-4 py-3 text-base text-franja-dark outline-none"
-                        {...fieldErrorProps(fieldErrors, "post-body")}
+                        {...fieldErrorProps(
+                          fieldErrors,
+                          "post-body",
+                          counterIdFor(
+                            "post-body-count",
+                            form.cuerpo.trim().length,
+                            CUERPO_MAX,
+                          ),
+                        )}
                         disabled={formBusy}
                       />
                     </div>
                     <FieldError errors={fieldErrors} id="post-body" />
+                    <CharacterCounter
+                      id="post-body-count"
+                      length={form.cuerpo.trim().length}
+                      max={CUERPO_MAX}
+                    />
                   </div>
                 </div>
 

@@ -1,4 +1,10 @@
 import { describe, expect, it } from "vitest";
+import {
+  CUERPO_MAX,
+  DESCRIPCION_MAX,
+  LUGAR_MAX,
+  TITULO_MAX,
+} from "./content-limits";
 import { getEventErrors, getPostErrors } from "./form-validation";
 
 const event = {
@@ -59,9 +65,59 @@ describe("getEventErrors", () => {
       ),
     ).toEqual(["event-time-end"]);
   });
+
+  it("marca los textos que pasan el máximo del backend", () => {
+    const options = { intent: "draft", hasImage: false } as const;
+    const long = (max: number) => "a".repeat(max + 1);
+    expect(
+      ids(
+        getEventErrors(
+          {
+            ...event,
+            titulo: long(TITULO_MAX),
+            lugar: long(LUGAR_MAX),
+            descripcion: long(DESCRIPCION_MAX),
+          },
+          options,
+        ),
+      ),
+    ).toEqual(["event-title", "event-place", "event-description"]);
+    expect(
+      getEventErrors(
+        {
+          ...event,
+          titulo: "a".repeat(TITULO_MAX),
+          lugar: "a".repeat(LUGAR_MAX),
+          descripcion: "a".repeat(DESCRIPCION_MAX),
+        },
+        options,
+      ),
+    ).toEqual([]);
+  });
 });
 
 describe("getPostErrors", () => {
+  it("marca el título y el cuerpo que pasan el máximo del backend", () => {
+    const options = { intent: "draft", hasImage: false } as const;
+    expect(
+      ids(
+        getPostErrors(
+          {
+            titulo: "a".repeat(TITULO_MAX + 1),
+            cuerpo: "a".repeat(CUERPO_MAX + 1),
+          },
+          options,
+        ),
+      ),
+    ).toEqual(["post-title", "post-body"]);
+    expect(
+      getPostErrors(
+        { titulo: "a".repeat(TITULO_MAX), cuerpo: "a".repeat(CUERPO_MAX) },
+        options,
+      ),
+    ).toEqual([]);
+  });
+
   it("pide título y cuerpo, y la imagen solo para publicar", () => {
     const empty = { titulo: "", cuerpo: "  " };
     expect(

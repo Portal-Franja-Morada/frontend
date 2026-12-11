@@ -1,3 +1,9 @@
+import {
+  CUERPO_MAX,
+  DESCRIPCION_MAX,
+  LUGAR_MAX,
+  TITULO_MAX,
+} from "./content-limits";
 import { isFinBeforeInicio } from "./event-datetime";
 
 export type ValidationIntent = "draft" | "publish";
@@ -30,6 +36,19 @@ type ImageRequirement = {
   hasImage: boolean;
 };
 
+function tooLong(
+  id: string,
+  label: string,
+  noun: string,
+  max: number,
+): FieldError {
+  return {
+    id,
+    label,
+    message: `${noun} admite hasta ${max.toLocaleString("es-AR")} caracteres.`,
+  };
+}
+
 function missingImage(id: string): FieldError {
   return {
     id,
@@ -50,6 +69,8 @@ export function getEventErrors(
       label: "título",
       message: "Escribí un título.",
     });
+  } else if (form.titulo.trim().length > TITULO_MAX) {
+    errors.push(tooLong("event-title", "título", "El título", TITULO_MAX));
   }
   if (!form.fecha) {
     errors.push({
@@ -78,6 +99,8 @@ export function getEventErrors(
       label: "lugar",
       message: "Indicá el lugar.",
     });
+  } else if (form.lugar.trim().length > LUGAR_MAX) {
+    errors.push(tooLong("event-place", "lugar", "El lugar", LUGAR_MAX));
   }
   if (intent === "publish" && !hasImage) {
     errors.push(missingImage("event-image"));
@@ -88,6 +111,15 @@ export function getEventErrors(
       label: "descripción",
       message: "Escribí una descripción.",
     });
+  } else if (form.descripcion.trim().length > DESCRIPCION_MAX) {
+    errors.push(
+      tooLong(
+        "event-description",
+        "descripción",
+        "La descripción",
+        DESCRIPCION_MAX,
+      ),
+    );
   }
   return errors;
 }
@@ -103,6 +135,8 @@ export function getPostErrors(
       label: "título",
       message: "Escribí un título.",
     });
+  } else if (form.titulo.trim().length > TITULO_MAX) {
+    errors.push(tooLong("post-title", "título", "El título", TITULO_MAX));
   }
   if (intent === "publish" && !hasImage) {
     errors.push(missingImage("post-image"));
@@ -113,6 +147,15 @@ export function getPostErrors(
       label: "cuerpo de la novedad",
       message: "Escribí el cuerpo de la novedad.",
     });
+  } else if (form.cuerpo.trim().length > CUERPO_MAX) {
+    errors.push(
+      tooLong(
+        "post-body",
+        "cuerpo de la novedad",
+        "El cuerpo de la novedad",
+        CUERPO_MAX,
+      ),
+    );
   }
   return errors;
 }

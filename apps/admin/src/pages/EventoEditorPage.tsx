@@ -4,6 +4,7 @@ import { LoadingState } from "@franja/ui/components/loading-state";
 import { cn } from "@franja/ui/lib/utils";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { AdminLayout } from "../components/AdminLayout";
+import { CharacterCounter } from "../components/CharacterCounter";
 import { ContentActionToast } from "../components/ContentActionToast";
 import { DeleteContentDialog } from "../components/DeleteContentDialog";
 import { EditorGallerySection } from "../components/EditorGallerySection";
@@ -22,6 +23,12 @@ import {
 import { PostStatusBadge } from "../components/PostStatusBadge";
 import { useDeleteContent } from "../hooks/use-delete-content";
 import { useEventEditor } from "../hooks/use-event-editor";
+import {
+  counterIdFor,
+  DESCRIPCION_MAX,
+  LUGAR_MAX,
+  TITULO_MAX,
+} from "../lib/content-limits";
 import { validationSummary } from "../lib/form-validation";
 
 const fieldClassName =
@@ -155,6 +162,7 @@ export function EventoEditorPage() {
                     <input
                       id="event-title"
                       type="text"
+                      maxLength={TITULO_MAX}
                       value={form.titulo}
                       onChange={(event) =>
                         applyForm({ titulo: event.target.value })
@@ -165,10 +173,23 @@ export function EventoEditorPage() {
                         hasFieldError(fieldErrors, "event-title") &&
                           fieldErrorClassName,
                       )}
-                      {...fieldErrorProps(fieldErrors, "event-title")}
+                      {...fieldErrorProps(
+                        fieldErrors,
+                        "event-title",
+                        counterIdFor(
+                          "event-title-count",
+                          form.titulo.length,
+                          TITULO_MAX,
+                        ),
+                      )}
                       disabled={formBusy}
                     />
                     <FieldError errors={fieldErrors} id="event-title" />
+                    <CharacterCounter
+                      id="event-title-count"
+                      length={form.titulo.length}
+                      max={TITULO_MAX}
+                    />
                   </div>
 
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -253,6 +274,7 @@ export function EventoEditorPage() {
                     <input
                       id="event-place"
                       type="text"
+                      maxLength={LUGAR_MAX}
                       value={form.lugar}
                       onChange={(event) =>
                         applyForm({ lugar: event.target.value })
@@ -263,10 +285,23 @@ export function EventoEditorPage() {
                         hasFieldError(fieldErrors, "event-place") &&
                           fieldErrorClassName,
                       )}
-                      {...fieldErrorProps(fieldErrors, "event-place")}
+                      {...fieldErrorProps(
+                        fieldErrors,
+                        "event-place",
+                        counterIdFor(
+                          "event-place-count",
+                          form.lugar.length,
+                          LUGAR_MAX,
+                        ),
+                      )}
                       disabled={formBusy}
                     />
                     <FieldError errors={fieldErrors} id="event-place" />
+                    <CharacterCounter
+                      id="event-place-count"
+                      length={form.lugar.length}
+                      max={LUGAR_MAX}
+                    />
                   </div>
 
                   <div data-field>
@@ -392,11 +427,24 @@ export function EventoEditorPage() {
                           });
                         }}
                         className="w-full resize-y border-0 bg-white px-4 py-3 text-base text-franja-dark outline-none"
-                        {...fieldErrorProps(fieldErrors, "event-description")}
+                        {...fieldErrorProps(
+                          fieldErrors,
+                          "event-description",
+                          counterIdFor(
+                            "event-description-count",
+                            form.descripcion.trim().length,
+                            DESCRIPCION_MAX,
+                          ),
+                        )}
                         disabled={formBusy}
                       />
                     </div>
                     <FieldError errors={fieldErrors} id="event-description" />
+                    <CharacterCounter
+                      id="event-description-count"
+                      length={form.descripcion.trim().length}
+                      max={DESCRIPCION_MAX}
+                    />
                   </div>
                 </div>
 
