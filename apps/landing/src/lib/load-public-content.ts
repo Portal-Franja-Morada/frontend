@@ -3,6 +3,7 @@ import { DEFAULT_NEWS_IMAGE } from "./constants";
 import {
   formatPostDateLong,
   formatEventDateLong,
+  endsNextDay,
   formatEventTimeRange,
 } from "./dates";
 import { formatEventsPeriodLabel } from "./events-period";
@@ -86,6 +87,7 @@ export type EventDetailView = {
   gallery: string[];
   dateLabel: string;
   timeLabel: string;
+  endsNextDay: boolean;
   location: string;
   googleCalendarUrl: string;
 };
@@ -332,6 +334,7 @@ export async function loadEventDetail(
       gallery: data.galeria.map((item) => item.url),
       dateLabel: formatEventDateLong(data.inicio),
       timeLabel: formatEventTimeRange(data.inicio, data.fin),
+      endsNextDay: endsNextDay(data.inicio, data.fin),
       location: data.lugar,
       googleCalendarUrl: data.googleCalendarUrl,
     };

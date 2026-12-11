@@ -59,6 +59,30 @@ export function formatEventTimeRange(
   return `${start} a ${end} h`;
 }
 
+/** Texto que usa también el admin cuando un evento cruza la medianoche. */
+export const ENDS_NEXT_DAY_LABEL = "Termina el día siguiente";
+
+function argentinaDay(iso: string): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    timeZone: ARGENTINA_TZ,
+  }).format(new Date(iso));
+}
+
+/**
+ * El fin cae en otro día que el inicio, en hora de Argentina. Se comparan las
+ * fechas completas (la API ya manda la del fin), así que cubre cambios de mes
+ * y de año.
+ */
+export function endsNextDay(inicio: string, fin: string | null): boolean {
+  if (!fin) {
+    return false;
+  }
+  return argentinaDay(fin) !== argentinaDay(inicio);
+}
+
 export function formatEventDateLong(iso: string): string {
   return new Intl.DateTimeFormat("es-AR", {
     day: "numeric",

@@ -1,19 +1,29 @@
 import { cn } from "@franja/ui/lib/utils";
 import { useCallback, useState } from "react";
 import type { EventDetailView } from "../hooks/use-event-detail";
+import { ENDS_NEXT_DAY_LABEL } from "../lib/dates";
 
 type EventAgendaPanelProps = {
   event: EventDetailView;
   onCalendarClick: () => void;
 };
 
-function AgendaField({ label, value }: { label: string; value: string }) {
+function AgendaField({
+  label,
+  value,
+  note,
+}: {
+  label: string;
+  value: string;
+  note?: string;
+}) {
   return (
     <div className="flex flex-col gap-2">
       <p className="text-xs font-bold text-franja-muted">{label}</p>
       <p className="text-base leading-[26px] font-normal text-franja-dark">
         {value}
       </p>
+      {note ? <p className="text-sm text-franja-muted">{note}</p> : null}
     </div>
   );
 }
@@ -50,7 +60,11 @@ export function EventAgendaPanel({
       </h2>
 
       <AgendaField label="FECHA" value={event.dateLabel} />
-      <AgendaField label="HORARIO" value={event.timeLabel} />
+      <AgendaField
+        label="HORARIO"
+        value={event.timeLabel}
+        note={event.endsNextDay ? ENDS_NEXT_DAY_LABEL : undefined}
+      />
       <AgendaField label="LUGAR" value={event.location} />
 
       {showCalendarLink ? (
