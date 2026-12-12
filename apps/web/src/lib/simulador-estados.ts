@@ -11,12 +11,8 @@ export type SimuladorEstadoAviso =
   | { tipo: "informativo"; mensaje: string }
   | { tipo: "error"; mensaje: string };
 
-// ─────────────────────────────────────────────────────────────────────────────
-// PLACEHOLDER · A CAMBIAR CUANDO ADRIEL RESPONDA
-//
-// Mensaje de error estándar (400, 401, 403, 404, 429 y fallas de red). Figma lo
-// marca "PLACEHOLDER · mensaje de error estándar (la spec no lo define)".
-// ─────────────────────────────────────────────────────────────────────────────
+// Mensaje estándar para el resto de los errores (400, 401, 404, 429 y fallas de
+// red). No lo define el backend: lo fija el frontend.
 export const MENSAJE_ERROR_GENERICO =
   "No pudimos cargar el simulador. Probá de nuevo en unos segundos.";
 
