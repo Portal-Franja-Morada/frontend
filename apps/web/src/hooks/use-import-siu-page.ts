@@ -39,7 +39,8 @@ const DEMO_PLAN_SUCCESS: AcademicHistoryUploadResponse = {
   regulares: 4,
   cursando: 3,
   noReconocidas: 1,
-  advertencias: ["ECON-170: materia con advertencia de ejemplo"],
+  advertencias: ["Materia no reconocida: ECON-999 (sin nombre)"],
+  idiomasAcreditados: ["Inglés"],
 };
 
 const DEMO_HISTORIAL_SUCCESS: AcademicHistoryUploadResponse = {

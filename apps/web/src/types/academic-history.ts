@@ -12,6 +12,7 @@ export type AcademicHistoryUploadResponse = {
   materiasConAplazos?: number;
   fechasCompletadas?: number;
   advertencias: string[];
+  idiomasAcreditados?: string[];
 };
 
 export type AcademicRecordItem = {
@@ -37,7 +38,9 @@ export type AcademicHistoryResponse = {
       regulares: number;
       cursando: number;
       noReconocidas: number;
+      idiomasAcreditados?: string[];
     };
+    idiomasAcreditados?: string[];
   } | null;
   ultimoImportHistorial: {
     importedAt: string;
@@ -50,6 +53,7 @@ export type AcademicHistoryResponse = {
       noReconocidas: number;
     };
   } | null;
+  idiomasAcreditados?: string[];
 };
 
 export type AcademicHistoryPatchBody = {

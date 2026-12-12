@@ -1,6 +1,5 @@
 import { cn } from "@franja/ui/lib/utils";
 import { type ReactNode, useState } from "react";
-import { Link } from "react-router-dom";
 import { StudentLayout } from "../components/StudentLayout";
 import { useAuth } from "../hooks/use-auth";
 import {
@@ -9,6 +8,7 @@ import {
   type VerificationGate,
 } from "../hooks/use-import-siu-page";
 import { getLandingSiteUrl } from "../lib/constants";
+import { ImportSiuSuccessCard } from "../components/import-siu/ImportSiuSuccessCard";
 import { historyPillClass } from "../lib/materia-display";
 import type { MeResponse } from "../types/auth";
 
@@ -158,10 +158,15 @@ function ImportPanel({ vm, onUpload }: ImportPanelProps) {
 
   if (vm.uiState.startsWith("success-")) {
     return (
-      <SuccessCard
+      <ImportSiuSuccessCard
         variant={vm.uiState === "success-plan" ? "plan" : "historial"}
         careerLine={vm.successCareerLine ?? ""}
         summary={vm.successSummary ?? ""}
+        idiomasAcreditados={
+          vm.uiState === "success-plan"
+            ? vm.uploadResult?.idiomasAcreditados
+            : undefined
+        }
         warnings={vm.uploadResult?.advertencias ?? []}
         warningsOpen={vm.warningsOpen}
         onToggleWarnings={() => vm.setWarningsOpen((v) => !v)}
@@ -334,64 +339,6 @@ function ProcessingCard({
       </p>
       <p className="text-sm font-bold text-franja-dark">{fileName}</p>
       <p className="text-sm text-franja-muted">{formatFileSize(fileSize)}</p>
-    </div>
-  );
-}
-
-function SuccessCard({
-  variant,
-  careerLine,
-  summary,
-  warnings,
-  warningsOpen,
-  onToggleWarnings,
-}: {
-  variant: "plan" | "historial";
-  careerLine: string;
-  summary: string;
-  warnings: string[];
-  warningsOpen: boolean;
-  onToggleWarnings: () => void;
-}) {
-  const title =
-    variant === "plan"
-      ? "¡Listo! Cargamos tu plan"
-      : "¡Listo! Sumamos tu historial";
-
-  return (
-    <div className="space-y-6">
-      <p className="text-2xl font-bold text-franja-dark">{title}</p>
-      {variant === "plan" ? (
-        <p className="text-base text-franja-muted">{careerLine}</p>
-      ) : null}
-      <p className="text-base text-franja-muted">{summary}</p>
-
-      {warnings.length > 0 ? (
-        <div className="rounded-lg border border-franja-border p-4">
-          <button
-            type="button"
-            onClick={onToggleWarnings}
-            className="flex w-full items-center justify-between gap-3 text-left text-sm font-bold text-franja-morada"
-          >
-            <span>Revisá esto ({warnings.length})</span>
-            <span>{warningsOpen ? "Ocultar ▴" : "Ver ▾"}</span>
-          </button>
-          {warningsOpen ? (
-            <ul className="mt-3 list-disc space-y-2 pl-5 text-sm text-franja-muted">
-              {warnings.map((warning) => (
-                <li key={warning}>{warning}</li>
-              ))}
-            </ul>
-          ) : null}
-        </div>
-      ) : null}
-
-      <Link
-        to={variant === "plan" ? "/mi-carrera" : "/historial"}
-        className="inline-flex h-12 items-center justify-center rounded-lg bg-franja-morada px-6 text-sm font-bold text-white"
-      >
-        {variant === "plan" ? "Ver mi carrera" : "Ver mi historial"}
-      </Link>
     </div>
   );
 }
