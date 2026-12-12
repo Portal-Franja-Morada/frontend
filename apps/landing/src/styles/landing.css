@@ -2,4 +2,38 @@
 @source "../components";
 @source "../pages";
 @source "../layouts";
+@source "../lib";
 @source "../../../../packages/ui/src/components";
+
+/* Entrada escalonada de grillas de tarjetas (ver hooks/use-reveal-once.ts).
+   Sin el atributo, o con movimiento reducido, las tarjetas se ven siempre. */
+@keyframes card-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+[data-reveal="pending"] > * {
+  opacity: 0;
+}
+
+[data-reveal="shown"] > * {
+  animation: card-reveal var(--motion-slow) var(--ease-franja-out) backwards;
+}
+
+[data-reveal="shown"] > :nth-child(2) {
+  animation-delay: 60ms;
+}
+[data-reveal="shown"] > :nth-child(3) {
+  animation-delay: 120ms;
+}
+[data-reveal="shown"] > :nth-child(4) {
+  animation-delay: 180ms;
+}
+[data-reveal="shown"] > :nth-child(5) {
+  animation-delay: 240ms;
+}
+[data-reveal="shown"] > :nth-child(6) {
+  animation-delay: 300ms;
+}

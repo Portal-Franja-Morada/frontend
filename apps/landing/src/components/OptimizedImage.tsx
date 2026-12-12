@@ -1,3 +1,5 @@
+import { cn } from "@franja/ui/lib/utils";
+import { useCallback, useEffect, useState } from "react";
 import {
   cloudinaryImageSrcSet,
   cloudinaryImageUrl,
@@ -60,10 +62,31 @@ export function OptimizedImage({
   onClick,
 }: OptimizedImageProps) {
   const preset = LAYOUT[layout];
+  // Fundido al cargar. "idle" = visible (sin JS, imagen ya cacheada o movimiento
+  // reducido); solo se oculta si al montar la imagen todavía no terminó de
+  // cargar. Si falla o tarda más de 3 s se muestra igual.
+  const [phase, setPhase] = useState<"idle" | "pending" | "loaded">("idle");
+  const imageRef = useCallback((element: HTMLImageElement | null) => {
+    if (
+      element &&
+      !element.complete &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      setPhase((current) => (current === "idle" ? "pending" : current));
+    }
+  }, []);
+  useEffect(() => {
+    if (phase !== "pending") return;
+    const timer = window.setTimeout(() => setPhase("loaded"), 3000);
+    return () => window.clearTimeout(timer);
+  }, [phase]);
 
   return (
     <img
+      ref={imageRef}
       onClick={onClick}
+      onLoad={() => setPhase("loaded")}
+      onError={() => setPhase("loaded")}
       src={cloudinaryImageUrl(src, { width: preset.width })}
       srcSet={cloudinaryImageSrcSet(src, preset.srcSet)}
       sizes={preset.sizes}
@@ -72,7 +95,11 @@ export function OptimizedImage({
       height={preset.displayHeight}
       loading={loading}
       decoding="async"
-      className={className ?? preset.className}
+      className={cn(
+        className ?? preset.className,
+        "transition-opacity duration-[var(--motion-base)] ease-[var(--ease-franja-out)]",
+        phase === "pending" && "opacity-0",
+      )}
     />
   );
 }
