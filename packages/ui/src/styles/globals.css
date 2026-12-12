@@ -189,6 +189,15 @@
   line-gap-override: 0%;
 }
 
+/* Escala de movimiento: dos curvas y tres duraciones. */
+:root {
+  --motion-fast: 140ms;
+  --motion-base: 200ms;
+  --motion-slow: 280ms;
+  --ease-franja-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-franja-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
@@ -198,5 +207,19 @@
   }
   html {
     @apply font-sans;
+  }
+}
+
+/* Red de seguridad para movimiento reducido. Va sin @layer a propósito: entre
+   declaraciones !important gana la capa más temprana, así que los fundidos que
+   se declaran a mano con `!` dentro de utilidades siguen ganando. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

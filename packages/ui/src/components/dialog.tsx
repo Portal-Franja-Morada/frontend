@@ -103,36 +103,44 @@ function DialogDescription({
   );
 }
 
+// Entrada y salida de capas. Base UI marca `data-starting-style` al montar y
+// `data-ending-style` al cerrar; con transiciones (no animaciones) se puede
+// cancelar a mitad de camino. En movimiento reducido queda solo el fundido.
+const fadeBase =
+  "transition-[opacity,scale,translate] ease-[var(--ease-franja-out)] data-[starting-style]:opacity-0 data-[ending-style]:opacity-0 motion-reduce:duration-[120ms]! motion-reduce:data-[starting-style]:scale-100 motion-reduce:data-[starting-style]:translate-y-0 motion-reduce:data-[ending-style]:scale-100 motion-reduce:data-[ending-style]:translate-y-0";
+const motionBackdrop = `${fadeBase} duration-[180ms]`;
+const motionPop = `${fadeBase} duration-[180ms] data-[starting-style]:translate-y-1 data-[starting-style]:scale-[0.97] data-[ending-style]:translate-y-1 data-[ending-style]:scale-[0.97]`;
+const motionSheet = `${fadeBase} duration-[220ms] data-[starting-style]:translate-y-4 data-[ending-style]:translate-y-4`;
+const motionFade = `${fadeBase} duration-[160ms]`;
+const motionMenu = `${fadeBase} duration-[160ms] data-[starting-style]:-translate-y-1 data-[ending-style]:-translate-y-1`;
+
 const dialogLayoutClasses = {
   default: {
     viewport:
       "fixed inset-0 z-50 flex items-end justify-center p-5 sm:items-center",
-    backdrop: "fixed inset-0 z-50 bg-black/40",
-    content: "w-full max-w-md rounded-xl bg-white p-6 shadow-lg outline-none",
+    backdrop: `fixed inset-0 z-50 bg-black/40 ${motionBackdrop}`,
+    content: `w-full max-w-md rounded-xl bg-white p-6 shadow-lg outline-none ${motionPop}`,
   },
   sheet: {
     viewport:
       "fixed inset-0 z-50 flex items-end justify-center p-0 lg:items-center lg:p-6",
-    backdrop: "fixed inset-0 z-50 bg-black/40",
-    content:
-      "max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-white p-6 shadow-xl outline-none lg:rounded-2xl",
+    backdrop: `fixed inset-0 z-50 bg-black/40 ${motionBackdrop}`,
+    content: `max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-white p-6 shadow-xl outline-none lg:rounded-2xl ${motionSheet}`,
   },
   admin: {
     viewport: "fixed inset-0 z-50 flex items-center justify-center px-5",
-    backdrop: "fixed inset-0 z-50 bg-franja-dark/40",
-    content:
-      "w-full max-w-[560px] rounded-[10px] border border-franja-border bg-white p-6 shadow-sm outline-none",
+    backdrop: `fixed inset-0 z-50 bg-franja-dark/40 ${motionBackdrop}`,
+    content: `w-full max-w-[560px] rounded-[10px] border border-franja-border bg-white p-6 shadow-sm outline-none ${motionPop}`,
   },
   lightbox: {
     viewport: "fixed inset-0 z-50 flex items-center justify-center p-4",
-    backdrop: "fixed inset-0 z-50 bg-black/80",
-    content: "relative w-full max-w-5xl outline-none",
+    backdrop: `fixed inset-0 z-50 bg-black/80 ${motionFade}`,
+    content: `relative w-full max-w-5xl outline-none ${motionFade}`,
   },
   menu: {
     viewport: "relative w-full",
     backdrop: "",
-    content:
-      "mt-4 flex w-full flex-col gap-4 border-t border-franja-border pt-4 outline-none lg:hidden",
+    content: `mt-4 flex w-full flex-col gap-4 border-t border-franja-border pt-4 outline-none lg:hidden ${motionMenu}`,
   },
 } as const;
 
