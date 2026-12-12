@@ -31,6 +31,9 @@
     } catch {
       show = false;
     }
+    // Marca para el hero (ver .hero-stagger en styles/landing.css): "on" lo
+    // mantiene oculto mientras corre la intro, "off" lo anima ya mismo.
+    document.documentElement.dataset.intro = show ? "on" : "off";
     if (show) {
       el.setAttribute("data-t0", String(performance.now()));
       el.setAttribute("data-on", "");

@@ -153,7 +153,13 @@ export function runIntro(root: HTMLElement): void {
   const listeners = new AbortController();
   let release = () => {};
 
+  // El hero arranca su entrada cuando la intro empieza a disolverse (o se corta).
+  function markIntroDone() {
+    document.documentElement.dataset.intro = "done";
+  }
+
   function finish() {
+    markIntroDone();
     if (closed) return;
     closed = true;
     cancelAnimationFrame(raf);
@@ -168,6 +174,7 @@ export function runIntro(root: HTMLElement): void {
     if (closed || root.hasAttribute("data-fading")) return;
     root.style.transitionDuration = `${ms}ms`;
     root.setAttribute("data-fading", "");
+    markIntroDone();
     endTimer = window.setTimeout(finish, ms);
   }
 
