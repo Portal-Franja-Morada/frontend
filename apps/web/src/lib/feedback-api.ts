@@ -4,8 +4,6 @@ import type {
 } from "../types/feedback";
 import { apiFetch, readApiError } from "./api";
 
-const MENSAJE_MAX = 2000;
-
 function isCreateFeedbackResponse(
   data: unknown,
 ): data is CreateFeedbackResponse {
@@ -16,16 +14,7 @@ function isCreateFeedbackResponse(
   return typeof record.id === "string";
 }
 
-export function validateFeedbackMensaje(mensaje: string): string | null {
-  const trimmed = mensaje.trim();
-  if (!trimmed) {
-    return "Contanos qué pasó.";
-  }
-  if (trimmed.length > MENSAJE_MAX) {
-    return `El mensaje no puede superar ${MENSAJE_MAX} caracteres.`;
-  }
-  return null;
-}
+export { validateFeedbackMensaje } from "@franja/ui/components/report-problem";
 
 export async function submitFeedback(
   body: CreateFeedbackBody,

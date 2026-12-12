@@ -1,4 +1,11 @@
-export function StudentFooter() {
+import type { ReactNode } from "react";
+
+type StudentFooterProps = {
+  /** Link para reportar un problema, en la fila de utilidades. */
+  reportProblem?: ReactNode;
+};
+
+export function StudentFooter({ reportProblem }: StudentFooterProps) {
   return (
     <footer className="bg-franja-morada px-5 py-8 text-white lg:px-8">
       <div className="flex w-full flex-col gap-5">
@@ -27,9 +34,10 @@ export function StudentFooter() {
             </span>
           </div>
         </div>
-        <div className="flex flex-col gap-1 text-[13px] text-white lg:flex-row lg:gap-6">
+        <div className="flex flex-col gap-1 text-[13px] text-white lg:flex-row lg:items-center lg:gap-6">
           <span>Términos y Condiciones</span>
           <span>Política de Privacidad</span>
+          {reportProblem}
         </div>
         <p className="text-[13px] text-white">
           Transparencia, cercanía, trabajo y reformismo.

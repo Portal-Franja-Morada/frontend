@@ -34,8 +34,9 @@ export function StudentLayout({ children }: StudentLayoutProps) {
         <StudentSidebar user={user} onLogout={handleLogout} />
         <div className="flex min-w-0 flex-1 flex-col">{children}</div>
       </div>
-      {showReportProblem ? <ReportProblemButton /> : null}
-      <StudentFooter />
+      <StudentFooter
+        reportProblem={showReportProblem ? <ReportProblemButton /> : null}
+      />
     </div>
   );
 }
