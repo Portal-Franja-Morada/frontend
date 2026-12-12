@@ -3,6 +3,7 @@ export const studentNavItems = [
   { label: "Mis carreras", to: "/mis-carreras" },
   { label: "Importar SIU", to: "/importar-siu" },
   { label: "Mapa curricular", to: "/mi-carrera" },
+  { label: "Simulador de plan", to: "/simulador" },
   { label: "Historial", to: "/historial" },
   { label: "Banco de apuntes", to: "/apuntes" },
   { label: "Mis datos", to: "/mis-datos" },
@@ -12,7 +13,7 @@ export const studentNavItems = [
 export const studentHeaderNavItems = [
   studentNavItems[0],
   studentNavItems[3],
-  studentNavItems[4],
+  studentNavItems[5],
   studentNavItems[2],
 ] as const;
 

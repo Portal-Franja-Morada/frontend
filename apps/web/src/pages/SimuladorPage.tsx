@@ -1,0 +1,165 @@
+import { Link } from "react-router-dom";
+import { AvanceComparativa } from "../components/simulador/AvanceComparativa";
+import { DisclaimerFijo } from "../components/simulador/DisclaimerFijo";
+import { EstadoAviso } from "../components/simulador/EstadoAviso";
+import { ListadosMaterias } from "../components/simulador/ListadosMaterias";
+import { RecomendacionCard } from "../components/simulador/RecomendacionCard";
+import { SimuladorSkeleton } from "../components/simulador/SimuladorSkeleton";
+import { StudentLayout } from "../components/StudentLayout";
+import { useAuth } from "../hooks/use-auth";
+import { useSimuladorPage } from "../hooks/use-simulador-page";
+import { careerLabel } from "../lib/careers";
+import { estadoDeError } from "../lib/simulador-estados";
+import { SIMULADOR_ANIOS, SIMULADOR_MESES } from "../lib/simulador-options";
+
+type SelectorProps = {
+  id: string;
+  label: string;
+  value: string | number;
+  onChange: (value: string) => void;
+  options: { value: string | number; label: string }[];
+};
+
+function Selector({ id, label, value, onChange, options }: SelectorProps) {
+  return (
+    <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+      <label htmlFor={id} className="text-xs font-bold text-franja-muted">
+        {label}
+      </label>
+      <div className="relative">
+        <select
+          id={id}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          className="min-h-12 w-full appearance-none rounded-lg border border-franja-border bg-white py-3 pr-9 pl-3.5 text-sm font-bold text-franja-dark focus-visible:outline-2 focus-visible:outline-franja-morada"
+        >
+          {options.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-sm font-bold text-franja-morada"
+        >
+          ▾
+        </span>
+      </div>
+    </div>
+  );
+}
+
+export function SimuladorPage() {
+  const { user } = useAuth();
+  const vm = useSimuladorPage(user);
+  const active = vm.careers.find((c) => c.slug === vm.carrera) ?? null;
+
+  return (
+    <StudentLayout>
+      <section className="bg-franja-morada px-5 py-7 text-white lg:px-10 lg:py-16">
+        <p className="text-[13px] text-white/90">
+          Inicio / Mi carrera / Simulador de pase de plan
+        </p>
+        <h1 className="mt-3 text-[26px] leading-[34px] font-bold lg:text-[36px] lg:leading-[44px]">
+          SIMULADOR DE PASE DE PLAN.
+        </h1>
+      </section>
+
+      <section className="bg-franja-surface px-5 py-6 lg:px-10 lg:py-12">
+        <div className="flex flex-col gap-6">
+          <div className="flex flex-col gap-4 rounded-xl border border-franja-border bg-white p-5 lg:flex-row lg:items-end lg:gap-8 lg:p-7">
+            <div className="flex min-w-0 flex-1 flex-col gap-2">
+              <p className="text-xl leading-7 font-bold text-franja-dark">
+                {active ? careerLabel(active.slug) : null}
+              </p>
+              {vm.data ? (
+                <p className="text-base leading-[26px] text-franja-muted">
+                  Plan {vm.data.planOrigen.anio} → Plan{" "}
+                  {vm.data.planDestino.anio}
+                </p>
+              ) : null}
+            </div>
+
+            <fieldset className="flex min-w-0 flex-col gap-2 lg:w-[452px]">
+              <legend className="mb-2 text-sm font-bold text-franja-dark">
+                Fecha a evaluar
+              </legend>
+              <div className="flex gap-3">
+                <Selector
+                  id="simulador-mes"
+                  label="MES"
+                  value={vm.mes}
+                  onChange={(value) =>
+                    vm.selectMes(Number(value) as typeof vm.mes)
+                  }
+                  options={SIMULADOR_MESES}
+                />
+                <Selector
+                  id="simulador-anio"
+                  label="AÑO"
+                  value={vm.anio}
+                  onChange={(value) => vm.selectAnio(Number(value))}
+                  options={SIMULADOR_ANIOS.map((a) => ({
+                    value: a,
+                    label: `${a}`,
+                  }))}
+                />
+              </div>
+            </fieldset>
+
+            {vm.careers.length > 1 ? (
+              <div className="flex min-w-0 flex-col lg:w-[260px] lg:shrink-0">
+                <Selector
+                  id="simulador-carrera"
+                  label="CARRERA"
+                  value={vm.carrera ?? ""}
+                  onChange={vm.selectCarrera}
+                  options={vm.careers.map((c) => ({
+                    value: c.slug,
+                    label: careerLabel(c.slug),
+                  }))}
+                />
+              </div>
+            ) : null}
+          </div>
+
+          {vm.sinCarrera ? (
+            <div className="rounded-xl border border-franja-border bg-white p-6 lg:p-8">
+              <p className="text-base leading-[26px] text-franja-dark">
+                No tenés una carrera cargada. Importá tu historia académica
+                desde el SIU para usar el simulador.{" "}
+                <Link
+                  to="/importar-siu"
+                  className="font-bold text-franja-morada underline"
+                >
+                  Ir a importar
+                </Link>
+              </p>
+            </div>
+          ) : vm.isLoading ? (
+            <SimuladorSkeleton />
+          ) : vm.isError ? (
+            <EstadoAviso estado={estadoDeError(vm.error)} onRetry={vm.retry} />
+          ) : vm.data ? (
+            <>
+              <RecomendacionCard
+                recomendacion={vm.data.recomendacion}
+                planOrigen={vm.data.planOrigen}
+                planDestino={vm.data.planDestino}
+              />
+              <AvanceComparativa
+                planOrigen={vm.data.planOrigen}
+                planDestino={vm.data.planDestino}
+                avanceOrigen={vm.data.avanceOrigen}
+                avanceDestino={vm.data.avanceDestino}
+              />
+              <ListadosMaterias data={vm.data} />
+            </>
+          ) : null}
+        </div>
+      </section>
+      <DisclaimerFijo texto={vm.data?.disclaimer ?? null} />
+    </StudentLayout>
+  );
+}

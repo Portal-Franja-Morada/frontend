@@ -4,6 +4,8 @@ export const studentQueryKeys = {
   mapaAll: ["student", "mapa"] as const,
   mapa: (carrera: string, plan: number) =>
     ["student", "mapa", carrera, plan] as const,
+  simulador: (carrera: string, anio: number, mes: number) =>
+    ["student", "simulador", carrera, anio, mes] as const,
   apuntes: {
     careers: ["student", "apuntes", "careers"] as const,
     plan: (carrera: string, plan: number) =>
