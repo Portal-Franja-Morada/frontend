@@ -5,8 +5,6 @@ import type {
   SimuladorMateriaSinReconocer,
   SimuladorResponse,
 } from "../../types/simulador";
-import { ReconocidasMostrando, totalReconocidas } from "./ReconocidasMostrando";
-
 type BadgeTipo = "completa" | "parcial" | "taller";
 
 const BADGE: Record<BadgeTipo, { texto: string; clase: string }> = {
@@ -182,14 +180,8 @@ export function ListadosMaterias({ data }: { data: SimuladorResponse }) {
       <div className="flex flex-col items-stretch gap-4 lg:flex-row lg:items-start lg:gap-5">
         <Listado
           titulo="Reconocidas"
-          cantidad={totalReconocidas(data)}
+          cantidad={data.reconocidas.length}
           descripcion="Ya cubiertas con materias aprobadas de tu plan actual."
-          pie={
-            <ReconocidasMostrando
-              mostradas={data.reconocidas.length}
-              total={totalReconocidas(data)}
-            />
-          }
         >
           {data.reconocidas.map(filaReconocida)}
         </Listado>

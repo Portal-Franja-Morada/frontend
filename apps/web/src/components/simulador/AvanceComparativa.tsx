@@ -65,6 +65,12 @@ function TarjetaDeAvance({
       <p className="text-[13px] leading-5 text-franja-dark">
         {aprobadas} de {total} materias aprobadas
       </p>
+      {avance.creditos ? (
+        <p className="text-[13px] leading-5 text-franja-dark">
+          {avance.creditos.aprobadas} de {avance.creditos.total} créditos (
+          {formatPorcentaje(avance.creditos.porcentaje)})
+        </p>
+      ) : null}
     </div>
   );
 }

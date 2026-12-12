@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { AvanceComparativa } from "../components/simulador/AvanceComparativa";
 import { DisclaimerFijo } from "../components/simulador/DisclaimerFijo";
 import { EstadoAviso } from "../components/simulador/EstadoAviso";
@@ -123,7 +124,20 @@ export function SimuladorPage() {
             ) : null}
           </div>
 
-          {vm.isLoading ? (
+          {vm.sinCarrera ? (
+            <div className="rounded-xl border border-franja-border bg-white p-6 lg:p-8">
+              <p className="text-base leading-[26px] text-franja-dark">
+                No tenés una carrera cargada. Importá tu historia académica
+                desde el SIU para usar el simulador.{" "}
+                <Link
+                  to="/importar-siu"
+                  className="font-bold text-franja-morada underline"
+                >
+                  Ir a importar
+                </Link>
+              </p>
+            </div>
+          ) : vm.isLoading ? (
             <SimuladorSkeleton />
           ) : vm.isError ? (
             <EstadoAviso estado={estadoDeError(vm.error)} onRetry={vm.retry} />

@@ -40,14 +40,17 @@ export function useSimuladorPage(user: MeResponse | null) {
     [searchParams, setSearchParams],
   );
 
+  const sinCarrera = carrera === null;
+
   return {
     careers,
     carrera,
     anio,
     mes,
+    sinCarrera,
     data: query.data ?? null,
-    isLoading: carrera !== null && query.isPending,
-    isError: query.isError && !query.data,
+    isLoading: !sinCarrera && query.isPending,
+    isError: query.isError && (!query.data || query.isPlaceholderData),
     error: query.error,
     retry: () => void query.refetch(),
     selectCarrera: (slug: string) => update({ carrera: slug }),
