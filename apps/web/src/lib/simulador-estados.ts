@@ -20,7 +20,13 @@ export type SimuladorEstadoAviso =
 export const MENSAJE_ERROR_GENERICO =
   "No pudimos cargar el simulador. Probá de nuevo en unos segundos.";
 
+export const MENSAJE_ERROR_FORBIDDEN =
+  "Necesitás estar verificado como alumno para usar el simulador";
+
 export function estadoDeError(error: unknown): SimuladorEstadoAviso {
+  if (error instanceof ApiError && error.code === "FORBIDDEN") {
+    return { tipo: "error", mensaje: MENSAJE_ERROR_FORBIDDEN };
+  }
   if (error instanceof ApiError && error.status === 422) {
     if (error.code === CODIGO_HISTORIAL_SIN_REGISTROS) {
       return { tipo: "accion", mensaje: error.message };

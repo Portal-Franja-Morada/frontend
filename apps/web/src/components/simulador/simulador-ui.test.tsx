@@ -1,6 +1,8 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { AvancePlanCerrado } from "./AvancePlanCerrado";
 import { AvanceComparativa } from "./AvanceComparativa";
+import { CalendarioPlanes } from "./CalendarioPlanes";
 import { ListadosMaterias } from "./ListadosMaterias";
 import { simuladorResponse } from "./simulador-fixtures";
 
@@ -30,6 +32,62 @@ describe("ListadosMaterias", () => {
     expect(html).toContain("Reconocidas");
     expect(html).toMatch(/Reconocidas[\s\S]*?>2</);
     expect(html).not.toContain("Mostrando");
+  });
+});
+
+describe("AvancePlanCerrado", () => {
+  it("avisa que el plan anterior ya no se dicta", () => {
+    const html = renderToStaticMarkup(
+      <AvancePlanCerrado
+        planOrigen={{ carrera: "contador", anio: 2018 }}
+        planDestino={{ carrera: "contador", anio: 2026 }}
+      />,
+    );
+    expect(html).toContain("ya no se dicta");
+    expect(html).toContain("Plan 2026");
+    expect(html).not.toContain("materias aprobadas");
+  });
+});
+
+describe("CalendarioPlanes", () => {
+  it("resalta 2031 y muestra guión si el plan viejo no dicta nada", () => {
+    const data = simuladorResponse();
+    const html = renderToStaticMarkup(
+      <CalendarioPlanes
+        calendario={data.recomendacion.calendario}
+        anioDecision={2031}
+        planOrigen={data.planOrigen}
+        planDestino={data.planDestino}
+      />,
+    );
+    expect(html).toContain("AÑO DE DECISIÓN");
+    expect(html).toContain(">2031<");
+    expect(html).toContain(">—<");
+  });
+});
+
+describe("ListadosMaterias taller", () => {
+  it("muestra el nombre de la materia faltante del taller", () => {
+    const data = simuladorResponse({
+      parciales: [
+        {
+          codigo: "P26-101",
+          nombre: "Álgebra",
+          origenes: ["P18-01", "P18-02"],
+          motivo: "taller",
+          faltantes: ["P18-02"],
+          faltantesDetalle: [
+            { codigo: "P18-02", nombre: "Cálculo Diferencial e Integral" },
+          ],
+          pendienteConfirmacion: false,
+        },
+      ],
+    });
+    const html = renderToStaticMarkup(<ListadosMaterias data={data} />);
+    expect(html).toContain(
+      "Te falta el taller de Cálculo Diferencial e Integral",
+    );
+    expect(html).not.toContain("Te falta aprobar:");
   });
 });
 

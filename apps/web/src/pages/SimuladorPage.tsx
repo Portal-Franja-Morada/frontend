@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { AvanceComparativa } from "../components/simulador/AvanceComparativa";
+import { AvancePlanCerrado } from "../components/simulador/AvancePlanCerrado";
 import { DisclaimerFijo } from "../components/simulador/DisclaimerFijo";
 import { EstadoAviso } from "../components/simulador/EstadoAviso";
 import { ListadosMaterias } from "../components/simulador/ListadosMaterias";
@@ -148,12 +149,19 @@ export function SimuladorPage() {
                 planOrigen={vm.data.planOrigen}
                 planDestino={vm.data.planDestino}
               />
-              <AvanceComparativa
-                planOrigen={vm.data.planOrigen}
-                planDestino={vm.data.planDestino}
-                avanceOrigen={vm.data.avanceOrigen}
-                avanceDestino={vm.data.avanceDestino}
-              />
+              {vm.data.recomendacion.planViejoVigente ? (
+                <AvanceComparativa
+                  planOrigen={vm.data.planOrigen}
+                  planDestino={vm.data.planDestino}
+                  avanceOrigen={vm.data.avanceOrigen}
+                  avanceDestino={vm.data.avanceDestino}
+                />
+              ) : (
+                <AvancePlanCerrado
+                  planOrigen={vm.data.planOrigen}
+                  planDestino={vm.data.planDestino}
+                />
+              )}
               <ListadosMaterias data={vm.data} />
             </>
           ) : null}

@@ -133,6 +133,18 @@ function filaReconocida(m: SimuladorMateriaReconocida) {
   );
 }
 
+function avisoTaller(m: SimuladorMateriaParcial): string | undefined {
+  const faltantes =
+    m.faltantesDetalle.length > 0
+      ? m.faltantesDetalle.map((item) => item.nombre)
+      : m.faltantes;
+  if (faltantes.length === 0) return undefined;
+  if (faltantes.length === 1) {
+    return `Te falta el taller de ${faltantes[0]}`;
+  }
+  return `Te falta el taller de ${faltantes.join(" · ")}`;
+}
+
 function filaParcial(m: SimuladorMateriaParcial) {
   const taller = m.motivo === "taller";
   return (
@@ -143,9 +155,7 @@ function filaParcial(m: SimuladorMateriaParcial) {
       origenes={m.origenes}
       aviso={
         taller
-          ? m.faltantes.length > 0
-            ? `Te falta aprobar: ${m.faltantes.join(" · ")}`
-            : undefined
+          ? avisoTaller(m)
           : "Requiere un complemento que define la facultad."
       }
       avisoClase={taller ? "text-franja-morada" : "text-franja-dark"}
