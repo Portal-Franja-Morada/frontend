@@ -1,37 +1,24 @@
-import type { ReactNode } from "react";
-import { useState } from "react";
+import { ReportProblem } from "@franja/ui/components/report-problem";
 import { useLocation } from "react-router-dom";
-import { ReportProblemDialog } from "./ReportProblemDialog";
+import { submitFeedback } from "../lib/feedback-api";
+import { isStudentNavActive, studentNavItems } from "../lib/student-nav";
 
+/** Link "Reportar un problema" para la fila de utilidades del pie (sobre bordó). */
 export function ReportProblemButton() {
-  const [open, setOpen] = useState(false);
-  const location = useLocation();
-  const pageUrl = location.pathname || "/";
+  const { pathname } = useLocation();
+  const pageUrl = pathname || "/";
+  const pageLabel = studentNavItems.find((item) =>
+    isStudentNavActive(pathname, item.to),
+  )?.label;
 
   return (
-    <>
-      <ReportProblemBar>
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          className="text-sm font-bold text-franja-morada hover:underline"
-        >
-          Reportar un problema
-        </button>
-      </ReportProblemBar>
-      <ReportProblemDialog
-        open={open}
-        pageUrl={pageUrl}
-        onClose={() => setOpen(false)}
-      />
-    </>
-  );
-}
-
-function ReportProblemBar({ children }: { children: ReactNode }) {
-  return (
-    <div className="border-t border-franja-border bg-white px-5 py-3 text-center lg:px-8">
-      {children}
-    </div>
+    <ReportProblem
+      pageUrl={pageUrl}
+      pageLabel={pageLabel}
+      onSubmit={async (mensaje) => {
+        await submitFeedback({ app: "web", mensaje, url: pageUrl });
+      }}
+      triggerClassName="text-white hover:text-white/80 focus-visible:outline-white"
+    />
   );
 }

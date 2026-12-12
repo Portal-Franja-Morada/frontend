@@ -4,6 +4,7 @@ import { useAuth } from "../hooks/use-auth";
 import { AdminManagementFooter } from "./AdminManagementFooter";
 import { AdminManagementHeader } from "./AdminManagementHeader";
 import { AdminSidebar } from "./AdminSidebar";
+import { ReportProblemButton } from "./ReportProblemButton";
 
 type AdminLayoutProps = {
   children: ReactNode;
@@ -31,7 +32,10 @@ export function AdminLayout({ children }: AdminLayoutProps) {
         <AdminSidebar user={user} onLogout={handleLogout} />
         <div className="flex min-w-0 flex-1 flex-col">{children}</div>
       </div>
-      <AdminManagementFooter user={user} />
+      <AdminManagementFooter
+        user={user}
+        reportProblem={<ReportProblemButton />}
+      />
     </div>
   );
 }
