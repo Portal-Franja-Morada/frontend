@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { ApiError } from "./api";
-import { estadoDeError, MENSAJE_ERROR_GENERICO } from "./simulador-estados";
+import {
+  estadoDeError,
+  MENSAJE_ERROR_FORBIDDEN,
+  MENSAJE_ERROR_GENERICO,
+} from "./simulador-estados";
 
 describe("estadoDeError", () => {
   it("HISTORIAL_SIN_REGISTROS es un vacío con acción y usa el mensaje del backend", () => {
@@ -22,16 +26,21 @@ describe("estadoDeError", () => {
     },
   );
 
-  it.each([400, 401, 403, 404, 429])(
-    "el %i cae en el error genérico",
-    (status) => {
-      const error = new ApiError(status, "OTRO", "No se muestra");
-      expect(estadoDeError(error)).toEqual({
-        tipo: "error",
-        mensaje: MENSAJE_ERROR_GENERICO,
-      });
-    },
-  );
+  it("FORBIDDEN usa el mensaje propio del simulador", () => {
+    const error = new ApiError(403, "FORBIDDEN", "Mensaje del backend");
+    expect(estadoDeError(error)).toEqual({
+      tipo: "error",
+      mensaje: MENSAJE_ERROR_FORBIDDEN,
+    });
+  });
+
+  it.each([400, 401, 404, 429])("el %i cae en el error genérico", (status) => {
+    const error = new ApiError(status, "OTRO", "No se muestra");
+    expect(estadoDeError(error)).toEqual({
+      tipo: "error",
+      mensaje: MENSAJE_ERROR_GENERICO,
+    });
+  });
 
   it("una falla de red también es error genérico", () => {
     expect(estadoDeError(new TypeError("fetch failed")).tipo).toBe("error");

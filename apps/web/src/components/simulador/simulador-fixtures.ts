@@ -10,7 +10,14 @@ const recomendacionBase: SimuladorResponse["recomendacion"] = {
   finalesPendientes: 0,
   sinCursadoOrigen: [],
   oportunidadesAntesDeCambiar: [],
-  calendario: [],
+  calendario: [
+    { anio: 2027, aniosPlanNuevo: [1], aniosPlanViejo: [2, 3, 4, 5] },
+    { anio: 2028, aniosPlanNuevo: [1, 2], aniosPlanViejo: [3, 4, 5] },
+    { anio: 2029, aniosPlanNuevo: [1, 2, 3], aniosPlanViejo: [4, 5] },
+    { anio: 2030, aniosPlanNuevo: [1, 2, 3, 4], aniosPlanViejo: [5] },
+    { anio: 2031, aniosPlanNuevo: [1, 2, 3, 4], aniosPlanViejo: [] },
+  ],
+  planViejoVigente: true,
 };
 
 export function simuladorResponse(

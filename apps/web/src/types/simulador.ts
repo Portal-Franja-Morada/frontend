@@ -27,6 +27,7 @@ export type SimuladorMateriaParcial = {
   origenes: string[];
   motivo: "parcial" | "taller";
   faltantes: string[];
+  faltantesDetalle: { codigo: string; nombre: string }[];
   pendienteConfirmacion: boolean;
 };
 
@@ -61,6 +62,7 @@ export type SimuladorRecomendacion = {
     aniosPlanNuevo: number[];
     aniosPlanViejo: number[];
   }[];
+  planViejoVigente: boolean;
 };
 
 export type SimuladorAvance = {
