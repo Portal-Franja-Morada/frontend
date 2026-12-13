@@ -26,7 +26,7 @@ export const DEMO_PENDING: PendingResponse = {
         apellido: "Fernández",
         dni: "40111002",
         carrera: "Carrera ej. 2",
-        motivo: null,
+        motivo: "declara_no_ser",
         telefono: null,
         enviadaAt: "2026-11-18T12:00:00.000Z",
         padron: null,

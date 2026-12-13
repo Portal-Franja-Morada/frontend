@@ -1,3 +1,7 @@
+import type { MotivoVerificacion } from "../lib/motivo-verificacion";
+
+export type { MotivoVerificacion };
+
 export type PendingVerificacionItem = {
   userId: string;
   email: string;
@@ -6,7 +10,7 @@ export type PendingVerificacionItem = {
   apellido: string;
   dni: string;
   carrera: string | null;
-  motivo: "dni_no_en_padron" | "nombre_no_coincide" | null;
+  motivo: MotivoVerificacion | null;
   telefono: string | null;
   enviadaAt: string | null;
   padron: { nombre: string; apellido: string } | null;
