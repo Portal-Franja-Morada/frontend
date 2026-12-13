@@ -9,6 +9,7 @@ export type ImportSiuDevState =
   | "error-historial-sin-plan"
   | "error-rate-limit"
   | "error-timeout"
+  | "error-conexion"
   | "error-plan-no-coincide"
   | "verificacion-sin-enviar"
   | "verificacion-pendiente"
@@ -26,6 +27,7 @@ const DEV_STATES: ImportSiuDevState[] = [
   "error-historial-sin-plan",
   "error-rate-limit",
   "error-timeout",
+  "error-conexion",
   "error-plan-no-coincide",
   "verificacion-sin-enviar",
   "verificacion-pendiente",

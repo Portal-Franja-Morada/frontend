@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { studentQueryKeys } from "../lib/query-keys";
-import { ApiError, isNetworkError } from "../lib/api";
+import { ApiError } from "../lib/api";
 import { uploadAcademicHistoryPdf } from "../lib/academic-history-api";
 import { careerLabel } from "../lib/careers";
 import {
@@ -26,7 +26,15 @@ export type ImportUiState =
   | "error-historial-without-plan"
   | "error-rate-limit"
   | "error-timeout"
+  | "error-connection"
   | "error-plan-mismatch";
+
+// Fase de la subida mientras uiState es "processing". "done" es el instante en
+// que el servidor ya respondió bien: el anillo se cierra y se muestra "Listo".
+export type UploadPhase = "uploading" | "done";
+
+// Cuánto se ve el "Listo" antes de pasar a la tarjeta de resultado.
+const DONE_HOLD_MS = 350;
 
 export type VerificationGate =
   "sin-enviar" | "pendiente" | "rechazado" | "verificado-prompt" | null;
@@ -69,6 +77,7 @@ function devUiState(state: ImportSiuDevState): ImportUiState | null {
     "error-historial-sin-plan": "error-historial-without-plan",
     "error-rate-limit": "error-rate-limit",
     "error-timeout": "error-timeout",
+    "error-conexion": "error-connection",
     "error-plan-no-coincide": "error-plan-mismatch",
   };
   return map[state] ?? null;
@@ -124,7 +133,8 @@ function mapApiError(error: ApiError): ImportUiState {
     case "PLAN_NO_COINCIDE":
       return "error-plan-mismatch";
     default:
-      return "error-timeout";
+      // Cualquier otra falla de la subida se muestra como error de conexión.
+      return "error-connection";
   }
 }
 
@@ -154,7 +164,7 @@ export function useImportSiuPage(user: MeResponse | null) {
   const initialUi = devState ? (devUiState(devState) ?? "form") : "form";
   const [uiState, setUiState] = useState<ImportUiState>(initialUi);
   const [selectedFile, setSelectedFile] = useState<File | null>(() =>
-    devState === "subiendo"
+    devState === "subiendo" || devState === "error-conexion"
       ? new File([new Uint8Array(100)], "plan-de-estudios.pdf", {
           type: "application/pdf",
         })
@@ -167,6 +177,21 @@ export function useImportSiuPage(user: MeResponse | null) {
       return null;
     });
   const [errorDetail, setErrorDetail] = useState<string | null>(null);
+  const [uploadPhase, setUploadPhase] = useState<UploadPhase>("uploading");
+  // Cada intento de subida lleva su número: reiniciar el anillo desde cero y
+  // descartar un "Listo" que quedó viejo si la persona cambió de archivo.
+  const [attempt, setAttempt] = useState(0);
+  const attemptRef = useRef(0);
+  const doneTimerRef = useRef<number | null>(null);
+
+  const clearDoneTimer = useCallback(() => {
+    if (doneTimerRef.current !== null) {
+      window.clearTimeout(doneTimerRef.current);
+      doneTimerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => clearDoneTimer, [clearDoneTimer]);
   const [warningsOpen, setWarningsOpen] = useState(
     devState !== "exito-historial",
   );
@@ -189,19 +214,26 @@ export function useImportSiuPage(user: MeResponse | null) {
   }, []);
 
   const resetToForm = useCallback(() => {
+    clearDoneTimer();
+    attemptRef.current += 1;
     setUiState("form");
     setErrorDetail(null);
     setSelectedFile(null);
     setUploadResult(null);
     if (fileInputRef.current) fileInputRef.current.value = "";
-  }, []);
+  }, [clearDoneTimer]);
 
-  const onFileChange = useCallback((file: File | null) => {
-    if (!file) return;
-    setSelectedFile(file);
-    setErrorDetail(null);
-    setUiState("form");
-  }, []);
+  const onFileChange = useCallback(
+    (file: File | null) => {
+      if (!file) return;
+      clearDoneTimer();
+      attemptRef.current += 1;
+      setSelectedFile(file);
+      setErrorDetail(null);
+      setUiState("form");
+    },
+    [clearDoneTimer],
+  );
 
   const validateClient = useCallback((file: File): ImportUiState | null => {
     if (file.size > MAX_PDF_BYTES) return "error-size";
@@ -232,18 +264,30 @@ export function useImportSiuPage(user: MeResponse | null) {
         return;
       }
 
+      clearDoneTimer();
+      attemptRef.current += 1;
+      const thisAttempt = attemptRef.current;
+      setAttempt(thisAttempt);
       setSelectedFile(file);
+      setUploadPhase("uploading");
       setUiState("processing");
       setErrorDetail(null);
 
       try {
         const result = await uploadAcademicHistoryPdf(file);
+        if (attemptRef.current !== thisAttempt) return;
         setUploadResult(result);
-        setUiState(
-          result.tipoDocumento === "plan"
-            ? "success-plan"
-            : "success-historial",
-        );
+        // El anillo se cierra y se ve "Listo" un instante; después, el resultado.
+        setUploadPhase("done");
+        doneTimerRef.current = window.setTimeout(() => {
+          doneTimerRef.current = null;
+          if (attemptRef.current !== thisAttempt) return;
+          setUiState(
+            result.tipoDocumento === "plan"
+              ? "success-plan"
+              : "success-historial",
+          );
+        }, DONE_HOLD_MS);
         void queryClient.invalidateQueries({
           queryKey: studentQueryKeys.historialAll,
         });
@@ -252,6 +296,7 @@ export function useImportSiuPage(user: MeResponse | null) {
         });
         setWarningsOpen(result.tipoDocumento === "plan");
       } catch (error) {
+        if (attemptRef.current !== thisAttempt) return;
         if (error instanceof ApiError) {
           setUiState(mapApiError(error));
           if (error.code === "PLAN_NO_COINCIDE") {
@@ -261,14 +306,11 @@ export function useImportSiuPage(user: MeResponse | null) {
           }
           return;
         }
-        if (isNetworkError(error)) {
-          setUiState("error-timeout");
-          return;
-        }
-        setUiState("error-timeout");
+        // Red caída, timeout de 30 s o respuesta inválida.
+        setUiState("error-connection");
       }
     },
-    [devState, queryClient, user, validateClient],
+    [clearDoneTimer, devState, queryClient, user, validateClient],
   );
 
   const retry = useCallback(() => {
@@ -321,6 +363,8 @@ export function useImportSiuPage(user: MeResponse | null) {
     selectedFile,
     uploadResult,
     errorDetail,
+    uploadPhase,
+    attempt,
     warningsOpen,
     setWarningsOpen,
     verificationGate,
