@@ -13,6 +13,7 @@ import {
 } from "../hooks/use-admin-pending-page";
 import { formatAdminListDate } from "../lib/dates";
 import { formatDni } from "../lib/dni";
+import { formatMotivoVerificacion } from "../lib/motivo-verificacion";
 import type {
   PendingDiferenciaItem,
   PendingVerificacionItem,
@@ -398,6 +399,7 @@ function VerificacionTable({
           <th className={thClass}>Nombre</th>
           <th className={thClass}>Apellido</th>
           <th className={thClass}>DNI</th>
+          <th className={thClass}>Motivo</th>
           <th className={thClass}>Carrera</th>
           <th className={thClass}>Registro</th>
           <th className={thClass}>Acciones</th>
@@ -420,6 +422,9 @@ function VerificacionTable({
               <td className="px-3 py-4 text-franja-dark">{item.apellido}</td>
               <td className="px-3 py-4 text-franja-dark">
                 {formatDni(item.dni)}
+              </td>
+              <td className="px-3 py-4 text-franja-dark">
+                {formatMotivoVerificacion(item.motivo)}
               </td>
               <td className="px-3 py-4 text-franja-dark">
                 {item.carrera ?? "—"}
