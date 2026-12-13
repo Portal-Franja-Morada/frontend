@@ -1,6 +1,7 @@
 import { ErrorState } from "@franja/ui/components/error-state";
 import { LoadingState } from "@franja/ui/components/loading-state";
 import { Link } from "react-router-dom";
+import { ImportarPlanSiuEmptyState } from "../components/ImportarPlanSiuEmptyState";
 import { RemoveCareerDialog } from "../components/RemoveCareerDialog";
 import { StudentLayout } from "../components/StudentLayout";
 import {
@@ -12,6 +13,7 @@ import {
   MAX_STUDENT_CAREERS,
   useMisCarrerasPage,
 } from "../hooks/use-mis-carreras-page";
+import { isOnlyAssignedCareer } from "../lib/mis-carreras-logic";
 
 export function MisCarrerasPage() {
   const { user, refresh } = useAuth();
@@ -40,6 +42,8 @@ export function MisCarrerasPage() {
               message="No pudimos cargar tus carreras. Probá de nuevo en unos segundos."
               onRetry={() => void refresh()}
             />
+          ) : vm.draft.length === 0 ? (
+            <ImportarPlanSiuEmptyState />
           ) : (
             <div className="rounded-xl bg-white p-6 shadow-sm lg:p-8">
               <p className="text-xs font-bold uppercase tracking-wide text-franja-morada">
@@ -55,8 +59,7 @@ export function MisCarrerasPage() {
                 {vm.draft.map((career, index) => {
                   const removing = vm.removingSlug === career.slug;
                   const removeError = vm.removeErrors[career.slug];
-                  const removeDisabled =
-                    !vm.canRemoveCareer || removing || Boolean(vm.removingSlug);
+                  const removeDisabled = removing || Boolean(vm.removingSlug);
 
                   return (
                     <li
@@ -84,21 +87,11 @@ export function MisCarrerasPage() {
                           <button
                             type="button"
                             disabled={removeDisabled}
-                            title={
-                              !vm.canRemoveCareer
-                                ? "Tenés que conservar al menos una carrera."
-                                : undefined
-                            }
                             onClick={() => vm.requestRemoveCareer(career.slug)}
                             className="text-sm font-bold text-franja-error disabled:cursor-not-allowed disabled:opacity-50"
                           >
                             {removing ? "Quitando…" : "Quitar"}
                           </button>
-                          {!vm.canRemoveCareer ? (
-                            <p className="max-w-[14rem] text-[12px] text-franja-muted">
-                              Tenés que conservar al menos una carrera.
-                            </p>
-                          ) : null}
                           {removeError ? (
                             <p className="max-w-[14rem] text-[12px] font-bold text-franja-error">
                               {removeError}
@@ -164,6 +157,7 @@ export function MisCarrerasPage() {
       <RemoveCareerDialog
         open={vm.careerToRemove !== null}
         careerName={vm.careerToRemove?.nombre ?? ""}
+        isOnlyCareer={isOnlyAssignedCareer(vm.serverCareers)}
         submitting={vm.removingSlug !== null}
         error={
           vm.careerToRemove

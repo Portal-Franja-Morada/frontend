@@ -3,6 +3,7 @@ import { LoadingState } from "@franja/ui/components/loading-state";
 import { cn } from "@franja/ui/lib/utils";
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { ImportarPlanSiuEmptyState } from "../components/ImportarPlanSiuEmptyState";
 import { LogoutConfirmDialog } from "../components/LogoutConfirmDialog";
 import { StudentLayout } from "../components/StudentLayout";
 import { useAuth } from "../hooks/use-auth";
@@ -356,26 +357,7 @@ function CareersSection({
 }
 
 function NoAcademicDataCard() {
-  return (
-    <div className="rounded-xl bg-white p-6 shadow-sm lg:p-8">
-      <p className="text-xs font-bold uppercase tracking-wide text-franja-morada">
-        Sin datos académicos
-      </p>
-      <h2 className="mt-2 text-xl font-bold text-franja-dark">
-        Sin datos académicos
-      </h2>
-      <p className="mt-2 text-base text-franja-muted">
-        Todavía no cargaste tu plan de estudios. Importá el PDF del SIU para ver
-        tu carrera y tu plan.
-      </p>
-      <Link
-        to="/importar-siu"
-        className="mt-6 inline-flex h-12 items-center justify-center rounded-lg bg-franja-morada px-5 text-sm font-bold text-white"
-      >
-        Importar PDF del SIU
-      </Link>
-    </div>
-  );
+  return <ImportarPlanSiuEmptyState />;
 }
 
 function EmprendedorSection({

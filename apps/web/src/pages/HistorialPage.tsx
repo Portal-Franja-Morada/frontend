@@ -10,6 +10,7 @@ import { cn } from "@franja/ui/lib/utils";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { DeleteImportDialog } from "../components/DeleteImportDialog";
+import { ImportarPlanSiuEmptyState } from "../components/ImportarPlanSiuEmptyState";
 import { EditRecordDialog } from "../components/EditRecordDialog";
 import { StudentLayout } from "../components/StudentLayout";
 import {
@@ -125,22 +126,13 @@ function VacioCard({
   verificationGate: ReturnType<typeof verificationImportVariant>;
 }) {
   return (
-    <div className="rounded-xl bg-white p-6 shadow-sm lg:p-8">
-      <h2 className="text-xl font-bold text-franja-dark">
-        Todavía no importaste tu plan
-      </h2>
+    <ImportarPlanSiuEmptyState>
       {verificationGate ? (
         <p className="mt-4 text-base text-franja-muted">
           Verificá tu cuenta e importá el PDF del SIU para ver tu historial.
         </p>
       ) : null}
-      <Link
-        to="/importar-siu"
-        className="mt-6 inline-flex h-12 items-center justify-center rounded-lg bg-franja-morada px-6 text-sm font-bold text-white"
-      >
-        Importar PDF del SIU
-      </Link>
-    </div>
+    </ImportarPlanSiuEmptyState>
   );
 }
 
