@@ -3,6 +3,7 @@ import { EmptyState } from "@franja/ui/components/empty-state";
 import { ErrorState } from "@franja/ui/components/error-state";
 import { CardGridSkeleton } from "./ContentSkeleton";
 import { cn } from "@franja/ui/lib/utils";
+import { useRevealOnce } from "../hooks/use-reveal-once";
 import type { DataState } from "../lib/data-state";
 import type { NewsItem } from "../types/view";
 import { NewsCard } from "./NewsCard";
@@ -15,6 +16,8 @@ type LatestNewsProps = {
 };
 
 export function LatestNews({ dataState, news, onRetry }: LatestNewsProps) {
+  const revealRef = useRevealOnce<HTMLDivElement>();
+
   return (
     <Section surface id="novedades">
       <div className="flex flex-col gap-6">
@@ -35,7 +38,10 @@ export function LatestNews({ dataState, news, onRetry }: LatestNewsProps) {
 
         {dataState === "ok" ? (
           <>
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+            <div
+              ref={revealRef}
+              className="grid grid-cols-1 gap-6 lg:grid-cols-3"
+            >
               {news.map((item) => (
                 <NewsCard key={item.slug} item={item} />
               ))}

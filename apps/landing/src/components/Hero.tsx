@@ -14,7 +14,7 @@ export function Hero() {
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 bg-franja-morada/75"
       />
-      <div className="relative mx-auto flex w-full max-w-[1280px] flex-col gap-6">
+      <div className="hero-stagger relative mx-auto flex w-full max-w-[1280px] flex-col gap-6">
         <p className="text-xs font-bold tracking-wide text-white">
           TU CENTRO DE ESTUDIANTES
         </p>

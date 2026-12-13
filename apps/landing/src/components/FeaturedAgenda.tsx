@@ -1,6 +1,8 @@
 import { EmptyState } from "@franja/ui/components/empty-state";
 import { ErrorState } from "@franja/ui/components/error-state";
 import { CardGridSkeleton } from "./ContentSkeleton";
+import { useRevealOnce } from "../hooks/use-reveal-once";
+import { CARD_INTERACTIVE } from "../lib/card-motion";
 import type { DataState } from "../lib/data-state";
 import type { AgendaEvent } from "../types/view";
 import { GoldCorner } from "./GoldCorner";
@@ -26,7 +28,9 @@ function EventDate({ day, month }: Pick<AgendaEvent, "day" | "month">) {
 
 function EventCard({ event }: { event: AgendaEvent }) {
   return (
-    <article className="flex flex-col overflow-hidden rounded-xl border border-franja-border bg-white">
+    <article
+      className={`flex flex-col overflow-hidden rounded-xl border border-franja-border bg-white ${CARD_INTERACTIVE}`}
+    >
       <OptimizedImage
         src={event.image}
         alt={event.imageAlt}
@@ -57,6 +61,8 @@ export function FeaturedAgenda({
   events,
   onRetry,
 }: FeaturedAgendaProps) {
+  const revealRef = useRevealOnce<HTMLDivElement>();
+
   return (
     <Section id="eventos">
       <div className="flex flex-col gap-6">
@@ -76,7 +82,10 @@ export function FeaturedAgenda({
 
         {dataState === "ok" ? (
           <>
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+            <div
+              ref={revealRef}
+              className="grid grid-cols-1 gap-4 lg:grid-cols-3"
+            >
               {events.map((event) => (
                 <EventCard key={event.slug} event={event} />
               ))}

@@ -327,8 +327,10 @@ function MapaContent({
             aria-label="Avance en materias"
           >
             <div
-              className="h-full rounded-md bg-franja-morada transition-[width]"
-              style={{ width: `${Math.min(100, Math.max(0, porcentaje))}%` }}
+              className="h-full w-full origin-left rounded-md bg-franja-morada transition-transform duration-[var(--motion-slow)] ease-[var(--ease-franja-out)]"
+              style={{
+                transform: `scaleX(${Math.min(100, Math.max(0, porcentaje)) / 100})`,
+              }}
             />
           </div>
           {data.avance.creditos ? (

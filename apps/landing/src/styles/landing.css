@@ -2,4 +2,195 @@
 @source "../components";
 @source "../pages";
 @source "../layouts";
+@source "../lib";
 @source "../../../../packages/ui/src/components";
+
+/* Entrada escalonada de grillas de tarjetas (ver hooks/use-reveal-once.ts).
+   Sin el atributo, o con movimiento reducido, las tarjetas se ven siempre. */
+@keyframes card-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+[data-reveal="pending"] > * {
+  opacity: 0;
+}
+
+[data-reveal="shown"] > * {
+  animation: card-reveal var(--motion-slow) var(--ease-franja-out) backwards;
+}
+
+[data-reveal="shown"] > :nth-child(2) {
+  animation-delay: 60ms;
+}
+[data-reveal="shown"] > :nth-child(3) {
+  animation-delay: 120ms;
+}
+[data-reveal="shown"] > :nth-child(4) {
+  animation-delay: 180ms;
+}
+[data-reveal="shown"] > :nth-child(5) {
+  animation-delay: 240ms;
+}
+[data-reveal="shown"] > :nth-child(6) {
+  animation-delay: 300ms;
+}
+
+/* Entrada escalonada del hero, después de la intro de la esfera.
+   data-intro lo pone IntroSphere: "on" = la intro está corriendo (hero oculto),
+   "off" = no hay intro, "done" = la intro terminó. Sin el atributo (sin JS) el
+   hero se ve siempre. Con movimiento reducido no hay intro ni animación. */
+@keyframes hero-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@keyframes hero-failsafe {
+  to {
+    opacity: 1;
+  }
+}
+
+html[data-intro="on"] .hero-stagger > * {
+  opacity: 0;
+  /* Si el JS de la intro no llega a avisar, el hero aparece igual. */
+  animation: hero-failsafe 1ms linear 8.5s forwards;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:is([data-intro="off"], [data-intro="done"]) .hero-stagger > * {
+    animation: hero-in var(--motion-base) var(--ease-franja-out) backwards;
+  }
+  html:is([data-intro="off"], [data-intro="done"])
+    .hero-stagger
+    > :nth-child(2) {
+    animation-delay: 60ms;
+  }
+  html:is([data-intro="off"], [data-intro="done"])
+    .hero-stagger
+    > :nth-child(3) {
+    animation-delay: 120ms;
+  }
+  html:is([data-intro="off"], [data-intro="done"])
+    .hero-stagger
+    > :nth-child(4) {
+    animation-delay: 180ms;
+  }
+  html:is([data-intro="off"], [data-intro="done"])
+    .hero-stagger
+    > :nth-child(5) {
+    animation-delay: 240ms;
+  }
+}
+
+/* Entrada de los bloques de un artículo (ver hooks/use-article-reveal.ts).
+   Lo que ya está en pantalla anima desde el HTML del servidor; lo que queda
+   debajo del primer viewport lo marca el hook y entra al scrollear, una vez. */
+@keyframes article-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+[data-article-reveal] > :not([data-md]),
+[data-article-reveal] > [data-md] > *,
+.article-title-in {
+  animation: article-in var(--motion-slow) var(--ease-franja-out) backwards;
+}
+
+/* Contexto de apilamiento fijo. Sin esto, cada bloque deja de ser contexto de
+   apilamiento cuando termina su animación (opacity 1, sin transform) y Chrome
+   repite layout (~1 por bloque, sin cambiar medidas). `isolation` lo evita sin
+   crear capas de compositor como haría `will-change`. */
+[data-article-reveal] > :not([data-md]),
+[data-article-reveal] > [data-md] > * {
+  isolation: isolate;
+}
+
+[data-article-reveal] > :nth-child(2),
+[data-article-reveal] > [data-md] > :nth-child(2) {
+  animation-delay: 60ms;
+}
+[data-article-reveal] > :nth-child(3),
+[data-article-reveal] > [data-md] > :nth-child(3) {
+  animation-delay: 120ms;
+}
+[data-article-reveal] > :nth-child(4),
+[data-article-reveal] > [data-md] > :nth-child(4) {
+  animation-delay: 180ms;
+}
+
+[data-article-reveal] [data-block="pending"] {
+  animation: none;
+  opacity: 0;
+}
+
+[data-article-reveal] [data-block="shown"] {
+  animation: article-in var(--motion-slow) var(--ease-franja-out) backwards;
+  animation-delay: var(--reveal-delay, 0ms);
+}
+
+/* Movimiento reducido: sin animación ni demoras, todo visible desde el primer
+   cuadro. */
+@media (prefers-reduced-motion: reduce) {
+  [data-article-reveal] > *,
+  [data-article-reveal] > [data-md] > *,
+  [data-article-reveal] [data-block],
+  .article-title-in {
+    animation: none;
+    opacity: 1;
+  }
+}
+
+/* Cambio entre estados (ver components/StateSwitch.tsx). Solo `opacity`: el
+   estado que entra y el que sale usan el mismo tiempo, y ninguno mueve nada. */
+@keyframes state-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes state-out {
+  to {
+    opacity: 0;
+  }
+}
+
+.state-enter {
+  animation: state-in var(--motion-base) var(--ease-franja-out) backwards;
+}
+
+.state-leave {
+  animation: state-out var(--motion-base) var(--ease-franja-out) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .state-enter,
+  .state-leave {
+    animation: none;
+  }
+}
+
+/* Cambio de foto en el lightbox (ver components/ImageLightbox.tsx): un
+   deslizamiento corto con `opacity` y `transform`, en el sentido del cambio. */
+@keyframes lightbox-slide {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--lb-dir, 1) * 16px));
+  }
+}
+
+.lightbox-photo {
+  animation: lightbox-slide 160ms var(--ease-franja-out) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lightbox-photo {
+    animation: none;
+  }
+}

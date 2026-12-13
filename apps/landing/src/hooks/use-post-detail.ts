@@ -7,6 +7,7 @@ import {
   type PostDetailView,
 } from "../lib/load-public-content";
 import { parsePostSlugFromPathname } from "../lib/post-slug";
+import { withMinSkeleton } from "../lib/min-skeleton";
 
 type FetchStatus = "idle" | "loading" | "not_found" | "error" | "ok";
 
@@ -55,7 +56,10 @@ export function usePostDetail(initial: PostDetailInitial) {
       parsePostSlugFromPathname(window.location.pathname) ??
       initial.post?.slug ??
       "";
-    const next = await loadPostDetail(currentSlug, window.location.search);
+    setFetchStatus("loading");
+    const next = await withMinSkeleton(
+      loadPostDetail(currentSlug, window.location.search),
+    );
     setPost(next.post);
     setFetchStatus(statusFrom(next.dataState));
     if (next.dataState === "ok") {

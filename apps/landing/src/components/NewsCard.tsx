@@ -1,4 +1,5 @@
 import { createElement } from "react";
+import { CARD_INTERACTIVE } from "../lib/card-motion";
 import type { NewsItem } from "../types/view";
 import { OptimizedImage } from "./OptimizedImage";
 
@@ -9,7 +10,9 @@ type NewsCardProps = {
 
 export function NewsCard({ item, titleTag = "h3" }: NewsCardProps) {
   return (
-    <article className="flex flex-col overflow-hidden rounded-xl border border-franja-border bg-white">
+    <article
+      className={`flex flex-col overflow-hidden rounded-xl border border-franja-border bg-white ${CARD_INTERACTIVE}`}
+    >
       <OptimizedImage
         src={item.image}
         alt={item.imageAlt}

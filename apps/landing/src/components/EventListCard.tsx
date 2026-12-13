@@ -1,3 +1,4 @@
+import { CARD_INTERACTIVE } from "../lib/card-motion";
 import { ENDS_NEXT_DAY_LABEL } from "../lib/dates";
 import type { EventListItem } from "../types/view";
 import { OptimizedImage } from "./OptimizedImage";
@@ -8,7 +9,9 @@ type EventListCardProps = {
 
 export function EventListCard({ event }: EventListCardProps) {
   return (
-    <article className="flex flex-col overflow-hidden rounded-xl border border-franja-border bg-white">
+    <article
+      className={`flex flex-col overflow-hidden rounded-xl border border-franja-border bg-white ${CARD_INTERACTIVE}`}
+    >
       <OptimizedImage
         src={event.image}
         alt={event.imageAlt}
