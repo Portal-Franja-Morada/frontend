@@ -3,7 +3,6 @@ import { isNetworkError } from "../lib/api";
 import { updateStudentCareers } from "../lib/careers-api";
 import {
   canCancelRemove,
-  canRemoveCareer,
   clearRemoveErrorForSlug,
   executeRemoveCareer,
   resolveRemoveRequest,
@@ -75,7 +74,6 @@ export function useMisCarrerasPage(user: MeResponse | null) {
   }, [draft, serverCareers]);
 
   const atLimit = draft.length >= MAX_STUDENT_CAREERS;
-  const removeAllowed = canRemoveCareer(serverCareers);
 
   const requestRemoveCareer = useCallback(
     (slug: string) => {
@@ -127,15 +125,7 @@ export function useMisCarrerasPage(user: MeResponse | null) {
   const save = useCallback(
     async (refresh: (options?: { silent?: boolean }) => Promise<void>) => {
       if (devState) {
-        if (draft.length === 0) {
-          setSaveError("Tenés que conservar al menos una carrera.");
-          return;
-        }
         setSavedBanner(true);
-        return;
-      }
-      if (draft.length === 0) {
-        setSaveError("Tenés que conservar al menos una carrera.");
         return;
       }
       if (!dirty) return;
@@ -172,7 +162,6 @@ export function useMisCarrerasPage(user: MeResponse | null) {
     dismissSavedBanner: () => setSavedBanner(false),
     saving,
     saveError,
-    canRemoveCareer: removeAllowed,
     careerToRemove,
     requestRemoveCareer,
     cancelRemoveCareer,

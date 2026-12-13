@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
+import { IMPORTAR_PLAN_SIU_CTA } from "../components/ImportarPlanSiuEmptyState";
 import { removeCareerDialogMessage } from "../components/RemoveCareerDialog";
 import type { StudentCareer } from "../types/auth";
 import { MisCarrerasPage } from "./MisCarrerasPage";
@@ -30,7 +31,6 @@ function baseVm(overrides: Record<string, unknown> = {}) {
     dismissSavedBanner: vi.fn(),
     saving: false,
     saveError: null,
-    canRemoveCareer: true,
     careerToRemove: null,
     requestRemoveCareer: vi.fn(),
     cancelRemoveCareer: vi.fn(),
@@ -99,12 +99,11 @@ vi.mock("../hooks/use-mis-carreras-page", () => ({
 }));
 
 describe("MisCarrerasPage — quitar carrera", () => {
-  it("deshabilita Quitar con una sola carrera y explica por qué", () => {
+  it("muestra estado vacío sin carreras con CTA a importar", () => {
     useMisCarrerasPageMock.mockReturnValue(
       baseVm({
-        draft: [contador],
-        serverCareers: [contador],
-        canRemoveCareer: false,
+        draft: [],
+        serverCareers: [],
       }),
     );
 
@@ -114,9 +113,9 @@ describe("MisCarrerasPage — quitar carrera", () => {
       </MemoryRouter>,
     );
 
-    expect(html).toContain('disabled=""');
-    expect(html).toContain("Quitar");
-    expect(html).toContain("Tenés que conservar al menos una carrera.");
+    expect(html).toContain(IMPORTAR_PLAN_SIU_CTA);
+    expect(html).toContain('href="/importar-siu"');
+    expect(html).not.toContain("Tenés que conservar al menos una carrera.");
   });
 
   it("muestra el error por ítem cuando falla el PUT", () => {
@@ -135,10 +134,12 @@ describe("MisCarrerasPage — quitar carrera", () => {
     expect(html).toContain("No pudimos guardar");
   });
 
-  it("muestra el texto del diálogo de confirmación", () => {
+  it("muestra el texto del diálogo según si es la única carrera", () => {
     useMisCarrerasPageMock.mockReturnValue(
       baseVm({
-        careerToRemove: economia,
+        draft: [contador],
+        serverCareers: [contador],
+        careerToRemove: contador,
       }),
     );
 
@@ -148,7 +149,7 @@ describe("MisCarrerasPage — quitar carrera", () => {
       </MemoryRouter>,
     );
 
-    expect(html).toContain(removeCareerDialogMessage(economia.nombre));
+    expect(html).toContain(removeCareerDialogMessage(contador.nombre, true));
     expect(html).toContain("Quitar carrera");
   });
 });

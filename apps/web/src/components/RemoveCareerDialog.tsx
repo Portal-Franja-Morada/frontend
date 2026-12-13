@@ -8,19 +8,27 @@ import {
 type RemoveCareerDialogProps = {
   open: boolean;
   careerName: string;
+  isOnlyCareer: boolean;
   submitting: boolean;
   error: string | null;
   onConfirm: () => void;
   onCancel: () => void;
 };
 
-export function removeCareerDialogMessage(careerName: string): string {
+export function removeCareerDialogMessage(
+  careerName: string,
+  isOnlyCareer = false,
+): string {
+  if (isOnlyCareer) {
+    return `¿Quitar ${careerName}? Es tu única carrera: se borrará tu historial académico y vas a tener que importar de nuevo tu PDF del SIU para usar el historial y el simulador. Esta acción no se puede deshacer.`;
+  }
   return `¿Quitar ${careerName} de tus carreras? También se borrará tu historial académico de esta carrera. Esta acción no se puede deshacer.`;
 }
 
 export function RemoveCareerDialog({
   open,
   careerName,
+  isOnlyCareer,
   submitting,
   error,
   onConfirm,
@@ -51,7 +59,7 @@ export function RemoveCareerDialog({
         </div>
 
         <DialogDescription className="mt-3 text-base text-franja-muted">
-          {removeCareerDialogMessage(careerName)}
+          {removeCareerDialogMessage(careerName, isOnlyCareer)}
         </DialogDescription>
 
         {error ? (

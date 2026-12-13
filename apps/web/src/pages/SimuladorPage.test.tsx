@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
+import { IMPORTAR_PLAN_SIU_CTA } from "../components/ImportarPlanSiuEmptyState";
 import { SimuladorPage } from "./SimuladorPage";
 
 vi.mock("../hooks/use-auth", () => ({
@@ -30,14 +31,13 @@ vi.mock("../components/StudentLayout", () => ({
 }));
 
 describe("SimuladorPage", () => {
-  it("muestra aviso sin carrera con link a importar SIU", () => {
+  it("muestra estado vacío con CTA a importar SIU", () => {
     const html = renderToStaticMarkup(
       <MemoryRouter>
         <SimuladorPage />
       </MemoryRouter>,
     );
-    expect(html).toContain("No tenés una carrera cargada");
+    expect(html).toContain(IMPORTAR_PLAN_SIU_CTA);
     expect(html).toContain('href="/importar-siu"');
-    expect(html).toContain("Ir a importar");
   });
 });

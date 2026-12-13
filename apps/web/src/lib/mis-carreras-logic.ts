@@ -9,25 +9,22 @@ export function toAssignments(carreras: StudentCareer[]): CareerAssignment[] {
   }));
 }
 
-export function canRemoveCareer(serverCareers: StudentCareer[]): boolean {
-  return serverCareers.length > 1;
+export function isOnlyAssignedCareer(serverCareers: StudentCareer[]): boolean {
+  return serverCareers.length === 1;
 }
 
 export function assignmentsForRemove(
   serverCareers: StudentCareer[],
   slug: string,
 ): CareerAssignment[] | null {
-  if (!canRemoveCareer(serverCareers)) return null;
-  const remaining = serverCareers.filter((c) => c.slug !== slug);
-  if (remaining.length === 0) return null;
-  return toAssignments(remaining);
+  if (!serverCareers.some((c) => c.slug === slug)) return null;
+  return toAssignments(serverCareers.filter((c) => c.slug !== slug));
 }
 
 export function resolveRemoveRequest(
   serverCareers: StudentCareer[],
   slug: string,
 ): StudentCareer | null {
-  if (!canRemoveCareer(serverCareers)) return null;
   return serverCareers.find((c) => c.slug === slug) ?? null;
 }
 
@@ -95,7 +92,7 @@ export async function executeRemoveCareer(params: {
   if (!careerToRemove) return { status: "skipped" };
 
   const assignments = assignmentsForRemove(serverCareers, careerToRemove.slug);
-  if (!assignments) return { status: "skipped" };
+  if (assignments === null) return { status: "skipped" };
 
   const { slug } = careerToRemove;
 

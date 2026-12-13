@@ -1,11 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 import type { StudentCareer } from "../types/auth";
+import { removeCareerDialogMessage } from "../components/RemoveCareerDialog";
 import {
   assignmentsForRemove,
-  canRemoveCareer,
   clearRemoveErrorForSlug,
   draftAfterServerRefresh,
   executeRemoveCareer,
+  isOnlyAssignedCareer,
   resolveRemoveRequest,
   setRemoveErrorForSlug,
 } from "./mis-carreras-logic";
@@ -86,10 +87,32 @@ describe("mis-carreras-logic — quitar carrera", () => {
     ]);
   });
 
-  it("con una sola carrera no se puede quitar", () => {
-    expect(canRemoveCareer([contador])).toBe(false);
-    expect(resolveRemoveRequest([contador], "contador")).toBeNull();
-    expect(assignmentsForRemove([contador], "contador")).toBeNull();
+  it("quitar la última carrera manda PUT con lista vacía", async () => {
+    const updateStudentCareers = vi.fn().mockResolvedValue(undefined);
+    const refresh = vi.fn().mockResolvedValue(undefined);
+
+    const result = await executeRemoveCareer({
+      careerToRemove: contador,
+      serverCareers: [contador],
+      devMode: false,
+      updateStudentCareers,
+      refresh,
+    });
+
+    expect(result).toEqual({ status: "removed", slug: "contador" });
+    expect(updateStudentCareers).toHaveBeenCalledWith([]);
+    expect(refresh).toHaveBeenCalledWith({ silent: true });
+    expect(assignmentsForRemove([contador], "contador")).toEqual([]);
+    expect(isOnlyAssignedCareer([contador])).toBe(true);
+  });
+
+  it("el diálogo cambia si es la única carrera", () => {
+    expect(removeCareerDialogMessage(contador.nombre, true)).toContain(
+      "Es tu única carrera",
+    );
+    expect(removeCareerDialogMessage(contador.nombre, false)).toContain(
+      "de tus carreras",
+    );
   });
 
   it("tras quitar y recargar usuario la carrera ya no está", async () => {
