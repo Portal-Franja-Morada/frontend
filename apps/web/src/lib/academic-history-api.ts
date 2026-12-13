@@ -5,7 +5,7 @@ import type {
 } from "../types/academic-history";
 import { apiFetch, getApiBaseUrl, readApiError } from "./api";
 
-const UPLOAD_TIMEOUT_MS = 30_000;
+export const UPLOAD_TIMEOUT_MS = 30_000;
 
 function isUploadResponse(
   data: unknown,

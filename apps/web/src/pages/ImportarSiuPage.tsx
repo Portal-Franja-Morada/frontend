@@ -9,6 +9,7 @@ import {
 } from "../hooks/use-import-siu-page";
 import { getLandingSiteUrl } from "../lib/constants";
 import { ImportSiuSuccessCard } from "../components/import-siu/ImportSiuSuccessCard";
+import { PdfIcon, SiuUploadCard } from "../components/import-siu/SiuUploadCard";
 import { historyPillClass } from "../lib/materia-display";
 import type { MeResponse } from "../types/auth";
 
@@ -147,11 +148,20 @@ type ImportPanelProps = {
 };
 
 function ImportPanel({ vm, onUpload }: ImportPanelProps) {
-  if (vm.uiState === "processing") {
+  if (vm.uiState === "processing" || vm.uiState === "error-connection") {
     return (
-      <ProcessingCard
+      <SiuUploadCard
+        key={vm.attempt}
         fileName={vm.selectedFile?.name ?? "plan-de-estudios.pdf"}
-        fileSize={vm.selectedFile?.size ?? 1_200_000}
+        fileSizeLabel={formatFileSize(vm.selectedFile?.size ?? 1_200_000)}
+        status={
+          vm.uiState === "error-connection"
+            ? "error"
+            : vm.uploadPhase === "done"
+              ? "done"
+              : "uploading"
+        }
+        onRetry={vm.retry}
       />
     );
   }
@@ -287,58 +297,6 @@ function ImportForm({
       <p className="text-[13px] text-franja-muted">
         Tu PDF no se guarda: solo lo leemos para cargar tus datos.
       </p>
-    </div>
-  );
-}
-
-function PdfIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      width="40"
-      height="48"
-      viewBox="0 0 40 48"
-      fill="none"
-      className={className}
-      aria-hidden
-    >
-      <path
-        d="M8 2h16l8 8v34a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z"
-        stroke="currentColor"
-        strokeWidth="2"
-      />
-      <path d="M24 2v8h8" stroke="currentColor" strokeWidth="2" />
-      <text
-        x="20"
-        y="34"
-        textAnchor="middle"
-        fill="currentColor"
-        fontSize="11"
-        fontWeight="700"
-        fontFamily="Montserrat, sans-serif"
-      >
-        PDF
-      </text>
-    </svg>
-  );
-}
-
-function ProcessingCard({
-  fileName,
-  fileSize,
-}: {
-  fileName: string;
-  fileSize: number;
-}) {
-  return (
-    <div className="space-y-4 text-center lg:text-left">
-      <p className="text-xs font-bold uppercase tracking-wide text-franja-morada">
-        Procesando tu PDF…
-      </p>
-      <p className="text-base text-franja-muted">
-        Puede tardar unos segundos. No cierres esta pantalla.
-      </p>
-      <p className="text-sm font-bold text-franja-dark">{fileName}</p>
-      <p className="text-sm text-franja-muted">{formatFileSize(fileSize)}</p>
     </div>
   );
 }

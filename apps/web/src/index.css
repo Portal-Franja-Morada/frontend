@@ -1,1 +1,40 @@
 @import "@franja/ui/globals.css";
+
+/* Anillo de la subida del PDF del SIU (components/import-siu/SiuUploadCard.tsx).
+   Una sola animación larga con easing de salida: arranca rápido, se frena y
+   termina en el 90 %. Con movimiento reducido el anillo queda quieto. */
+@keyframes siu-ring-advance {
+  from {
+    stroke-dashoffset: calc(var(--siu-ring-from) * 1px);
+  }
+  to {
+    stroke-dashoffset: calc(var(--siu-ring-to) * 1px);
+  }
+}
+
+.siu-ring-flight {
+  animation: siu-ring-advance var(--siu-ring-ms, 30s)
+    cubic-bezier(0.05, 0.75, 0.1, 1) forwards;
+}
+
+/* El texto de estado entra con un fundido de 150 ms. */
+@keyframes siu-status-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.siu-status-in {
+  animation: siu-status-in 150ms var(--ease-franja-out, ease-out) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .siu-ring-flight {
+    animation: none;
+    /* Quieto, a un cuarto: indica "en curso" sin prometer nada. */
+    stroke-dashoffset: calc(var(--siu-ring-from) * 0.75px);
+  }
+  .siu-status-in {
+    animation: none;
+  }
+}
