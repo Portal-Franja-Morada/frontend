@@ -12,6 +12,7 @@ import {
 import { Footer } from "./Footer";
 import { GoldCorner } from "./GoldCorner";
 import { NoticeBox, Pill, SkeletonPanel, StatusPanel } from "./StatusBits";
+import { ConfirmIdentity, DniStep, ExceptionStep } from "./VerificationSteps";
 import { Header } from "./Header";
 import { ApiError, isNetworkError } from "../lib/auth-api";
 import { authInputClassName, authInputErrorClassName } from "../lib/auth-form";
@@ -22,8 +23,10 @@ import {
 } from "../lib/verification-dev-state";
 import { getWebAppUrl } from "../lib/site-urls";
 import {
+  confirmDni,
   fetchMeVerification,
   logout,
+  lookupDni,
   resendEmailVerification,
   submitVerification,
 } from "../lib/verification-api";
@@ -40,6 +43,11 @@ type Phase =
   | "verify-error";
 
 type FormNotice = "nombre" | "rechazada" | "intentos" | null;
+
+// Pasos de la fase "form". "dni" es la pantalla nueva; "legacy" es el
+// formulario de nombre, apellido y DNI, al que se cae solo si la consulta del
+// padrón todavía no existe (o no responde) en el backend.
+type Step = "dni" | "confirm" | "exception" | "legacy";
 
 const LOGIN_PATH = "/ingresar";
 const CONTACT_PATH = "#";
@@ -134,6 +142,12 @@ export function VerificationPage() {
   const [apellido, setApellido] = useState("");
   const [dni, setDni] = useState(initial.dni);
   const [dniError, setDniError] = useState(initial.dniError);
+  const [step, setStep] = useState<Step>(devState ? "legacy" : "dni");
+  const [padronName, setPadronName] = useState<string | null>(null);
+  const [notFound, setNotFound] = useState(false);
+  const [declaraNoSer, setDeclaraNoSer] = useState(false);
+  // La persona llegó al pendiente por "No soy yo": su DNI sí figura en el padrón.
+  const [pendingNoSoyYo, setPendingNoSoyYo] = useState(false);
   const [resend, setResend] = useState<"idle" | "sending" | "sent" | "error">(
     "idle",
   );
@@ -186,6 +200,118 @@ export function VerificationPage() {
     void loadMe();
   }, [devState, loadMe]);
 
+  // Errores comunes a la consulta, la confirmación y los envíos.
+  const handleApiError = (error: unknown) => {
+    if (error instanceof ApiError) {
+      if (error.status === 401) {
+        goToLogin();
+        return;
+      }
+      if (error.code === "EMAIL_NO_VERIFICADO") {
+        setPhase("email");
+        return;
+      }
+      if (error.status === 429) {
+        setNotice("intentos");
+        setPhase("form");
+        return;
+      }
+      if (error.status >= 500) {
+        setPhase("conn-error");
+        return;
+      }
+      setPhase("verify-error");
+      return;
+    }
+    if (isNetworkError(error) || error instanceof Error) {
+      setPhase("conn-error");
+      return;
+    }
+    setPhase("verify-error");
+  };
+
+  const goBackToDni = () => {
+    setStep("dni");
+    setPadronName(null);
+    setNotFound(false);
+    setDeclaraNoSer(false);
+    setPhase("form");
+  };
+
+  // Paso 1: consulta el DNI en el padrón sin registrar nada.
+  const handleLookup = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (devState || phase !== "form" || notice === "intentos") {
+      return;
+    }
+    if (!isDniValid(dni)) {
+      setDniError(true);
+      return;
+    }
+
+    setDniError(false);
+    setNotFound(false);
+    setPhase("verifying");
+
+    try {
+      const result = await lookupDni(normalizeDni(dni));
+      if (result.estado === "en_padron") {
+        setPadronName(result.nombreCompleto);
+        setStep("confirm");
+      } else if (result.estado === "no_en_padron") {
+        setNotFound(true);
+      } else {
+        // La consulta no existe todavía: formulario de hoy, sin mostrar error.
+        setStep("legacy");
+      }
+      setPhase("form");
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 400) {
+        setDniError(true);
+        setPhase("form");
+        return;
+      }
+      handleApiError(error);
+    }
+  };
+
+  // Paso 2: "Sí, soy yo" verifica con el DNI solo; el nombre ya lo mostró el padrón.
+  const handleConfirm = async () => {
+    if (devState || phase !== "form") {
+      return;
+    }
+    setPhase("verifying");
+    try {
+      const result = await confirmDni(normalizeDni(dni));
+      setPhase(result.estado === "verificado" ? "verified" : "pending");
+    } catch (error) {
+      handleApiError(error);
+    }
+  };
+
+  // Pedido de revisión: nombre y apellido completos, que llegan al admin como
+  // pendiente. `declaraNoSer` solo viaja si la persona vino desde "No soy yo".
+  const handleException = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (devState || phase !== "form") {
+      return;
+    }
+    setPhase("verifying");
+    try {
+      const result = await submitVerification({
+        dni: normalizeDni(dni),
+        nombre: nombre.trim(),
+        apellido: apellido.trim(),
+        ...(declaraNoSer ? { declaraNoSer: true as const } : {}),
+      });
+      setPendingNoSoyYo(declaraNoSer);
+      setPhase(result.estado === "verificado" ? "verified" : "pending");
+    } catch (error) {
+      handleApiError(error);
+    }
+  };
+
+  // Formulario de hoy (nombre, apellido y DNI), cuando no hay consulta.
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (devState || phase !== "form" || notice === "intentos") {
@@ -216,32 +342,7 @@ export function VerificationPage() {
         setPhase("pending");
       }
     } catch (error) {
-      if (error instanceof ApiError) {
-        if (error.status === 401) {
-          goToLogin();
-          return;
-        }
-        if (error.code === "EMAIL_NO_VERIFICADO") {
-          setPhase("email");
-          return;
-        }
-        if (error.status === 429) {
-          setNotice("intentos");
-          setPhase("form");
-          return;
-        }
-        if (error.status >= 500) {
-          setPhase("conn-error");
-          return;
-        }
-        setPhase("verify-error");
-        return;
-      }
-      if (isNetworkError(error) || error instanceof Error) {
-        setPhase("conn-error");
-        return;
-      }
-      setPhase("verify-error");
+      handleApiError(error);
     }
   };
 
@@ -340,7 +441,9 @@ export function VerificationPage() {
               <div className="flex w-full flex-col gap-4 lg:max-w-[560px]">
                 {notice === "nombre" ? (
                   <NoticeBox tone="warning">
-                    Revisá que tu nombre y apellido coincidan con tu DNI.
+                    {step === "dni" || step === "confirm"
+                      ? "Tu pedido anterior quedó en revisión porque tu nombre no coincidió con el padrón. Ingresá tu DNI de nuevo y confirmá el nombre que figura ahí."
+                      : "Tu nombre y apellido no coincidieron con el padrón. Se comparan completos: escribí todos tus nombres y todos tus apellidos, tal como figuran en el padrón."}
                   </NoticeBox>
                 ) : null}
                 {notice === "intentos" ? (
@@ -370,7 +473,54 @@ export function VerificationPage() {
                     <Pill tone="warning">EN REVISIÓN</Pill>
                   </div>
                 ) : null}
-                {form}
+                {step === "dni" ? (
+                  <DniStep
+                    dniId={dniId}
+                    dni={dni}
+                    dniError={dniError}
+                    notFound={notFound}
+                    disabled={formDisabled}
+                    onDni={(value) => {
+                      setDni(value);
+                      if (dniError) {
+                        setDniError(false);
+                      }
+                      if (notFound) {
+                        setNotFound(false);
+                      }
+                    }}
+                    onSubmit={(event) => void handleLookup(event)}
+                    onNotInPadron={() => {
+                      setDeclaraNoSer(false);
+                      setStep("exception");
+                    }}
+                  />
+                ) : null}
+                {step === "confirm" && padronName ? (
+                  <ConfirmIdentity
+                    name={padronName}
+                    onYes={() => void handleConfirm()}
+                    onNo={() => {
+                      setDeclaraNoSer(true);
+                      setStep("exception");
+                    }}
+                  />
+                ) : null}
+                {step === "exception" ? (
+                  <ExceptionStep
+                    nombreId={nombreId}
+                    apellidoId={apellidoId}
+                    dni={normalizeDni(dni)}
+                    nombre={nombre}
+                    apellido={apellido}
+                    disabled={formDisabled}
+                    onNombre={setNombre}
+                    onApellido={setApellido}
+                    onSubmit={(event) => void handleException(event)}
+                    onBack={goBackToDni}
+                  />
+                ) : null}
+                {step === "legacy" ? form : null}
               </div>
               {notice === null ? <AfterAside /> : null}
             </>
@@ -408,8 +558,9 @@ export function VerificationPage() {
                 Pendiente de aprobación manual
               </p>
               <p className="text-[13px] leading-5 text-franja-muted">
-                No encontramos tu DNI en el padrón. El centro de estudiantes va
-                a revisar tu caso a mano.
+                {pendingNoSoyYo
+                  ? "Tu pedido quedó en revisión para que el centro de estudiantes lo mire."
+                  : "No encontramos tu DNI en el padrón. El centro de estudiantes va a revisar tu caso a mano."}
               </p>
               <p className="text-[13px] leading-5 text-franja-muted">
                 Mientras tanto, podés seguir usando las secciones públicas.
@@ -589,10 +740,16 @@ function VerificationForm({
               maxLength={100}
               value={nombre}
               onChange={(event) => onNombre(event.target.value)}
-              placeholder="Como figura en tu DNI"
               className={authInputClassName}
               disabled={disabled}
+              aria-describedby={`${nombreId}-hint`}
             />
+            <p
+              id={`${nombreId}-hint`}
+              className="text-[13px] leading-5 text-franja-muted"
+            >
+              Poné todos tus nombres, tal como figuran en el padrón.
+            </p>
           </div>
           <div className="flex flex-col gap-2 lg:flex-1">
             <label
@@ -610,10 +767,16 @@ function VerificationForm({
               maxLength={100}
               value={apellido}
               onChange={(event) => onApellido(event.target.value)}
-              placeholder="Como figura en tu DNI"
               className={authInputClassName}
               disabled={disabled}
+              aria-describedby={`${apellidoId}-hint`}
             />
+            <p
+              id={`${apellidoId}-hint`}
+              className="text-[13px] leading-5 text-franja-muted"
+            >
+              Poné todos tus apellidos, completos.
+            </p>
           </div>
         </div>
 
