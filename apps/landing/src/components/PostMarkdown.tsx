@@ -53,7 +53,7 @@ const components: Components = {
 
 export function PostMarkdown({ content }: PostMarkdownProps) {
   return (
-    <div className="[&>*+*]:mt-6">
+    <div data-md="" className="[&>*+*]:mt-6">
       <ReactMarkdown components={components} urlTransform={safeMarkdownUrl}>
         {content}
       </ReactMarkdown>

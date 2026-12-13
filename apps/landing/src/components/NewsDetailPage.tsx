@@ -4,7 +4,8 @@ import { ErrorState } from "@franja/ui/components/error-state";
 import type { PostDetailInitial } from "../lib/load-public-content";
 import { ArticleSkeleton } from "./ContentSkeleton";
 import { cn } from "@franja/ui/lib/utils";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
+import { useArticleReveal } from "../hooks/use-article-reveal";
 import { usePostDetail } from "../hooks/use-post-detail";
 import { Footer } from "./Footer";
 import { GoldCorner } from "./GoldCorner";
@@ -12,6 +13,7 @@ import { Header } from "./Header";
 import { ContentGallery } from "./ContentGallery";
 import { OptimizedImage } from "./OptimizedImage";
 import { PostMarkdown } from "./PostMarkdown";
+import { ReadingProgress } from "./ReadingProgress";
 
 export function NewsDetailPage({
   initial,
@@ -22,6 +24,9 @@ export function NewsDetailPage({
 }) {
   const { post, dataState, retry } = usePostDetail(initial);
   const [shareMessage, setShareMessage] = useState("");
+  const articleRef = useRef<HTMLElement>(null);
+  const articleReady = dataState === "ok" && post !== null;
+  useArticleReveal(articleRef, articleReady);
 
   const breadcrumbTitle = post?.title ?? null;
 
@@ -49,6 +54,7 @@ export function NewsDetailPage({
   return (
     <>
       <Header currentPath={currentPath} />
+      <ReadingProgress targetRef={articleRef} enabled={articleReady} />
       <main>
         <div className="bg-franja-morada px-5 py-6 lg:px-20 lg:py-16">
           <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-6">
@@ -75,7 +81,7 @@ export function NewsDetailPage({
             </nav>
 
             {post ? (
-              <h1 className="text-[26px] leading-[34px] font-bold text-white uppercase lg:text-[36px] lg:leading-[44px]">
+              <h1 className="article-title-in text-[26px] leading-[34px] font-bold text-white uppercase lg:text-[36px] lg:leading-[44px]">
                 {post.title}
               </h1>
             ) : null}
@@ -93,18 +99,24 @@ export function NewsDetailPage({
             {dataState === "error" ? <ErrorState onRetry={retry} /> : null}
 
             {dataState === "ok" && post ? (
-              <article className="flex flex-col gap-6">
+              <article
+                ref={articleRef}
+                data-article-reveal=""
+                className="flex flex-col gap-6"
+              >
                 <p className="text-xs font-bold text-franja-morada">
                   {post.publishedAtLabel}
                 </p>
 
-                <OptimizedImage
-                  src={post.image}
-                  alt={post.imageAlt}
-                  layout="detail"
-                  loading="eager"
-                  className="aspect-[960/400] h-[220px] w-full rounded-xl object-cover lg:h-[400px]"
-                />
+                <div>
+                  <OptimizedImage
+                    src={post.image}
+                    alt={post.imageAlt}
+                    layout="detail"
+                    loading="eager"
+                    className="aspect-[960/400] h-[220px] w-full rounded-xl object-cover lg:h-[400px]"
+                  />
+                </div>
 
                 <p className="text-card-title font-bold text-franja-dark">
                   {post.summary}
