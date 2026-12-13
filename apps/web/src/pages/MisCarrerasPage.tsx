@@ -1,6 +1,7 @@
 import { ErrorState } from "@franja/ui/components/error-state";
 import { LoadingState } from "@franja/ui/components/loading-state";
 import { Link } from "react-router-dom";
+import { RemoveCareerDialog } from "../components/RemoveCareerDialog";
 import { StudentLayout } from "../components/StudentLayout";
 import {
   VerificationImportGate,
@@ -51,38 +52,63 @@ export function MisCarrerasPage() {
               </p>
 
               <ul className="mt-8 space-y-6">
-                {vm.draft.map((career, index) => (
-                  <li
-                    key={career.slug}
-                    className="border-b border-franja-border pb-6 last:border-0 last:pb-0"
-                  >
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                      <div>
-                        <p className="text-[11px] font-bold uppercase tracking-wide text-franja-morada">
-                          Carrera {index + 1}
-                        </p>
-                        <p className="mt-1 text-xl font-bold text-franja-dark">
-                          {career.nombre}
-                        </p>
-                        <p className="mt-1 text-base text-franja-muted">
-                          {career.anioPlan
-                            ? `Plan ${career.anioPlan}`
-                            : "Plan sin definir"}
-                        </p>
-                        <p className="mt-2 text-[11px] font-bold uppercase tracking-wide text-franja-muted">
-                          Asignado desde tu PDF del SIU
-                        </p>
+                {vm.draft.map((career, index) => {
+                  const removing = vm.removingSlug === career.slug;
+                  const removeError = vm.removeErrors[career.slug];
+                  const removeDisabled =
+                    !vm.canRemoveCareer || removing || Boolean(vm.removingSlug);
+
+                  return (
+                    <li
+                      key={career.slug}
+                      className="border-b border-franja-border pb-6 last:border-0 last:pb-0"
+                    >
+                      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                        <div className={removing ? "opacity-60" : undefined}>
+                          <p className="text-[11px] font-bold uppercase tracking-wide text-franja-morada">
+                            Carrera {index + 1}
+                          </p>
+                          <p className="mt-1 text-xl font-bold text-franja-dark">
+                            {career.nombre}
+                          </p>
+                          <p className="mt-1 text-base text-franja-muted">
+                            {career.anioPlan
+                              ? `Plan ${career.anioPlan}`
+                              : "Plan sin definir"}
+                          </p>
+                          <p className="mt-2 text-[11px] font-bold uppercase tracking-wide text-franja-muted">
+                            Asignado desde tu PDF del SIU
+                          </p>
+                        </div>
+                        <div className="flex shrink-0 flex-col items-start gap-1">
+                          <button
+                            type="button"
+                            disabled={removeDisabled}
+                            title={
+                              !vm.canRemoveCareer
+                                ? "Tenés que conservar al menos una carrera."
+                                : undefined
+                            }
+                            onClick={() => vm.requestRemoveCareer(career.slug)}
+                            className="text-sm font-bold text-franja-error disabled:cursor-not-allowed disabled:opacity-50"
+                          >
+                            {removing ? "Quitando…" : "Quitar"}
+                          </button>
+                          {!vm.canRemoveCareer ? (
+                            <p className="max-w-[14rem] text-[12px] text-franja-muted">
+                              Tenés que conservar al menos una carrera.
+                            </p>
+                          ) : null}
+                          {removeError ? (
+                            <p className="max-w-[14rem] text-[12px] font-bold text-franja-error">
+                              {removeError}
+                            </p>
+                          ) : null}
+                        </div>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => vm.removeCareer(career.slug)}
-                        className="shrink-0 text-sm font-bold text-franja-error"
-                      >
-                        Quitar
-                      </button>
-                    </div>
-                  </li>
-                ))}
+                    </li>
+                  );
+                })}
               </ul>
 
               <div className="mt-8 border-t border-franja-border pt-8">
@@ -134,6 +160,19 @@ export function MisCarrerasPage() {
           )}
         </div>
       </section>
+
+      <RemoveCareerDialog
+        open={vm.careerToRemove !== null}
+        careerName={vm.careerToRemove?.nombre ?? ""}
+        submitting={vm.removingSlug !== null}
+        error={
+          vm.careerToRemove
+            ? (vm.removeErrors[vm.careerToRemove.slug] ?? null)
+            : null
+        }
+        onConfirm={() => void vm.confirmRemoveCareer(refresh)}
+        onCancel={vm.cancelRemoveCareer}
+      />
 
       {vm.savedBanner ? (
         <div className="fixed bottom-5 left-1/2 z-40 w-[min(100%-2.5rem,28rem)] -translate-x-1/2 rounded-lg border border-franja-border bg-white p-4 shadow-lg">

@@ -1,9 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { isNetworkError } from "../lib/api";
+import { updateStudentCareers } from "../lib/careers-api";
 import {
-  type CareerAssignment,
-  updateStudentCareers,
-} from "../lib/careers-api";
+  canCancelRemove,
+  canRemoveCareer,
+  clearRemoveErrorForSlug,
+  executeRemoveCareer,
+  resolveRemoveRequest,
+  setRemoveErrorForSlug,
+  toAssignments,
+} from "../lib/mis-carreras-logic";
 import { readMisCarrerasDevState } from "../lib/mis-carreras-dev-state";
 import type { MeResponse, StudentCareer } from "../types/auth";
 
@@ -29,26 +35,19 @@ function careersFromUser(user: MeResponse | null): StudentCareer[] {
   return user?.perfil?.carreras ?? [];
 }
 
-function toAssignments(carreras: StudentCareer[]): CareerAssignment[] {
-  return carreras.map((c) => ({
-    carrera: c.slug,
-    ...(c.anioPlan !== null ? { anioPlan: c.anioPlan } : {}),
-  }));
-}
-
 export function useMisCarrerasPage(user: MeResponse | null) {
   const devState = useMemo(
     () => (import.meta.env.DEV ? readMisCarrerasDevState() : null),
     [],
   );
 
-  const sourceCareers = useMemo(() => {
+  const serverCareers = useMemo(() => {
     if (devState === "limite-4") return DEMO_FOUR;
     if (devState) return DEMO_CAREERS;
     return careersFromUser(user);
   }, [devState, user]);
 
-  const [draft, setDraft] = useState<StudentCareer[]>(sourceCareers);
+  const [draft, setDraft] = useState<StudentCareer[]>(serverCareers);
   const loadState = useMemo<"loading" | "ready" | "error">(() => {
     if (devState === "cargando") return "loading";
     if (devState === "error") return "error";
@@ -57,25 +56,73 @@ export function useMisCarrerasPage(user: MeResponse | null) {
   const [savedBanner, setSavedBanner] = useState(devState === "guardado-ok");
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [careerToRemove, setCareerToRemove] = useState<StudentCareer | null>(
+    null,
+  );
+  const [removingSlug, setRemovingSlug] = useState<string | null>(null);
+  const [removeErrors, setRemoveErrors] = useState<Record<string, string>>({});
 
   useEffect(() => {
-    setDraft(sourceCareers);
-  }, [sourceCareers]);
+    setDraft(serverCareers);
+  }, [serverCareers]);
 
   const dirty = useMemo(() => {
-    if (draft.length !== sourceCareers.length) return true;
+    if (draft.length !== serverCareers.length) return true;
     return draft.some((c, i) => {
-      const orig = sourceCareers[i];
+      const orig = serverCareers[i];
       return !orig || orig.slug !== c.slug || orig.anioPlan !== c.anioPlan;
     });
-  }, [draft, sourceCareers]);
+  }, [draft, serverCareers]);
 
   const atLimit = draft.length >= MAX_STUDENT_CAREERS;
+  const removeAllowed = canRemoveCareer(serverCareers);
 
-  const removeCareer = useCallback((slug: string) => {
-    setDraft((prev) => prev.filter((c) => c.slug !== slug));
-    setSaveError(null);
-  }, []);
+  const requestRemoveCareer = useCallback(
+    (slug: string) => {
+      const career = resolveRemoveRequest(serverCareers, slug);
+      if (!career) return;
+      setCareerToRemove(career);
+      setRemoveErrors((prev) => clearRemoveErrorForSlug(prev, slug));
+    },
+    [serverCareers],
+  );
+
+  const cancelRemoveCareer = useCallback(() => {
+    if (!canCancelRemove(removingSlug)) return;
+    setCareerToRemove(null);
+  }, [removingSlug]);
+
+  const confirmRemoveCareer = useCallback(
+    async (refresh: (options?: { silent?: boolean }) => Promise<void>) => {
+      if (!careerToRemove) return;
+      const { slug } = careerToRemove;
+
+      setRemovingSlug(slug);
+      setRemoveErrors((prev) => clearRemoveErrorForSlug(prev, slug));
+
+      const result = await executeRemoveCareer({
+        careerToRemove,
+        serverCareers,
+        devMode: Boolean(devState),
+        updateStudentCareers,
+        refresh,
+      });
+
+      if (result.status === "dev_removed") {
+        setDraft((prev) => prev.filter((c) => c.slug !== slug));
+        setCareerToRemove(null);
+      } else if (result.status === "removed") {
+        setCareerToRemove(null);
+      } else if (result.status === "failed") {
+        setRemoveErrors((prev) =>
+          setRemoveErrorForSlug(prev, slug, result.error),
+        );
+      }
+
+      setRemovingSlug(null);
+    },
+    [careerToRemove, devState, serverCareers],
+  );
 
   const save = useCallback(
     async (refresh: (options?: { silent?: boolean }) => Promise<void>) => {
@@ -118,13 +165,20 @@ export function useMisCarrerasPage(user: MeResponse | null) {
     devState,
     loadState,
     draft,
+    serverCareers,
     atLimit,
     dirty,
     savedBanner,
     dismissSavedBanner: () => setSavedBanner(false),
     saving,
     saveError,
-    removeCareer,
+    canRemoveCareer: removeAllowed,
+    careerToRemove,
+    requestRemoveCareer,
+    cancelRemoveCareer,
+    confirmRemoveCareer,
+    removingSlug,
+    removeErrors,
     save,
     showUnverifiedAdd: devState === "agregar-sin-verificar",
   };
