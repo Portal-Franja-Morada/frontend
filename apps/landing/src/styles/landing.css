@@ -175,3 +175,22 @@ html[data-intro="on"] .hero-stagger > * {
     animation: none;
   }
 }
+
+/* Cambio de foto en el lightbox (ver components/ImageLightbox.tsx): un
+   deslizamiento corto con `opacity` y `transform`, en el sentido del cambio. */
+@keyframes lightbox-slide {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--lb-dir, 1) * 16px));
+  }
+}
+
+.lightbox-photo {
+  animation: lightbox-slide 160ms var(--ease-franja-out) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lightbox-photo {
+    animation: none;
+  }
+}

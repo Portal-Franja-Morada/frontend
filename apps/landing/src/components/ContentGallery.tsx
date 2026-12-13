@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ImageLightbox } from "./ImageLightbox";
 import { OptimizedImage } from "./OptimizedImage";
 
@@ -8,13 +8,14 @@ type ContentGalleryProps = {
 };
 
 export function ContentGallery({ images, alt }: ContentGalleryProps) {
-  const [activeIndex, setActiveIndex] = useState<number | null>(null);
+  const [open, setOpen] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(0);
+  // Foto desde la que se abrió: a ella vuelve el foco al cerrar.
+  const openerRef = useRef<HTMLButtonElement | null>(null);
 
   if (images.length === 0) {
     return null;
   }
-
-  const activeImage = activeIndex === null ? null : images[activeIndex];
 
   return (
     <>
@@ -26,7 +27,11 @@ export function ContentGallery({ images, alt }: ContentGalleryProps) {
               <button
                 type="button"
                 className="block w-full overflow-hidden rounded-lg border border-franja-border"
-                onClick={() => setActiveIndex(index)}
+                onClick={(event) => {
+                  openerRef.current = event.currentTarget;
+                  setActiveIndex(index);
+                  setOpen(true);
+                }}
                 aria-label={`Ver imagen ${index + 1} de ${images.length}`}
               >
                 <OptimizedImage
@@ -41,13 +46,15 @@ export function ContentGallery({ images, alt }: ContentGalleryProps) {
         </ul>
       </section>
 
-      {activeImage ? (
-        <ImageLightbox
-          src={activeImage}
-          alt={`${alt} — imagen ${(activeIndex ?? 0) + 1}`}
-          onClose={() => setActiveIndex(null)}
-        />
-      ) : null}
+      <ImageLightbox
+        images={images}
+        index={activeIndex}
+        open={open}
+        alt={alt}
+        onIndexChange={setActiveIndex}
+        onOpenChange={setOpen}
+        finalFocus={openerRef}
+      />
     </>
   );
 }
