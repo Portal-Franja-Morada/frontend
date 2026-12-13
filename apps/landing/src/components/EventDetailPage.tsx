@@ -13,6 +13,7 @@ import { Header } from "./Header";
 import { ContentGallery } from "./ContentGallery";
 import { OptimizedImage } from "./OptimizedImage";
 import { PostMarkdown } from "./PostMarkdown";
+import { StateSwitch } from "./StateSwitch";
 import { ReadingProgress } from "./ReadingProgress";
 
 export function EventDetailPage({
@@ -62,6 +63,11 @@ export function EventDetailPage({
               <h1 className="article-title-in text-[26px] leading-[34px] font-bold text-white uppercase lg:text-[36px] lg:leading-[44px]">
                 {event.title}
               </h1>
+            ) : dataState === "cargando" ? (
+              <div
+                aria-hidden="true"
+                className="h-[34px] w-2/3 rounded bg-white/20 lg:h-[44px]"
+              />
             ) : null}
 
             <GoldCorner />
@@ -70,51 +76,58 @@ export function EventDetailPage({
 
         <div className="px-5 py-6 lg:px-20 lg:py-16">
           <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-10">
-            {dataState === "cargando" ? <ArticleSkeleton /> : null}
-            {dataState === "vacio" ? (
-              <EmptyState message="Este evento ya no está disponible." />
-            ) : null}
-            {dataState === "error" ? <ErrorState onRetry={retry} /> : null}
+            <StateSwitch state={dataState} className="flex flex-col gap-10">
+              {dataState === "cargando" ? (
+                <ArticleSkeleton kind="event" />
+              ) : null}
+              {dataState === "vacio" ? (
+                <EmptyState message="Este evento ya no está disponible." />
+              ) : null}
+              {dataState === "error" ? <ErrorState onRetry={retry} /> : null}
 
-            {dataState === "ok" && event ? (
-              <>
-                {showCalendarBanner ? <CalendarConfirmBanner /> : null}
+              {dataState === "ok" && event ? (
+                <>
+                  {showCalendarBanner ? <CalendarConfirmBanner /> : null}
 
-                <div className="flex flex-col gap-10 lg:flex-row lg:items-start">
-                  <article
-                    ref={articleRef}
-                    data-article-reveal=""
-                    className="flex w-full flex-col gap-6 lg:max-w-[880px]"
-                  >
-                    <div>
-                      <OptimizedImage
-                        src={event.image}
-                        alt={event.imageAlt}
-                        layout="detail"
-                        loading="eager"
-                        className="aspect-[880/340] h-[220px] w-full rounded-xl object-cover lg:h-[340px]"
+                  <div className="flex flex-col gap-10 lg:flex-row lg:items-start">
+                    <article
+                      ref={articleRef}
+                      data-article-reveal=""
+                      className="flex w-full flex-col gap-6 lg:max-w-[880px]"
+                    >
+                      <div>
+                        <OptimizedImage
+                          src={event.image}
+                          alt={event.imageAlt}
+                          layout="detail"
+                          loading="eager"
+                          className="aspect-[880/340] h-[220px] w-full rounded-xl object-cover lg:h-[340px]"
+                        />
+                      </div>
+
+                      <PostMarkdown content={event.description} />
+
+                      <ContentGallery
+                        images={event.gallery}
+                        alt={event.title}
                       />
-                    </div>
+                    </article>
 
-                    <PostMarkdown content={event.description} />
+                    <EventAgendaPanel
+                      event={event}
+                      onCalendarClick={() => setShowCalendarBanner(true)}
+                    />
+                  </div>
 
-                    <ContentGallery images={event.gallery} alt={event.title} />
-                  </article>
-
-                  <EventAgendaPanel
-                    event={event}
-                    onCalendarClick={() => setShowCalendarBanner(true)}
-                  />
-                </div>
-
-                <a
-                  href="/eventos"
-                  className="text-sm font-bold text-franja-morada transition-opacity hover:opacity-80"
-                >
-                  ← Volver a eventos
-                </a>
-              </>
-            ) : null}
+                  <a
+                    href="/eventos"
+                    className="text-sm font-bold text-franja-morada transition-opacity hover:opacity-80"
+                  >
+                    ← Volver a eventos
+                  </a>
+                </>
+              ) : null}
+            </StateSwitch>
           </div>
         </div>
       </main>

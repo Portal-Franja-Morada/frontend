@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import type { DataState } from "../lib/data-state";
 import { readPreviewDataState } from "../lib/data-state";
 import { loadNewsList, type NewsListInitial } from "../lib/load-public-content";
+import { withMinSkeleton } from "../lib/min-skeleton";
 import { postsRange, totalPages, visiblePageNumbers } from "../lib/pagination";
 
 type FetchStatus = "idle" | "loading" | "error" | "ok";
@@ -34,7 +35,8 @@ export function usePostsPage(initial: NewsListInitial) {
   );
 
   const load = useCallback(async () => {
-    const next = await loadNewsList(window.location.search);
+    setFetchStatus("loading");
+    const next = await withMinSkeleton(loadNewsList(window.location.search));
     if (next.redirectTo) {
       window.location.replace(next.redirectTo);
       return;

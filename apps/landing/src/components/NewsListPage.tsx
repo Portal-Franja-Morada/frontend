@@ -2,12 +2,13 @@ import { EmptyState } from "@franja/ui/components/empty-state";
 import { ErrorState } from "@franja/ui/components/error-state";
 import { usePostsPage } from "../hooks/use-posts-page";
 import type { NewsListInitial } from "../lib/load-public-content";
-import { CardGridSkeleton } from "./ContentSkeleton";
+import { ListSkeleton } from "./ContentSkeleton";
 import { Footer } from "./Footer";
 import { GoldCorner } from "./GoldCorner";
 import { Header } from "./Header";
 import { NewsCard } from "./NewsCard";
 import { NewsPagination } from "./NewsPagination";
+import { StateSwitch } from "./StateSwitch";
 
 export function NewsListPage({ initial }: { initial: NewsListInitial }) {
   const { news, dataState, page, total, pages, from, to, pageNumbers, retry } =
@@ -44,30 +45,32 @@ export function NewsListPage({ initial }: { initial: NewsListInitial }) {
               Enterate de lo que pasa en Económicas.
             </p>
 
-            {dataState === "cargando" ? <CardGridSkeleton /> : null}
-            {dataState === "vacio" ? (
-              <EmptyState message="Todavía no hay novedades cargadas" />
-            ) : null}
-            {dataState === "error" ? <ErrorState onRetry={retry} /> : null}
+            <StateSwitch state={dataState} className="flex flex-col gap-6">
+              {dataState === "cargando" ? <ListSkeleton kind="news" /> : null}
+              {dataState === "vacio" ? (
+                <EmptyState message="Todavía no hay novedades cargadas" />
+              ) : null}
+              {dataState === "error" ? <ErrorState onRetry={retry} /> : null}
 
-            {dataState === "ok" ? (
-              <>
-                <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-                  {news.map((item) => (
-                    <NewsCard key={item.slug} item={item} titleTag="h2" />
-                  ))}
-                </div>
+              {dataState === "ok" ? (
+                <>
+                  <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+                    {news.map((item) => (
+                      <NewsCard key={item.slug} item={item} titleTag="h2" />
+                    ))}
+                  </div>
 
-                <NewsPagination
-                  page={page}
-                  total={total}
-                  pages={pages}
-                  from={from}
-                  to={to}
-                  pageNumbers={pageNumbers}
-                />
-              </>
-            ) : null}
+                  <NewsPagination
+                    page={page}
+                    total={total}
+                    pages={pages}
+                    from={from}
+                    to={to}
+                    pageNumbers={pageNumbers}
+                  />
+                </>
+              ) : null}
+            </StateSwitch>
           </div>
         </div>
       </main>

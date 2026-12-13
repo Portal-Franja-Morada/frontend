@@ -13,6 +13,7 @@ import { Header } from "./Header";
 import { ContentGallery } from "./ContentGallery";
 import { OptimizedImage } from "./OptimizedImage";
 import { PostMarkdown } from "./PostMarkdown";
+import { StateSwitch } from "./StateSwitch";
 import { ReadingProgress } from "./ReadingProgress";
 
 export function NewsDetailPage({
@@ -84,6 +85,11 @@ export function NewsDetailPage({
               <h1 className="article-title-in text-[26px] leading-[34px] font-bold text-white uppercase lg:text-[36px] lg:leading-[44px]">
                 {post.title}
               </h1>
+            ) : dataState === "cargando" ? (
+              <div
+                aria-hidden="true"
+                className="h-[34px] w-2/3 rounded bg-white/20 lg:h-[44px]"
+              />
             ) : null}
 
             <GoldCorner />
@@ -92,70 +98,74 @@ export function NewsDetailPage({
 
         <div className="px-5 py-6 lg:px-60 lg:py-16">
           <div className="mx-auto flex w-full max-w-[960px] flex-col gap-6">
-            {dataState === "cargando" ? <ArticleSkeleton /> : null}
-            {dataState === "vacio" ? (
-              <EmptyState message="Esta novedad ya no está disponible." />
-            ) : null}
-            {dataState === "error" ? <ErrorState onRetry={retry} /> : null}
+            <StateSwitch state={dataState} className="flex flex-col gap-6">
+              {dataState === "cargando" ? (
+                <ArticleSkeleton kind="news" />
+              ) : null}
+              {dataState === "vacio" ? (
+                <EmptyState message="Esta novedad ya no está disponible." />
+              ) : null}
+              {dataState === "error" ? <ErrorState onRetry={retry} /> : null}
 
-            {dataState === "ok" && post ? (
-              <article
-                ref={articleRef}
-                data-article-reveal=""
-                className="flex flex-col gap-6"
-              >
-                <p className="text-xs font-bold text-franja-morada">
-                  {post.publishedAtLabel}
-                </p>
-
-                <div>
-                  <OptimizedImage
-                    src={post.image}
-                    alt={post.imageAlt}
-                    layout="detail"
-                    loading="eager"
-                    className="aspect-[960/400] h-[220px] w-full rounded-xl object-cover lg:h-[400px]"
-                  />
-                </div>
-
-                <p className="text-card-title font-bold text-franja-dark">
-                  {post.summary}
-                </p>
-
-                <PostMarkdown content={post.body} />
-
-                <ContentGallery images={post.gallery} alt={post.title} />
-
-                <div className="flex flex-col gap-4">
-                  <button
-                    type="button"
-                    onClick={() => void handleShare()}
-                    className={cn(
-                      buttonVariants({ variant: "default" }),
-                      "h-12 w-full rounded-lg bg-franja-gold px-[22px] py-3.5 text-sm font-bold text-franja-morada hover:bg-franja-gold/90 lg:w-fit",
-                    )}
-                  >
-                    Compartir novedad
-                  </button>
-                  {shareMessage ? (
-                    <p
-                      className="text-[13px] text-franja-muted"
-                      role="status"
-                      aria-live="polite"
-                    >
-                      {shareMessage}
-                    </p>
-                  ) : null}
-                </div>
-
-                <a
-                  href="/novedades"
-                  className="text-sm font-bold text-franja-morada transition-opacity hover:opacity-80"
+              {dataState === "ok" && post ? (
+                <article
+                  ref={articleRef}
+                  data-article-reveal=""
+                  className="flex flex-col gap-6"
                 >
-                  ← Volver a novedades
-                </a>
-              </article>
-            ) : null}
+                  <p className="text-xs font-bold text-franja-morada">
+                    {post.publishedAtLabel}
+                  </p>
+
+                  <div>
+                    <OptimizedImage
+                      src={post.image}
+                      alt={post.imageAlt}
+                      layout="detail"
+                      loading="eager"
+                      className="aspect-[960/400] h-[220px] w-full rounded-xl object-cover lg:h-[400px]"
+                    />
+                  </div>
+
+                  <p className="text-card-title font-bold text-franja-dark">
+                    {post.summary}
+                  </p>
+
+                  <PostMarkdown content={post.body} />
+
+                  <ContentGallery images={post.gallery} alt={post.title} />
+
+                  <div className="flex flex-col gap-4">
+                    <button
+                      type="button"
+                      onClick={() => void handleShare()}
+                      className={cn(
+                        buttonVariants({ variant: "default" }),
+                        "h-12 w-full rounded-lg bg-franja-gold px-[22px] py-3.5 text-sm font-bold text-franja-morada hover:bg-franja-gold/90 lg:w-fit",
+                      )}
+                    >
+                      Compartir novedad
+                    </button>
+                    {shareMessage ? (
+                      <p
+                        className="text-[13px] text-franja-muted"
+                        role="status"
+                        aria-live="polite"
+                      >
+                        {shareMessage}
+                      </p>
+                    ) : null}
+                  </div>
+
+                  <a
+                    href="/novedades"
+                    className="text-sm font-bold text-franja-morada transition-opacity hover:opacity-80"
+                  >
+                    ← Volver a novedades
+                  </a>
+                </article>
+              ) : null}
+            </StateSwitch>
           </div>
         </div>
       </main>

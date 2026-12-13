@@ -7,6 +7,7 @@ import {
   loadEventsList,
   type EventsListInitial,
 } from "../lib/load-public-content";
+import { withMinSkeleton } from "../lib/min-skeleton";
 import {
   listRange,
   totalListPages,
@@ -43,7 +44,8 @@ export function useEventsPage(initial: EventsListInitial) {
   );
 
   const load = useCallback(async () => {
-    const next = await loadEventsList(window.location.search);
+    setFetchStatus("loading");
+    const next = await withMinSkeleton(loadEventsList(window.location.search));
     if (next.redirectTo) {
       window.location.replace(next.redirectTo);
       return;

@@ -2,13 +2,14 @@ import { EmptyState } from "@franja/ui/components/empty-state";
 import { ErrorState } from "@franja/ui/components/error-state";
 import { useEventsPage } from "../hooks/use-events-page";
 import type { EventsListInitial } from "../lib/load-public-content";
-import { CardGridSkeleton } from "./ContentSkeleton";
+import { ListSkeleton } from "./ContentSkeleton";
 import { EventListCard } from "./EventListCard";
 import { EventsDateFilter } from "./EventsDateFilter";
 import { EventsPagination } from "./EventsPagination";
 import { Footer } from "./Footer";
 import { GoldCorner } from "./GoldCorner";
 import { Header } from "./Header";
+import { StateSwitch } from "./StateSwitch";
 
 export function EventsListPage({ initial }: { initial: EventsListInitial }) {
   const {
@@ -55,34 +56,36 @@ export function EventsListPage({ initial }: { initial: EventsListInitial }) {
               Hagamos comunidad, dentro y fuera del aula.
             </p>
 
-            {dataState === "ok" ? (
-              <EventsDateFilter periodLabel={periodLabel} />
-            ) : null}
+            <StateSwitch state={dataState} className="flex flex-col gap-6">
+              {dataState === "ok" ? (
+                <EventsDateFilter periodLabel={periodLabel} />
+              ) : null}
 
-            {dataState === "cargando" ? <CardGridSkeleton /> : null}
-            {dataState === "vacio" ? (
-              <EmptyState message="Todavía no hay eventos cargados" />
-            ) : null}
-            {dataState === "error" ? <ErrorState onRetry={retry} /> : null}
+              {dataState === "cargando" ? <ListSkeleton kind="events" /> : null}
+              {dataState === "vacio" ? (
+                <EmptyState message="Todavía no hay eventos cargados" />
+              ) : null}
+              {dataState === "error" ? <ErrorState onRetry={retry} /> : null}
 
-            {dataState === "ok" ? (
-              <>
-                <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-                  {events.map((event) => (
-                    <EventListCard key={event.slug} event={event} />
-                  ))}
-                </div>
+              {dataState === "ok" ? (
+                <>
+                  <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+                    {events.map((event) => (
+                      <EventListCard key={event.slug} event={event} />
+                    ))}
+                  </div>
 
-                <EventsPagination
-                  page={page}
-                  total={total}
-                  pages={pages}
-                  from={from}
-                  to={to}
-                  pageNumbers={pageNumbers}
-                />
-              </>
-            ) : null}
+                  <EventsPagination
+                    page={page}
+                    total={total}
+                    pages={pages}
+                    from={from}
+                    to={to}
+                    pageNumbers={pageNumbers}
+                  />
+                </>
+              ) : null}
+            </StateSwitch>
           </div>
         </div>
       </main>

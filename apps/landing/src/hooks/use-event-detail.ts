@@ -6,6 +6,7 @@ import {
   type EventDetailInitial,
   type EventDetailView,
 } from "../lib/load-public-content";
+import { withMinSkeleton } from "../lib/min-skeleton";
 import { parseEventSlugFromPathname } from "../lib/post-slug";
 
 type FetchStatus = "idle" | "loading" | "not_found" | "error" | "ok";
@@ -47,7 +48,10 @@ export function useEventDetail(initial: EventDetailInitial) {
       parseEventSlugFromPathname(window.location.pathname) ??
       initial.event?.slug ??
       "";
-    const next = await loadEventDetail(currentSlug, window.location.search);
+    setFetchStatus("loading");
+    const next = await withMinSkeleton(
+      loadEventDetail(currentSlug, window.location.search),
+    );
     setEvent(next.event);
     setFetchStatus(statusFrom(next.dataState));
     if (next.dataState === "ok") {
