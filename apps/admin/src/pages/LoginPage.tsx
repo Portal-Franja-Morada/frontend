@@ -13,6 +13,10 @@ import {
 import { ApiError, isNetworkError } from "../lib/api";
 import { authInputClassName } from "../lib/auth-form";
 import { getLandingSiteUrl } from "../lib/constants";
+import {
+  ADMIN_LOGIN_ACCOUNT_LABEL,
+  ADMIN_LOGIN_INTRO,
+} from "../lib/login-copy";
 
 type LoginErrorKind = "credentials" | "network" | "admin" | "config";
 
@@ -142,13 +146,13 @@ export function LoginPage() {
         <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-8 lg:flex-row lg:items-start lg:gap-8">
           <div className="w-full rounded-xl bg-white p-6 shadow-sm lg:max-w-[560px] lg:p-10">
             <p className="text-xs font-bold uppercase tracking-wide text-franja-morada">
-              CUENTA DE ESTUDIANTE
+              {ADMIN_LOGIN_ACCOUNT_LABEL}
             </p>
             <h2 className="mt-3 text-[26px] font-bold text-franja-dark">
               ¡Qué bueno verte de nuevo!
             </h2>
             <p className="mt-2 text-base text-franja-muted">
-              Ingresá con el email con el que creaste tu cuenta.
+              {ADMIN_LOGIN_INTRO}
             </p>
 
             <form
@@ -264,16 +268,16 @@ export function LoginPage() {
 
           <aside className="w-full rounded-2xl bg-white p-6 lg:max-w-[400px] lg:p-8">
             <h3 className="text-xl font-bold leading-snug text-franja-morada">
-              TU CUENTA TE ABRE
+              GESTIÓN DEL
               <br />
-              TODO EL PORTAL.
+              CENTRO DE ESTUDIANTES.
             </h3>
             <p className="mt-4 text-base text-franja-dark">
-              Con una sola cuenta accedés al calendario, los apuntes, las
-              permutas y los beneficios de Comunidad Morada.
+              Desde acá publicás novedades y eventos, revisás verificaciones y
+              administrás el contenido del portal.
             </p>
             <p className="mt-4 text-[13px] text-franja-muted">
-              Es gratis y es solo para estudiantes de Ciencias Económicas.
+              Acceso solo para el equipo autorizado del centro.
             </p>
           </aside>
         </div>
