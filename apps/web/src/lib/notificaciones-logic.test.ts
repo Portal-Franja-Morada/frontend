@@ -86,11 +86,12 @@ describe("shouldHideCampanitaPorEstado", () => {
 });
 
 describe("canShowNotificacionesCampanita", () => {
-  it("solo alumnos y alumnos verificados", () => {
+  it("todos los roles que usan el portal estudiantil", () => {
     expect(canShowNotificacionesCampanita("STUDENT")).toBe(true);
     expect(canShowNotificacionesCampanita("VERIFIED_STUDENT")).toBe(true);
-    expect(canShowNotificacionesCampanita("ADMIN")).toBe(false);
-    expect(canShowNotificacionesCampanita("SUPER_ADMIN")).toBe(false);
+    expect(canShowNotificacionesCampanita("ADMIN")).toBe(true);
+    expect(canShowNotificacionesCampanita("SUPER_ADMIN")).toBe(true);
+    expect(canShowNotificacionesCampanita("PUBLIC")).toBe(false);
   });
 });
 

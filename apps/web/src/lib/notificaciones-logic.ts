@@ -42,7 +42,12 @@ export function shouldHideCampanitaPorEstado(status: number): boolean {
 }
 
 export function canShowNotificacionesCampanita(rol: Role): boolean {
-  return rol === "STUDENT" || rol === "VERIFIED_STUDENT";
+  return (
+    rol === "STUDENT" ||
+    rol === "VERIFIED_STUDENT" ||
+    rol === "ADMIN" ||
+    rol === "SUPER_ADMIN"
+  );
 }
 
 export function notificacionDestinoUrl(
