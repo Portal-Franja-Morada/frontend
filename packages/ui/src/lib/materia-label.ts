@@ -34,13 +34,21 @@ export function buildMateriaNombreIndex(
   return new Map(materias.map((m) => [m.codigo, m.nombre]));
 }
 
-/** Une nombres resueltos; omite códigos sin nombre en el índice. */
+/** Resuelve el texto visible de un código; si no hay nombre, devuelve el código. */
+export function resolveMateriaDisplayLabel(
+  codigo: string,
+  index?: MateriaNombreIndex,
+): string {
+  const nombre = index?.get(codigo);
+  return nombre && nombre.length > 0 ? nombre : codigo;
+}
+
+/** Une etiquetas por código; sin nombre en el índice usa el código como último recurso. */
 export function formatCodigosComoNombres(
   codigos: ReadonlyArray<string>,
   index: MateriaNombreIndex,
 ): string {
   return codigos
-    .map((codigo) => index.get(codigo))
-    .filter((nombre): nombre is string => nombre != null && nombre.length > 0)
+    .map((codigo) => resolveMateriaDisplayLabel(codigo, index))
     .join(" · ");
 }

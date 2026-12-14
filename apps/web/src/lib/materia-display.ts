@@ -114,7 +114,7 @@ export function opcionesDelMenu(
 }
 
 export function materiaNombre(codigo: string, materias: MateriaPlan[]): string {
-  return materiaNombreEnLista(codigo, materias) ?? "esta materia";
+  return materiaNombreEnLista(codigo, materias) ?? codigo;
 }
 
 export function faltanteItem(

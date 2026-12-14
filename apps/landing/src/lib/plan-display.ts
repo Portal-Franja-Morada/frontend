@@ -23,7 +23,7 @@ export function planLabel(anio: number, vigente: boolean): string {
 }
 
 function materiaNombre(codigo: string, materias: MateriaPlan[]): string {
-  return materiaNombreEnLista(codigo, materias) ?? "esta materia";
+  return materiaNombreEnLista(codigo, materias) ?? codigo;
 }
 
 export function correlativasLabel(

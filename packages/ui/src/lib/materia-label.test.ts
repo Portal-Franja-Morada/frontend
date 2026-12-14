@@ -4,6 +4,7 @@ import {
   formatCodigosComoNombres,
   formatMateriaLabel,
   materiaNombreEnLista,
+  resolveMateriaDisplayLabel,
 } from "./materia-label";
 
 describe("formatMateriaLabel", () => {
@@ -35,14 +36,24 @@ describe("materiaNombreEnLista", () => {
   });
 });
 
+describe("resolveMateriaDisplayLabel", () => {
+  it("devuelve el nombre del índice o el código si falta", () => {
+    const index = buildMateriaNombreIndex([
+      { codigo: "P18-02", nombre: "Cálculo" },
+    ]);
+    expect(resolveMateriaDisplayLabel("P18-02", index)).toBe("Cálculo");
+    expect(resolveMateriaDisplayLabel("P18-99", index)).toBe("P18-99");
+  });
+});
+
 describe("formatCodigosComoNombres", () => {
-  it("une nombres y omite códigos sin resolver", () => {
+  it("une nombres y usa el código como último recurso", () => {
     const index = buildMateriaNombreIndex([
       { codigo: "P18-01", nombre: "Matemática" },
       { codigo: "P18-02", nombre: "Cálculo" },
     ]);
-    expect(formatCodigosComoNombres(["P18-02", "X", "P18-01"], index)).toBe(
-      "Cálculo · Matemática",
-    );
+    expect(
+      formatCodigosComoNombres(["P18-02", "P18-99", "P18-01"], index),
+    ).toBe("Cálculo · P18-99 · Matemática");
   });
 });
