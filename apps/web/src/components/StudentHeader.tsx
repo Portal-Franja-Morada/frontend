@@ -2,17 +2,24 @@ import { buttonVariants } from "@franja/ui/components/button";
 import { cn } from "@franja/ui/lib/utils";
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
+import { useAuth } from "../hooks/use-auth";
+import { canShowNotificacionesCampanita } from "../lib/notificaciones-logic";
 import { getLandingSiteUrl } from "../lib/constants";
 import {
   isStudentNavActive,
   studentHeaderNavItems,
   studentNavItems,
 } from "../lib/student-nav";
+import { NotificacionesCampanita } from "./notificaciones/NotificacionesCampanita";
 
 export function StudentHeader() {
   const [open, setOpen] = useState(false);
   const location = useLocation();
+  const { user } = useAuth();
   const landingUrl = getLandingSiteUrl();
+  const showCampanita = Boolean(
+    user && canShowNotificacionesCampanita(user.rol),
+  );
 
   return (
     <header className="border-b border-franja-border bg-white px-5 py-5.5 lg:px-8 lg:py-[22px]">
@@ -49,24 +56,29 @@ export function StudentHeader() {
             </Link>
           ))}
         </nav>
-        <a
-          href={landingUrl}
-          className={cn(
-            buttonVariants({ variant: "default" }),
-            "hidden h-11 rounded-lg bg-franja-morada px-5 text-sm font-bold text-white hover:bg-franja-morada/90 lg:inline-flex",
-          )}
-        >
-          Ver sitio
-        </a>
-        <button
-          type="button"
-          className="text-sm font-bold text-franja-morada lg:hidden"
-          onClick={() => setOpen((v) => !v)}
-          aria-expanded={open}
-          aria-controls="student-mobile-nav"
-        >
-          {open ? "Cerrar" : "☰"}
-        </button>
+        <div className="flex items-center gap-2">
+          {showCampanita ? (
+            <NotificacionesCampanita enabled={showCampanita} />
+          ) : null}
+          <a
+            href={landingUrl}
+            className={cn(
+              buttonVariants({ variant: "default" }),
+              "hidden h-11 rounded-lg bg-franja-morada px-5 text-sm font-bold text-white hover:bg-franja-morada/90 lg:inline-flex",
+            )}
+          >
+            Ver sitio
+          </a>
+          <button
+            type="button"
+            className="text-sm font-bold text-franja-morada lg:hidden"
+            onClick={() => setOpen((v) => !v)}
+            aria-expanded={open}
+            aria-controls="student-mobile-nav"
+          >
+            {open ? "Cerrar" : "☰"}
+          </button>
+        </div>
       </div>
       {open ? (
         <nav
