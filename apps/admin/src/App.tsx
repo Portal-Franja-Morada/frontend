@@ -93,7 +93,9 @@ export function App() {
         path="/reportes"
         element={
           <ProtectedRoute>
-            <ReportesPage />
+            <SuperAdminRoute>
+              <ReportesPage />
+            </SuperAdminRoute>
           </ProtectedRoute>
         }
       />
