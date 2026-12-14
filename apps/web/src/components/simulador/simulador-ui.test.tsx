@@ -88,6 +88,28 @@ describe("ListadosMaterias taller", () => {
       "Te falta el taller de Cálculo Diferencial e Integral",
     );
     expect(html).not.toContain("Te falta aprobar:");
+    expect(html).not.toContain("P26-101");
+    expect(html).toContain("P18-01");
+  });
+});
+
+describe("ListadosMaterias visibilidad", () => {
+  it("oculta el código del destino pero muestra orígenes sin nombre en el índice", () => {
+    const data = simuladorResponse({
+      reconocidas: [
+        {
+          codigo: "P26-103",
+          nombre: "Contabilidad I",
+          origenes: ["P18-06"],
+          pendienteConfirmacion: false,
+        },
+      ],
+    });
+    const html = renderToStaticMarkup(<ListadosMaterias data={data} />);
+    expect(html).toContain("Contabilidad I");
+    expect(html).not.toContain("P26-103");
+    expect(html).toContain("Origen:");
+    expect(html).toContain("P18-06");
   });
 });
 

@@ -122,22 +122,17 @@ function Bloque({
 }
 
 function FilaMateria({
-  codigo,
   nombre,
   anio,
   detalle,
 }: {
-  codigo: string;
   nombre: string;
   anio: number;
   detalle?: string;
 }) {
   return (
     <li className="flex flex-col gap-1.5 rounded-[10px] border border-franja-border bg-white p-3.5">
-      <div className="flex items-start gap-2.5 font-bold">
-        <span className="shrink-0 text-xs leading-[18px] text-franja-muted">
-          {codigo}
-        </span>
+      <div className="flex items-start justify-between gap-2.5 font-bold">
         <span className="min-w-0 flex-1 text-sm leading-5 text-franja-dark">
           {nombre}
         </span>
@@ -186,10 +181,9 @@ export function RecomendacionCard({
                   {recomendacion.oportunidadesAntesDeCambiar.map((item) => (
                     <FilaMateria
                       key={item.codigo}
-                      codigo={item.codigo}
                       nombre={item.nombre}
                       anio={item.anio}
-                      detalle={`Suma a ${item.destinoCodigo} · ${item.destinoNombre}`}
+                      detalle={`Suma a ${item.destinoNombre}`}
                     />
                   ))}
                 </Bloque>
@@ -204,7 +198,6 @@ export function RecomendacionCard({
                   {recomendacion.sinCursadoOrigen.map((item) => (
                     <FilaMateria
                       key={item.codigo}
-                      codigo={item.codigo}
                       nombre={item.nombre}
                       anio={item.anio}
                     />

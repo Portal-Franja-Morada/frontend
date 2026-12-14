@@ -288,7 +288,6 @@ function HistorialContent({
           <table className="min-w-full text-sm">
             <thead>
               <tr className="border-b border-franja-border">
-                <th className={thClass}>Código</th>
                 <th className={thClass}>Materia</th>
                 <th className={thClass}>Estado</th>
                 <th className={thClass}>Nota</th>
@@ -365,8 +364,7 @@ function RecordRow({
 
   return (
     <tr className="border-b border-franja-border last:border-0">
-      <td className="px-3 py-3 font-bold text-franja-dark">{record.codigo}</td>
-      <td className="px-3 py-3 text-franja-dark">{record.nombre}</td>
+      <td className="px-3 py-3 font-bold text-franja-dark">{record.nombre}</td>
       <td className="px-3 py-3">
         <span className={cn(historyPillClass, estadoPillClass(record.estado))}>
           {estadoLabel(record.estado)}

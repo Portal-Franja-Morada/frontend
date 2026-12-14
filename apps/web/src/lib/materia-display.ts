@@ -1,3 +1,4 @@
+import { materiaNombreEnLista } from "@franja/ui/lib/materia-label";
 import type { EstadoMateria, MateriaPlan } from "../types/curriculum";
 
 export function estadoLabel(estado: EstadoMateria | null): string {
@@ -113,7 +114,7 @@ export function opcionesDelMenu(
 }
 
 export function materiaNombre(codigo: string, materias: MateriaPlan[]): string {
-  return materias.find((m) => m.codigo === codigo)?.nombre ?? codigo;
+  return materiaNombreEnLista(codigo, materias) ?? codigo;
 }
 
 export function faltanteItem(

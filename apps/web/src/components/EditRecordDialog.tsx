@@ -61,7 +61,7 @@ export function EditRecordDialog({
               Editar {record.nombre}
             </SheetTitle>
             <SheetDescription className="mt-1 text-sm text-franja-muted">
-              {record.codigo} · importada del SIU
+              Importada del SIU
             </SheetDescription>
           </div>
           <button
