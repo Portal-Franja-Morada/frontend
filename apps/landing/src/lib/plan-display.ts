@@ -1,3 +1,4 @@
+import { materiaNombreEnLista } from "@franja/ui/lib/materia-label";
 import type { CareerItem, MateriaPlan, PlanDetalle } from "../types/curriculum";
 
 function ordinal(n: number, feminine: boolean): string {
@@ -22,7 +23,7 @@ export function planLabel(anio: number, vigente: boolean): string {
 }
 
 function materiaNombre(codigo: string, materias: MateriaPlan[]): string {
-  return materias.find((m) => m.codigo === codigo)?.nombre ?? codigo;
+  return materiaNombreEnLista(codigo, materias) ?? "esta materia";
 }
 
 export function correlativasLabel(

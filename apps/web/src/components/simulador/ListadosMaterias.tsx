@@ -1,4 +1,9 @@
+import {
+  formatCodigosComoNombres,
+  type MateriaNombreIndex,
+} from "@franja/ui/lib/materia-label";
 import { cn } from "@franja/ui/lib/utils";
+import { buildSimuladorMateriaNombreIndex } from "../../lib/simulador-materia-index";
 import type {
   SimuladorMateriaParcial,
   SimuladorMateriaReconocida,
@@ -46,17 +51,15 @@ function BadgePendiente() {
 }
 
 function FilaDeMateria({
-  codigo,
   nombre,
-  origenes,
+  origenesLabel,
   aviso,
   avisoClase,
   badge,
   pendiente = false,
 }: {
-  codigo: string;
   nombre: string;
-  origenes?: string[];
+  origenesLabel?: string;
   aviso?: string;
   avisoClase?: string;
   badge?: BadgeTipo;
@@ -64,17 +67,10 @@ function FilaDeMateria({
 }) {
   return (
     <li className="flex flex-col gap-2 rounded-[10px] border border-franja-border bg-white p-3.5">
-      <div className="flex items-start gap-2.5 font-bold">
-        <span className="shrink-0 text-xs leading-[18px] whitespace-nowrap text-franja-muted">
-          {codigo}
-        </span>
-        <span className="min-w-0 flex-1 text-sm leading-5 text-franja-dark">
-          {nombre}
-        </span>
-      </div>
-      {origenes && origenes.length > 0 ? (
+      <p className="text-sm leading-5 font-bold text-franja-dark">{nombre}</p>
+      {origenesLabel ? (
         <p className="text-[13px] leading-5 text-franja-muted">
-          Origen: {origenes.join(" · ")}
+          Origen: {origenesLabel}
         </p>
       ) : null}
       {aviso ? (
@@ -120,13 +116,23 @@ function Listado({
   );
 }
 
-function filaReconocida(m: SimuladorMateriaReconocida) {
+function origenesLabel(
+  origenes: string[],
+  index: MateriaNombreIndex,
+): string | undefined {
+  const texto = formatCodigosComoNombres(origenes, index);
+  return texto.length > 0 ? texto : undefined;
+}
+
+function filaReconocida(
+  m: SimuladorMateriaReconocida,
+  index: MateriaNombreIndex,
+) {
   return (
     <FilaDeMateria
       key={m.codigo}
-      codigo={m.codigo}
       nombre={m.nombre}
-      origenes={m.origenes}
+      origenesLabel={origenesLabel(m.origenes, index)}
       badge="completa"
       pendiente={m.pendienteConfirmacion}
     />
@@ -145,14 +151,13 @@ function avisoTaller(m: SimuladorMateriaParcial): string | undefined {
   return `Te falta el taller de ${faltantes.join(" · ")}`;
 }
 
-function filaParcial(m: SimuladorMateriaParcial) {
+function filaParcial(m: SimuladorMateriaParcial, index: MateriaNombreIndex) {
   const taller = m.motivo === "taller";
   return (
     <FilaDeMateria
       key={m.codigo}
-      codigo={m.codigo}
       nombre={m.nombre}
-      origenes={m.origenes}
+      origenesLabel={origenesLabel(m.origenes, index)}
       aviso={
         taller
           ? avisoTaller(m)
@@ -166,11 +171,12 @@ function filaParcial(m: SimuladorMateriaParcial) {
 }
 
 function filaSinReconocer(m: SimuladorMateriaSinReconocer) {
-  return <FilaDeMateria key={m.codigo} codigo={m.codigo} nombre={m.nombre} />;
+  return <FilaDeMateria key={m.codigo} nombre={m.nombre} />;
 }
 
 export function ListadosMaterias({ data }: { data: SimuladorResponse }) {
   const planDestino = data.planDestino.anio;
+  const materiaIndex = buildSimuladorMateriaNombreIndex(data);
   return (
     <section
       aria-labelledby="simulador-listados-titulo"
@@ -193,14 +199,14 @@ export function ListadosMaterias({ data }: { data: SimuladorResponse }) {
           cantidad={data.reconocidas.length}
           descripcion="Ya cubiertas con materias aprobadas de tu plan actual."
         >
-          {data.reconocidas.map(filaReconocida)}
+          {data.reconocidas.map((m) => filaReconocida(m, materiaIndex))}
         </Listado>
         <Listado
           titulo="Parciales y con taller"
           cantidad={data.parciales.length}
           descripcion="Necesitan un taller o un complemento que define la facultad."
         >
-          {data.parciales.map(filaParcial)}
+          {data.parciales.map((m) => filaParcial(m, materiaIndex))}
         </Listado>
         <Listado
           titulo="Sin reconocer"

@@ -4,6 +4,7 @@ import { LoadingState } from "@franja/ui/components/loading-state";
 import { cn } from "@franja/ui/lib/utils";
 import { StudentLayout } from "../components/StudentLayout";
 import { useApuntesPage } from "../hooks/use-apuntes-page";
+import { materiaNombreEnLista } from "@franja/ui/lib/materia-label";
 import { proveedorLabel } from "../lib/apuntes-api";
 import { anioTitulo, cuatrimestreLabel } from "../lib/apuntes-display";
 import { planLabel } from "../lib/careers-public-api";
@@ -146,6 +147,9 @@ export function ApuntesPage() {
                                 <MateriaRow
                                   key={materia.codigo}
                                   materia={materia}
+                                  todasLasMaterias={vm.data!.anios.flatMap(
+                                    (anio) => anio.materias,
+                                  )}
                                 />
                               ))}
                             </tbody>
@@ -164,17 +168,26 @@ export function ApuntesPage() {
   );
 }
 
-function MateriaRow({ materia }: { materia: ApunteMateria }) {
+function MateriaRow({
+  materia,
+  todasLasMaterias,
+}: {
+  materia: ApunteMateria;
+  todasLasMaterias: ApunteMateria[];
+}) {
   const cuatri = cuatrimestreLabel(materia.cuatrimestre);
+  const menuNombre = materia.opcionDe
+    ? materiaNombreEnLista(materia.opcionDe, todasLasMaterias)
+    : null;
+  const opcionDeTexto = menuNombre ? `Opción de ${menuNombre}` : null;
 
   return (
     <tr className="border-b border-franja-border last:border-0">
       <td className="px-3 py-3 text-franja-dark">
         <p className="font-bold">{materia.nombre}</p>
-        <p className="text-[13px] text-franja-muted">
-          {materia.codigo}
-          {materia.opcionDe ? ` · opción de ${materia.opcionDe}` : ""}
-        </p>
+        {opcionDeTexto ? (
+          <p className="text-[13px] text-franja-muted">{opcionDeTexto}</p>
+        ) : null}
       </td>
       <td className="px-3 py-3 text-franja-muted">{cuatri ?? "—"}</td>
       <td className="px-3 py-3 text-franja-muted">
