@@ -1,3 +1,9 @@
+import {
+  FRANJA_INSTAGRAM_ARIA_LABEL,
+  FRANJA_INSTAGRAM_URL,
+  footerInstagramLinkClass,
+} from "@franja/ui/lib/social-urls";
+
 export function Footer() {
   return (
     <footer className="bg-franja-morada px-5 py-8 text-white lg:px-20">
@@ -24,8 +30,11 @@ export function Footer() {
 
           <div className="flex flex-col gap-2 lg:flex-1">
             <a
-              href="#"
-              className="text-sm font-bold transition-opacity hover:opacity-80"
+              href={FRANJA_INSTAGRAM_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={FRANJA_INSTAGRAM_ARIA_LABEL}
+              className={footerInstagramLinkClass}
             >
               Instagram ↗
             </a>
