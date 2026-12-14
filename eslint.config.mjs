@@ -12,6 +12,7 @@ export default tseslint.config(
       "**/.astro/**",
       "**/.atl/**",
       "**/coverage/**",
+      "apps/web/public/sw.js",
     ],
   },
   eslint.configs.recommended,

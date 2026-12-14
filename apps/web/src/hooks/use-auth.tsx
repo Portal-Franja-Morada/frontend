@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { fetchCurrentUser, logout as logoutApi } from "../lib/auth-api";
+import { clearPushSubscriptionOnLogout } from "../lib/push-client";
 import { canUseStudentPortal, isAdminPanelRole } from "../lib/auth-roles";
 import type { AuthUser } from "../types/auth";
 
@@ -72,6 +73,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [refresh]);
 
   const logout = useCallback(async () => {
+    await clearPushSubscriptionOnLogout();
     await logoutApi();
     setUser(null);
     setStatus("anonymous");

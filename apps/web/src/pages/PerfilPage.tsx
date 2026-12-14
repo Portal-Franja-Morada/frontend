@@ -4,11 +4,13 @@ import { cn } from "@franja/ui/lib/utils";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { ImportarPlanSiuEmptyState } from "../components/ImportarPlanSiuEmptyState";
+import { PushNotificacionesSection } from "../components/push/PushNotificacionesSection";
 import { LogoutConfirmDialog } from "../components/LogoutConfirmDialog";
 import { StudentLayout } from "../components/StudentLayout";
 import { useAuth } from "../hooks/use-auth";
 import { usePerfilPage } from "../hooks/use-perfil-page";
 import { getLandingSiteUrl } from "../lib/constants";
+import { canShowNotificacionesCampanita } from "../lib/notificaciones-logic";
 import { historyPillClass } from "../lib/materia-display";
 import type { MeResponse, StudentCareer } from "../types/auth";
 
@@ -195,6 +197,9 @@ function ProfileContent({
               error={emprendedorError}
               onChange={onPerfilEmprendedorChange}
             />
+          ) : null}
+          {canShowNotificacionesCampanita(user.rol) ? (
+            <PushNotificacionesSection enabled />
           ) : null}
           <DataAndDeletionSection />
         </div>
