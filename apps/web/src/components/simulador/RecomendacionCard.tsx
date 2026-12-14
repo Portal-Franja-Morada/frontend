@@ -1,3 +1,4 @@
+import { formatMateriaLabel } from "@franja/ui/lib/materia-label";
 import { cn } from "@franja/ui/lib/utils";
 import { CalendarioPlanes } from "./CalendarioPlanes";
 import { simuladorMesLabel } from "../../lib/simulador-options";
@@ -151,6 +152,18 @@ function materiasRegularizadas(n: number): string {
   return n === 1 ? "1 materia regularizada" : `${n} materias regularizadas`;
 }
 
+function detalleReconocenDestino(item: {
+  destinoCodigo: string;
+  destinoNombre: string;
+}): string | undefined {
+  const etiqueta = formatMateriaLabel({
+    codigo: item.destinoCodigo,
+    nombre: item.destinoNombre.trim() || item.destinoCodigo,
+  });
+  if (!etiqueta) return undefined;
+  return `Te reconocen: ${etiqueta}`;
+}
+
 export function RecomendacionCard({
   recomendacion,
   planOrigen,
@@ -183,7 +196,7 @@ export function RecomendacionCard({
                       key={item.codigo}
                       nombre={item.nombre}
                       anio={item.anio}
-                      detalle={`Suma a ${item.destinoNombre}`}
+                      detalle={detalleReconocenDestino(item)}
                     />
                   ))}
                 </Bloque>
