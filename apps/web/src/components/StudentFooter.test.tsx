@@ -13,6 +13,10 @@ describe("StudentFooter", () => {
     );
     expect(html).toContain("Reportar un problema");
     expect(html).toContain("Términos y Condiciones");
+    expect(html).toContain("https://www.instagram.com/franjamoradaecounne/");
+    expect(html).toContain(
+      "Instagram de Franja Morada (se abre en una pestaña nueva)",
+    );
     expect(html).toContain("underline");
     expect(html).toContain("min-h-11");
     // el modal no está abierto: solo se ve el disparador

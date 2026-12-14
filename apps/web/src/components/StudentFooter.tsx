@@ -1,3 +1,8 @@
+import {
+  FRANJA_INSTAGRAM_ARIA_LABEL,
+  FRANJA_INSTAGRAM_URL,
+  footerInstagramLinkClass,
+} from "@franja/ui/lib/social-urls";
 import type { ReactNode } from "react";
 
 type StudentFooterProps = {
@@ -28,7 +33,15 @@ export function StudentFooter({ reportProblem }: StudentFooterProps) {
             </p>
           </div>
           <div className="flex flex-col gap-2 lg:flex-1">
-            <span className="text-sm font-bold">Instagram ↗</span>
+            <a
+              href={FRANJA_INSTAGRAM_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={FRANJA_INSTAGRAM_ARIA_LABEL}
+              className={footerInstagramLinkClass}
+            >
+              Instagram ↗
+            </a>
             <span className="text-[13px]">
               Contactá al centro de estudiantes
             </span>
