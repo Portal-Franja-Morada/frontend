@@ -4,6 +4,7 @@ import { AvancePlanCerrado } from "./AvancePlanCerrado";
 import { AvanceComparativa } from "./AvanceComparativa";
 import { CalendarioPlanes } from "./CalendarioPlanes";
 import { ListadosMaterias } from "./ListadosMaterias";
+import { RecomendacionCard } from "./RecomendacionCard";
 import { simuladorResponse } from "./simulador-fixtures";
 
 describe("ListadosMaterias", () => {
@@ -168,6 +169,35 @@ describe("ListadosMaterias visibilidad", () => {
     expect(html).not.toContain("P26-103");
     expect(html).toContain("Origen:");
     expect(html).toContain("P18-06");
+  });
+});
+
+describe("RecomendacionCard", () => {
+  it('muestra "Te reconocen:" en oportunidades antes de cambiar', () => {
+    const data = simuladorResponse({
+      recomendacion: {
+        ...simuladorResponse().recomendacion,
+        oportunidadesAntesDeCambiar: [
+          {
+            codigo: "P18-06",
+            nombre: "Fundamentos de Economía",
+            anio: 1,
+            destinoCodigo: "P26-103",
+            destinoNombre: "Contabilidad I",
+          },
+        ],
+      },
+    });
+    const html = renderToStaticMarkup(
+      <RecomendacionCard
+        recomendacion={data.recomendacion}
+        planOrigen={data.planOrigen}
+        planDestino={data.planDestino}
+      />,
+    );
+    expect(html).toContain("Te reconocen: Contabilidad I");
+    expect(html).not.toContain("Suma a");
+    expect(html).not.toContain("P26-103");
   });
 });
 
