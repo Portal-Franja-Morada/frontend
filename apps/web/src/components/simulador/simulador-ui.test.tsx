@@ -93,6 +93,64 @@ describe("ListadosMaterias taller", () => {
   });
 });
 
+describe("ListadosMaterias origenesDetalle", () => {
+  it("muestra nombres de origen con backend nuevo (1:1 y 2:1)", () => {
+    const data = simuladorResponse({
+      reconocidas: [
+        {
+          codigo: "P26-103",
+          nombre: "Contabilidad I",
+          origenes: ["P18-06"],
+          origenesDetalle: [
+            { codigo: "P18-06", nombre: "Fundamentos de Economía" },
+          ],
+          pendienteConfirmacion: false,
+        },
+      ],
+      parciales: [
+        {
+          codigo: "P26-101",
+          nombre: "Álgebra",
+          origenes: ["P18-01", "P18-02"],
+          origenesDetalle: [
+            { codigo: "P18-01", nombre: "Álgebra y Geometría Analítica" },
+            { codigo: "P18-02", nombre: "Cálculo Diferencial e Integral" },
+          ],
+          motivo: "taller",
+          faltantes: ["P18-02"],
+          faltantesDetalle: [
+            { codigo: "P18-02", nombre: "Cálculo Diferencial e Integral" },
+          ],
+          pendienteConfirmacion: false,
+        },
+      ],
+    });
+    const html = renderToStaticMarkup(<ListadosMaterias data={data} />);
+    expect(html).toContain("Origen: Fundamentos de Economía");
+    expect(html).toContain(
+      "Origen: Álgebra y Geometría Analítica · Cálculo Diferencial e Integral",
+    );
+    expect(html).not.toContain("P18-06");
+    expect(html).not.toContain("P18-01");
+  });
+
+  it("si nombre === codigo en origenesDetalle, muestra el código", () => {
+    const data = simuladorResponse({
+      reconocidas: [
+        {
+          codigo: "P26-999",
+          nombre: "Materia destino",
+          origenes: ["X-01"],
+          origenesDetalle: [{ codigo: "X-01", nombre: "X-01" }],
+          pendienteConfirmacion: false,
+        },
+      ],
+    });
+    const html = renderToStaticMarkup(<ListadosMaterias data={data} />);
+    expect(html).toContain("Origen: X-01");
+  });
+});
+
 describe("ListadosMaterias visibilidad", () => {
   it("oculta el código del destino pero muestra orígenes sin nombre en el índice", () => {
     const data = simuladorResponse({

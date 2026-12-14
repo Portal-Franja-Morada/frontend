@@ -1,9 +1,10 @@
-import {
-  formatCodigosComoNombres,
-  type MateriaNombreIndex,
-} from "@franja/ui/lib/materia-label";
+import type { MateriaNombreIndex } from "@franja/ui/lib/materia-label";
 import { cn } from "@franja/ui/lib/utils";
 import { buildSimuladorMateriaNombreIndex } from "../../lib/simulador-materia-index";
+import {
+  formatOrigenesLineLabel,
+  simuladorNecesitaIndiceOrigenes,
+} from "../../lib/simulador-origenes-display";
 import type {
   SimuladorMateriaParcial,
   SimuladorMateriaReconocida,
@@ -116,23 +117,19 @@ function Listado({
   );
 }
 
-function origenesLabel(
-  origenes: string[],
-  index: MateriaNombreIndex,
-): string | undefined {
-  const texto = formatCodigosComoNombres(origenes, index);
-  return texto.length > 0 ? texto : undefined;
-}
-
 function filaReconocida(
   m: SimuladorMateriaReconocida,
-  index: MateriaNombreIndex,
+  index: MateriaNombreIndex | undefined,
 ) {
   return (
     <FilaDeMateria
       key={m.codigo}
       nombre={m.nombre}
-      origenesLabel={origenesLabel(m.origenes, index)}
+      origenesLabel={formatOrigenesLineLabel(
+        m.origenes,
+        m.origenesDetalle,
+        index,
+      )}
       badge="completa"
       pendiente={m.pendienteConfirmacion}
     />
@@ -151,13 +148,20 @@ function avisoTaller(m: SimuladorMateriaParcial): string | undefined {
   return `Te falta el taller de ${faltantes.join(" · ")}`;
 }
 
-function filaParcial(m: SimuladorMateriaParcial, index: MateriaNombreIndex) {
+function filaParcial(
+  m: SimuladorMateriaParcial,
+  index: MateriaNombreIndex | undefined,
+) {
   const taller = m.motivo === "taller";
   return (
     <FilaDeMateria
       key={m.codigo}
       nombre={m.nombre}
-      origenesLabel={origenesLabel(m.origenes, index)}
+      origenesLabel={formatOrigenesLineLabel(
+        m.origenes,
+        m.origenesDetalle,
+        index,
+      )}
       aviso={
         taller
           ? avisoTaller(m)
@@ -176,7 +180,9 @@ function filaSinReconocer(m: SimuladorMateriaSinReconocer) {
 
 export function ListadosMaterias({ data }: { data: SimuladorResponse }) {
   const planDestino = data.planDestino.anio;
-  const materiaIndex = buildSimuladorMateriaNombreIndex(data);
+  const materiaIndex = simuladorNecesitaIndiceOrigenes(data)
+    ? buildSimuladorMateriaNombreIndex(data)
+    : undefined;
   return (
     <section
       aria-labelledby="simulador-listados-titulo"
