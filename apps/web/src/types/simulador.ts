@@ -14,10 +14,18 @@ export type SimuladorQuery = {
 
 export type SimuladorPlanRef = { carrera: string; anio: number };
 
+/** Mismo shape que SimuladorMateriaOrigenDetalleSchema del backend. */
+export type SimuladorMateriaOrigenDetalle = {
+  codigo: string;
+  nombre: string;
+};
+
 export type SimuladorMateriaReconocida = {
   codigo: string;
   nombre: string;
   origenes: string[];
+  /** Presente en backend #91+; opcional para compatibilidad con respuestas anteriores. */
+  origenesDetalle?: SimuladorMateriaOrigenDetalle[];
   pendienteConfirmacion: boolean;
 };
 
@@ -25,9 +33,10 @@ export type SimuladorMateriaParcial = {
   codigo: string;
   nombre: string;
   origenes: string[];
+  origenesDetalle?: SimuladorMateriaOrigenDetalle[];
   motivo: "parcial" | "taller";
   faltantes: string[];
-  faltantesDetalle: { codigo: string; nombre: string }[];
+  faltantesDetalle: SimuladorMateriaOrigenDetalle[];
   pendienteConfirmacion: boolean;
 };
 
