@@ -24,7 +24,8 @@ import type { AdminPost, ContentEstado, GaleriaImagen } from "../types/content";
 import { useEditorGallery } from "./use-editor-gallery";
 import { useEditorValidation } from "./use-editor-validation";
 import { useEditorImage } from "./use-editor-image";
-import { useUnsavedImageGuard } from "./use-unsaved-image-guard";
+import { isPostFormDirty } from "../lib/post-form-dirty";
+import { useBeforeUnloadGuard } from "./use-unsaved-image-guard";
 
 type PostEditorMode = "create" | "edit";
 
@@ -104,6 +105,19 @@ export function usePostEditor() {
         }
       : emptyForm,
   );
+  // Estado inicial contra el que se mide el cambio: vacío en una novedad nueva
+  // y lo que devolvió el servidor (o lo último guardado) en una edición.
+  const [initialForm, setInitialForm] = useState<FormState>(() =>
+    seeded && seeded.id === id
+      ? {
+          titulo: seeded.titulo,
+          cuerpo: seeded.cuerpo,
+          imagenUrl: seeded.imagenUrl,
+          imagenPublicId: seeded.imagenPublicId,
+        }
+      : emptyForm,
+  );
+  const [leaveDialogOpen, setLeaveDialogOpen] = useState(false);
   const [lastSavedAt, setLastSavedAt] = useState<Date | null>(
     seeded?.updatedAt ? new Date(seeded.updatedAt) : null,
   );
@@ -148,9 +162,9 @@ export function usePostEditor() {
     clearGalleryError,
   } = useEditorGallery("novedad");
 
-  const { confirmLeave } = useUnsavedImageGuard(
-    (hasUnsavedImage || hasUnsavedGallery) && !previewDataState,
-  );
+  const isDirty =
+    isPostFormDirty(form, initialForm) || hasUnsavedImage || hasUnsavedGallery;
+  useBeforeUnloadGuard(isDirty && !previewDataState);
 
   const applyImageFields = useCallback((patch: Partial<FormState>) => {
     setForm((current) => ({ ...current, ...patch }));
@@ -175,12 +189,14 @@ export function usePostEditor() {
       }
       setPostId(post.id);
       setEstado(post.estado);
-      setForm({
+      const loaded: FormState = {
         titulo: post.titulo,
         cuerpo: post.cuerpo,
         imagenUrl: post.imagenUrl,
         imagenPublicId: post.imagenPublicId,
-      });
+      };
+      setForm(loaded);
+      setInitialForm(loaded);
       setGalleryFromSaved(post.galeria ?? []);
       setLastSavedAt(new Date(post.updatedAt));
       setFetchState("ok");
@@ -281,6 +297,12 @@ export function usePostEditor() {
       const payload = buildPayload({ ...form, ...formForSave }, galeriaForSave);
       if (postId) {
         const post = await updatePost(postId, payload);
+        setInitialForm({
+          titulo: post.titulo,
+          cuerpo: post.cuerpo,
+          imagenUrl: post.imagenUrl,
+          imagenPublicId: post.imagenPublicId,
+        });
         setGalleryFromSaved(post.galeria ?? []);
         markGalleryCommitted();
         setLastSavedAt(new Date(post.updatedAt));
@@ -436,16 +458,21 @@ export function usePostEditor() {
 
   const handleCancelNavigate = useCallback(
     (event: { preventDefault: () => void }) => {
-      if (!hasUnsavedImage && !hasUnsavedGallery) {
+      if (!isDirty) {
         return;
       }
       event.preventDefault();
-      if (confirmLeave()) {
-        navigate("/novedades");
-      }
+      setLeaveDialogOpen(true);
     },
-    [confirmLeave, hasUnsavedGallery, hasUnsavedImage, navigate],
+    [isDirty],
   );
+
+  const closeLeaveDialog = useCallback(() => setLeaveDialogOpen(false), []);
+
+  const discardAndLeave = useCallback(() => {
+    setLeaveDialogOpen(false);
+    navigate("/novedades");
+  }, [navigate]);
 
   const retry = useCallback(() => {
     const url = new URL(window.location.href);
@@ -494,6 +521,9 @@ export function usePostEditor() {
     handleImageChange,
     handleClearImage,
     handleCancelNavigate,
+    leaveDialogOpen,
+    closeLeaveDialog,
+    discardAndLeave,
     retry,
     navigate,
   };
