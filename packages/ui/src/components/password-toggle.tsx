@@ -13,6 +13,7 @@ export function PasswordToggle({
   return (
     <button
       type="button"
+      data-password-toggle=""
       className="absolute top-1/2 right-1.5 flex size-8 -translate-y-1/2 items-center justify-center rounded-md text-franja-morada focus-visible:outline-2 focus-visible:outline-franja-morada"
       onClick={onToggle}
       disabled={disabled}
