@@ -260,28 +260,3 @@
   line-height: 1.5;
   color: rgb(255 255 255 / 0.92);
 }
-
-/* ---- Medidor de fuerza de contraseña ---------------------------------- */
-
-.password-meter__fill {
-  height: 100%;
-  border-radius: inherit;
-  background-color: var(--color-franja-morada);
-  transition: width 0.2s ease;
-}
-
-.password-meter__fill[data-strength="debil"] {
-  width: 33%;
-}
-.password-meter__fill[data-strength="aceptable"] {
-  width: 66%;
-}
-.password-meter__fill[data-strength="fuerte"] {
-  width: 100%;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .password-meter__fill {
-    transition: none;
-  }
-}

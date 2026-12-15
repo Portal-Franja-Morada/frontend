@@ -125,7 +125,7 @@ export function RegisterForm({ devActive, onSwitch }: RegisterFormProps) {
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (devState) {
+    if (devState || saved) {
       return;
     }
 
@@ -473,11 +473,11 @@ export function RegisterForm({ devActive, onSwitch }: RegisterFormProps) {
 
             <Button
               type="submit"
-              disabled={
-                loading || saved || !turnstileToken || !TURNSTILE_SITE_KEY
-              }
+              disabled={loading || !turnstileToken || !TURNSTILE_SITE_KEY}
+              aria-disabled={saved || undefined}
               className={cn(
                 "auth-card__submit h-12 w-full rounded-lg bg-franja-morada text-sm font-bold text-white hover:bg-franja-morada/90",
+                saved && "pointer-events-none",
               )}
             >
               {saved ? (

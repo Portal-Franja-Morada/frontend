@@ -50,6 +50,9 @@ export function ResetPasswordPage() {
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (saved) {
+      return;
+    }
     setPasswordError(null);
     setRequestError(null);
 
@@ -208,8 +211,12 @@ export function ResetPasswordPage() {
 
                     <Button
                       type="submit"
-                      disabled={loading || saved}
-                      className="h-12 w-full rounded-lg bg-franja-morada text-sm font-bold text-white hover:bg-franja-morada/90"
+                      disabled={loading}
+                      aria-disabled={saved || undefined}
+                      className={cn(
+                        "h-12 w-full rounded-lg bg-franja-morada text-sm font-bold text-white hover:bg-franja-morada/90",
+                        saved && "pointer-events-none",
+                      )}
                     >
                       {saved ? (
                         <SavedLabel />

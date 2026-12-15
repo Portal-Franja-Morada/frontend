@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import "../styles/password-meter.css";
 import {
   PASSWORD_RULES,
   passwordRulesAnnouncement,
