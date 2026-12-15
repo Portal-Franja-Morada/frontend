@@ -20,7 +20,7 @@ import {
 import { useAuth } from "../hooks/use-auth";
 import { useHistorialPage } from "../hooks/use-historial-page";
 import { careerLabel } from "../lib/careers";
-import { formatDateArgentina } from "../lib/dates";
+import { formatDateArgentina, formatDateOnly } from "../lib/dates";
 import {
   estadoLabel,
   estadoPillClass,
@@ -359,7 +359,7 @@ function RecordRow({
   const aplazosText =
     record.aplazos.length > 0 ? record.aplazos.join(", ") : "-";
   const notaText = record.nota !== null ? String(record.nota) : "-";
-  const fechaText = record.fecha ? formatDateArgentina(record.fecha) : "-";
+  const fechaText = record.fecha ? formatDateOnly(record.fecha) : "-";
   const actaText = record.acta ? `Acta ${record.acta}` : "-";
 
   return (
