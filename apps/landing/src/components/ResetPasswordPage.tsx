@@ -6,29 +6,42 @@ import {
   type FormEvent,
   useEffect,
   useId,
-  useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
 import { Footer } from "./Footer";
 import { Header } from "./Header";
 import { PasswordRules, SavedLabel } from "./PasswordRules";
 import { PASSWORD_HINT, isPasswordValid } from "../lib/auth-constants";
 import { ApiError, isNetworkError, resetPassword } from "../lib/auth-api";
-import { authInputClassName, authInputErrorClassName } from "../lib/auth-form";
+import {
+  authInputErrorClassName,
+  authPasswordInputClassName,
+} from "../lib/auth-form";
 
 function readToken(): string | null {
-  if (typeof window === "undefined") {
-    return null;
-  }
   return (
     new URLSearchParams(window.location.search).get("token")?.trim() ?? null
   );
 }
 
+const subscribeToken = () => () => {};
+const readTokenOnServer = () => undefined;
+
+/**
+ * La página es estática: el HTML se genera sin query. En el servidor y en el
+ * primer render del cliente el token es `undefined` ("todavía no se leyó"),
+ * así el HTML coincide con la hidratación y no se afirma nada del enlace.
+ */
+function useResetToken(): string | null | undefined {
+  return useSyncExternalStore(subscribeToken, readToken, readTokenOnServer);
+}
+
 export function ResetPasswordPage() {
   const passwordId = useId();
-  const token = useMemo(() => readToken(), []);
+  const token = useResetToken();
+  const tokenReady = token !== undefined;
 
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -55,6 +68,10 @@ export function ResetPasswordPage() {
     }
     setPasswordError(null);
     setRequestError(null);
+
+    if (!tokenReady) {
+      return;
+    }
 
     if (!token) {
       setRequestError("El enlace no es válido o ya venció.");
@@ -120,7 +137,7 @@ export function ResetPasswordPage() {
 
       <section className="bg-franja-surface px-5 py-10 lg:px-20 lg:py-14">
         <div className="mx-auto w-full max-w-[560px]">
-          <div className="rounded-xl bg-white p-6 shadow-sm lg:p-10">
+          <div className="min-h-[320px] rounded-xl bg-white p-6 shadow-sm lg:min-h-[328px] lg:p-10">
             {submitted ? (
               <>
                 <p className="text-base text-franja-dark">
@@ -141,7 +158,7 @@ export function ResetPasswordPage() {
                   {PASSWORD_HINT}
                 </p>
 
-                {!token ? (
+                {tokenReady && !token ? (
                   <p className="mt-6 text-sm text-franja-error">
                     El enlace no es válido o ya venció. Pedí uno nuevo desde{" "}
                     <a
@@ -157,41 +174,42 @@ export function ResetPasswordPage() {
                     className="mt-6 space-y-5"
                     onSubmit={(event) => void handleSubmit(event)}
                     noValidate
+                    aria-busy={!tokenReady}
                   >
                     <div className="space-y-2">
-                      <div className="flex items-center justify-between gap-3">
-                        <label
-                          htmlFor={passwordId}
-                          className="text-sm font-bold text-franja-dark"
-                        >
-                          Contraseña nueva
-                        </label>
+                      <label
+                        htmlFor={passwordId}
+                        className="block text-sm font-bold text-franja-dark"
+                      >
+                        Contraseña nueva
+                      </label>
+                      <div className="relative">
+                        <input
+                          id={passwordId}
+                          name="password"
+                          type={showPassword ? "text" : "password"}
+                          autoComplete="new-password"
+                          required
+                          value={password}
+                          onChange={(event) => {
+                            setPassword(event.target.value);
+                            if (passwordError) {
+                              setPasswordError(null);
+                            }
+                          }}
+                          className={cn(
+                            authPasswordInputClassName,
+                            passwordError && authInputErrorClassName,
+                          )}
+                          disabled={loading}
+                          aria-invalid={Boolean(passwordError)}
+                        />
                         <PasswordToggle
                           visible={showPassword}
                           onToggle={() => setShowPassword((value) => !value)}
                           disabled={loading}
                         />
                       </div>
-                      <input
-                        id={passwordId}
-                        name="password"
-                        type={showPassword ? "text" : "password"}
-                        autoComplete="new-password"
-                        required
-                        value={password}
-                        onChange={(event) => {
-                          setPassword(event.target.value);
-                          if (passwordError) {
-                            setPasswordError(null);
-                          }
-                        }}
-                        className={cn(
-                          authInputClassName,
-                          passwordError && authInputErrorClassName,
-                        )}
-                        disabled={loading}
-                        aria-invalid={Boolean(passwordError)}
-                      />
                       {passwordError ? (
                         <p className="text-sm text-franja-error">
                           {passwordError}

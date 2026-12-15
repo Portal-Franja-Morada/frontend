@@ -223,3 +223,9 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* El ojo de contraseña es el de @franja/ui: se oculta el nativo de Edge. */
+input[type="password"]::-ms-reveal,
+input[type="password"]::-ms-clear {
+  display: none;
+}
