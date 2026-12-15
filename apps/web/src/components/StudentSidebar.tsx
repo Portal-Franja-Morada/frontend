@@ -17,7 +17,7 @@ export function StudentSidebar({ user, onLogout }: StudentSidebarProps) {
   const showAdminPanelLink = isAdminPanelRole(user.rol);
 
   return (
-    <aside className="flex w-full shrink-0 px-5 py-8 lg:w-auto lg:px-8 lg:py-10">
+    <aside className="hidden w-full shrink-0 px-5 py-8 lg:flex lg:w-auto lg:px-8 lg:py-10">
       <div className="flex w-full flex-col gap-3 rounded-xl bg-white p-5 lg:w-56">
         <p className="text-xs font-bold uppercase tracking-wide text-franja-muted">
           Centro de
