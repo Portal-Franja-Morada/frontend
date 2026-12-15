@@ -4,5 +4,5 @@ import { NotFoundPage } from "../components/NotFoundPage";
 ---
 
 <Layout title="Página no encontrada | Franja Morada · Económicas">
-  <NotFoundPage client:load />
+  <NotFoundPage client:load currentPath={Astro.url.pathname} />
 </Layout>
