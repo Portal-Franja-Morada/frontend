@@ -24,7 +24,7 @@ export function PanelPage() {
     <AdminLayout>
       <main className="flex flex-1 flex-col gap-6 px-5 py-8 lg:px-10 lg:py-10">
         <nav aria-label="Recorrido" className="text-[13px] text-franja-muted">
-          Administración / Resumen
+          Administración / Panel de gestión
         </nav>
         <h1 className="text-[26px] font-bold text-franja-dark lg:text-[36px]">
           Panel de gestión
@@ -35,7 +35,7 @@ export function PanelPage() {
         </p>
 
         <section
-          aria-label="Resumen de gestión"
+          aria-label="Contadores de gestión"
           className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
         >
           <CounterCard
