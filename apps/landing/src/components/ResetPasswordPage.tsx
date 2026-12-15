@@ -112,10 +112,7 @@ export function ResetPasswordPage() {
 
       <section className="bg-franja-morada px-5 py-14 text-white lg:px-20 lg:py-16">
         <div className="mx-auto w-full max-w-[1280px]">
-          <p className="text-[13px] text-white/90">
-            Inicio / Restablecer contraseña
-          </p>
-          <h1 className="mt-3 text-[26px] font-bold leading-tight lg:text-[36px]">
+          <h1 className="text-[26px] font-bold leading-tight lg:text-[36px]">
             ELEGÍ UNA NUEVA CONTRASEÑA.
           </h1>
         </div>
