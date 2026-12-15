@@ -1,5 +1,8 @@
 import { Button } from "@franja/ui/components/button";
-import { FieldError } from "@franja/ui/components/field-error";
+import {
+  FieldError,
+  fieldErrorClassName,
+} from "@franja/ui/components/field-error";
 import { ValidationSummary } from "@franja/ui/components/validation-summary";
 import { authBusyMessageIfApplicable } from "@franja/ui/lib/api-error-messages";
 import {
@@ -12,7 +15,7 @@ import { type FormEvent, useId, useMemo, useState } from "react";
 import { Footer } from "./Footer";
 import { Header } from "./Header";
 import { ApiError, forgotPassword, isNetworkError } from "../lib/auth-api";
-import { authInputClassName, authInputErrorClassName } from "../lib/auth-form";
+import { authInputClassName } from "../lib/auth-form";
 import {
   EMAIL_INVALID_MESSAGE,
   isEmailComplete,
@@ -233,7 +236,7 @@ export function ForgotPasswordPage() {
                       placeholder="nombre@email.com"
                       className={cn(
                         authInputClassName,
-                        emailError && authInputErrorClassName,
+                        emailError && fieldErrorClassName,
                       )}
                       disabled={loading}
                       {...fieldErrorProps(emailErrors, emailId)}

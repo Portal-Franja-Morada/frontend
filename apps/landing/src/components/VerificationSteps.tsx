@@ -1,5 +1,8 @@
 import { Button } from "@franja/ui/components/button";
-import { FieldError } from "@franja/ui/components/field-error";
+import {
+  FieldError,
+  fieldErrorClassName,
+} from "@franja/ui/components/field-error";
 import { fieldErrorProps, focusField } from "@franja/ui/lib/field-errors";
 import { cn } from "@franja/ui/lib/utils";
 import {
@@ -278,7 +281,7 @@ export function ExceptionStep({
             className={cn(
               authInputClassName,
               errors.some((error) => error.id === nombreId) &&
-                authInputErrorClassName,
+                fieldErrorClassName,
             )}
             disabled={disabled}
             {...fieldErrorProps(errors, nombreId, `${nombreId}-hint`)}
@@ -307,7 +310,7 @@ export function ExceptionStep({
             className={cn(
               authInputClassName,
               errors.some((error) => error.id === apellidoId) &&
-                authInputErrorClassName,
+                fieldErrorClassName,
             )}
             disabled={disabled}
             {...fieldErrorProps(errors, apellidoId, `${apellidoId}-hint`)}
