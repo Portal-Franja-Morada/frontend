@@ -12,7 +12,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { authInputClassName, authInputErrorClassName } from "../lib/auth-form";
+import { authInputClassName } from "../lib/auth-form";
 import { DNI_INVALID_MESSAGE } from "../lib/dni";
 import { getNameErrors } from "../lib/name-validation";
 
@@ -94,7 +94,7 @@ export function DniStep({
           value={dni}
           onChange={(event) => onDni(event.target.value)}
           placeholder="Ej.: 45678912"
-          className={cn(authInputClassName, invalid && authInputErrorClassName)}
+          className={cn(authInputClassName, invalid && fieldErrorClassName)}
           disabled={disabled}
           aria-invalid={invalid}
           aria-describedby={`${dniId}-hint${invalid ? ` ${messageId}` : ""}`}
