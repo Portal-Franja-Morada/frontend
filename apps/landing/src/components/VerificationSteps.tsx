@@ -1,8 +1,17 @@
 import { Button } from "@franja/ui/components/button";
+import { FieldError } from "@franja/ui/components/field-error";
+import { fieldErrorProps, focusField } from "@franja/ui/lib/field-errors";
 import { cn } from "@franja/ui/lib/utils";
-import { type FormEvent, type ReactNode, useEffect, useRef } from "react";
+import {
+  type FormEvent,
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { authInputClassName, authInputErrorClassName } from "../lib/auth-form";
 import { DNI_INVALID_MESSAGE } from "../lib/dni";
+import { getNameErrors } from "../lib/name-validation";
 
 // Pasos de la verificación por DNI (ver el contrato en lib/verification-api.ts):
 // el DNI, la confirmación con el nombre del padrón y el pedido de revisión.
@@ -208,8 +217,25 @@ export function ExceptionStep({
     nombreRef.current?.focus();
   }, []);
 
+  // Los errores se calculan en cada render: se borran a medida que se completa.
+  const [attempted, setAttempted] = useState(false);
+  const errors = attempted
+    ? getNameErrors({ nombreId, apellidoId }, { nombre, apellido })
+    : [];
+
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    const found = getNameErrors({ nombreId, apellidoId }, { nombre, apellido });
+    if (found.length > 0) {
+      event.preventDefault();
+      setAttempted(true);
+      focusField(found[0]!.id);
+      return;
+    }
+    onSubmit(event);
+  };
+
   return (
-    <form onSubmit={onSubmit} className={cardClassName}>
+    <form onSubmit={handleSubmit} noValidate className={cardClassName}>
       <Eyebrow />
       <div className="flex flex-col gap-2">
         <h2 className="text-xl font-bold leading-7 text-franja-dark lg:text-[26px] lg:leading-[34px]">
@@ -249,10 +275,15 @@ export function ExceptionStep({
             maxLength={100}
             value={nombre}
             onChange={(event) => onNombre(event.target.value)}
-            className={authInputClassName}
+            className={cn(
+              authInputClassName,
+              errors.some((error) => error.id === nombreId) &&
+                authInputErrorClassName,
+            )}
             disabled={disabled}
-            aria-describedby={`${nombreId}-hint`}
+            {...fieldErrorProps(errors, nombreId, `${nombreId}-hint`)}
           />
+          <FieldError errors={errors} id={nombreId} className="mt-0" />
           <p id={`${nombreId}-hint`} className={hintClassName}>
             Poné todos tus nombres, tal como figuran en el padrón.
           </p>
@@ -273,10 +304,15 @@ export function ExceptionStep({
             maxLength={100}
             value={apellido}
             onChange={(event) => onApellido(event.target.value)}
-            className={authInputClassName}
+            className={cn(
+              authInputClassName,
+              errors.some((error) => error.id === apellidoId) &&
+                authInputErrorClassName,
+            )}
             disabled={disabled}
-            aria-describedby={`${apellidoId}-hint`}
+            {...fieldErrorProps(errors, apellidoId, `${apellidoId}-hint`)}
           />
+          <FieldError errors={errors} id={apellidoId} className="mt-0" />
           <p id={`${apellidoId}-hint`} className={hintClassName}>
             Poné todos tus apellidos, completos.
           </p>
