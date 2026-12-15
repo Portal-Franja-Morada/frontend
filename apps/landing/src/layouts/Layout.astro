@@ -5,13 +5,16 @@ import montserrat700 from "../../../../packages/ui/src/fonts/montserrat-latin-70
 
 interface Props {
   title?: string;
+  /** Sin transición hacia esta página: ya tiene su propio movimiento. */
+  noTransition?: boolean;
 }
 
-const { title = "Franja Morada · Económicas" } = Astro.props;
+const { title = "Franja Morada · Económicas", noTransition = false } =
+  Astro.props;
 ---
 
 <!doctype html>
-<html lang="es">
+<html lang="es" data-no-vt={noTransition ? "" : undefined}>
   <head>
     <meta charset="utf-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />

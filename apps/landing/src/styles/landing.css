@@ -194,3 +194,71 @@ html[data-intro="on"] .hero-stagger > * {
     animation: none;
   }
 }
+
+/* Transición entre páginas (View Transitions entre documentos). Solo con
+   movimiento permitido: con `reduce` ni siquiera se activa. Donde el
+   navegador no la soporta, la navegación es la de siempre. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+}
+
+@keyframes page-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes page-swap-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* La página sale rápido y la nueva entra un poco más lento. */
+::view-transition-old(root) {
+  animation: page-out var(--motion-fast) var(--ease-franja-out) both;
+}
+
+::view-transition-new(root) {
+  animation: page-swap-in var(--motion-base) var(--ease-franja-out) both;
+}
+
+/* El header y el footer quedan quietos: no entran ni salen con la página. */
+header {
+  view-transition-name: site-header;
+}
+
+footer {
+  view-transition-name: site-footer;
+}
+
+::view-transition-group(site-header),
+::view-transition-group(site-footer),
+::view-transition-old(site-header),
+::view-transition-new(site-header),
+::view-transition-old(site-footer),
+::view-transition-new(site-footer) {
+  animation-duration: var(--motion-base);
+  animation-timing-function: var(--ease-franja-out);
+}
+
+/* Sin transición hacia las pantallas que ya tienen su propio movimiento:
+   ingresar, registro y verificación (`data-no-vt`, ver Layout.astro) y la
+   home mientras corre la intro (`data-intro="on"`, ver IntroSphere.astro). */
+html:is([data-no-vt], [data-intro="on"])::view-transition-group(*),
+html:is([data-no-vt], [data-intro="on"])::view-transition-old(*),
+html:is([data-no-vt], [data-intro="on"])::view-transition-new(*) {
+  animation: none;
+}
+
+/* Movimiento reducido: la red global de globals.css no alcanza a los
+   pseudo-elementos de la transición, así que se apagan acá. */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
