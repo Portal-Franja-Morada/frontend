@@ -15,7 +15,10 @@ import { Header } from "./Header";
 import { PasswordRules, SavedLabel } from "./PasswordRules";
 import { PASSWORD_HINT, isPasswordValid } from "../lib/auth-constants";
 import { ApiError, isNetworkError, resetPassword } from "../lib/auth-api";
-import { authInputClassName, authInputErrorClassName } from "../lib/auth-form";
+import {
+  authInputErrorClassName,
+  authPasswordInputClassName,
+} from "../lib/auth-form";
 
 function readToken(): string | null {
   return (
@@ -174,39 +177,39 @@ export function ResetPasswordPage() {
                     aria-busy={!tokenReady}
                   >
                     <div className="space-y-2">
-                      <div className="flex items-center justify-between gap-3">
-                        <label
-                          htmlFor={passwordId}
-                          className="text-sm font-bold text-franja-dark"
-                        >
-                          Contraseña nueva
-                        </label>
+                      <label
+                        htmlFor={passwordId}
+                        className="block text-sm font-bold text-franja-dark"
+                      >
+                        Contraseña nueva
+                      </label>
+                      <div className="relative">
+                        <input
+                          id={passwordId}
+                          name="password"
+                          type={showPassword ? "text" : "password"}
+                          autoComplete="new-password"
+                          required
+                          value={password}
+                          onChange={(event) => {
+                            setPassword(event.target.value);
+                            if (passwordError) {
+                              setPasswordError(null);
+                            }
+                          }}
+                          className={cn(
+                            authPasswordInputClassName,
+                            passwordError && authInputErrorClassName,
+                          )}
+                          disabled={loading}
+                          aria-invalid={Boolean(passwordError)}
+                        />
                         <PasswordToggle
                           visible={showPassword}
                           onToggle={() => setShowPassword((value) => !value)}
                           disabled={loading}
                         />
                       </div>
-                      <input
-                        id={passwordId}
-                        name="password"
-                        type={showPassword ? "text" : "password"}
-                        autoComplete="new-password"
-                        required
-                        value={password}
-                        onChange={(event) => {
-                          setPassword(event.target.value);
-                          if (passwordError) {
-                            setPasswordError(null);
-                          }
-                        }}
-                        className={cn(
-                          authInputClassName,
-                          passwordError && authInputErrorClassName,
-                        )}
-                        disabled={loading}
-                        aria-invalid={Boolean(passwordError)}
-                      />
                       {passwordError ? (
                         <p className="text-sm text-franja-error">
                           {passwordError}

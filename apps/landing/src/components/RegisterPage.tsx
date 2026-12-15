@@ -21,7 +21,11 @@ import {
   PASSWORD_HINT,
   TERMS_VERSION,
 } from "../lib/auth-constants";
-import { authInputClassName, authInputErrorClassName } from "../lib/auth-form";
+import {
+  authInputClassName,
+  authInputErrorClassName,
+  authPasswordInputClassName,
+} from "../lib/auth-form";
 import { readRegisterDevState } from "../lib/register-dev-state";
 import {
   TURNSTILE_SITE_KEY,
@@ -272,46 +276,46 @@ export function RegisterForm({ devActive, onSwitch }: RegisterFormProps) {
             </div>
 
             <div className="space-y-2">
-              <div className="flex items-center justify-between gap-3">
-                <label
-                  htmlFor={passwordId}
-                  className="text-sm font-bold text-franja-dark"
-                >
-                  Contraseña
-                </label>
+              <label
+                htmlFor={passwordId}
+                className="block text-sm font-bold text-franja-dark"
+              >
+                Contraseña
+              </label>
+              <div className="relative">
+                <input
+                  id={passwordId}
+                  name="password"
+                  type={showPassword ? "text" : "password"}
+                  autoComplete="new-password"
+                  required
+                  value={password}
+                  onChange={(event) => {
+                    setPassword(event.target.value);
+                    if (fieldErrors.password) {
+                      setFieldErrors((current) => ({
+                        ...current,
+                        password: undefined,
+                      }));
+                    }
+                  }}
+                  placeholder="Creá una contraseña"
+                  className={cn(
+                    authPasswordInputClassName,
+                    fieldErrors.password && authInputErrorClassName,
+                  )}
+                  disabled={loading}
+                  aria-invalid={Boolean(fieldErrors.password)}
+                  aria-describedby={
+                    fieldErrors.password ? `${passwordId}-error` : passwordId
+                  }
+                />
                 <PasswordToggle
                   visible={showPassword}
                   onToggle={() => setShowPassword((value) => !value)}
                   disabled={loading}
                 />
               </div>
-              <input
-                id={passwordId}
-                name="password"
-                type={showPassword ? "text" : "password"}
-                autoComplete="new-password"
-                required
-                value={password}
-                onChange={(event) => {
-                  setPassword(event.target.value);
-                  if (fieldErrors.password) {
-                    setFieldErrors((current) => ({
-                      ...current,
-                      password: undefined,
-                    }));
-                  }
-                }}
-                placeholder="Creá una contraseña"
-                className={cn(
-                  authInputClassName,
-                  fieldErrors.password && authInputErrorClassName,
-                )}
-                disabled={loading}
-                aria-invalid={Boolean(fieldErrors.password)}
-                aria-describedby={
-                  fieldErrors.password ? `${passwordId}-error` : passwordId
-                }
-              />
               {fieldErrors.password ? (
                 <p
                   id={`${passwordId}-error`}
@@ -329,46 +333,48 @@ export function RegisterForm({ devActive, onSwitch }: RegisterFormProps) {
             </div>
 
             <div className="space-y-2">
-              <div className="flex items-center justify-between gap-3">
-                <label
-                  htmlFor={confirmId}
-                  className="text-sm font-bold text-franja-dark"
-                >
-                  Confirmar contraseña
-                </label>
+              <label
+                htmlFor={confirmId}
+                className="block text-sm font-bold text-franja-dark"
+              >
+                Confirmar contraseña
+              </label>
+              <div className="relative">
+                <input
+                  id={confirmId}
+                  name="confirmPassword"
+                  type={showConfirmPassword ? "text" : "password"}
+                  autoComplete="new-password"
+                  required
+                  value={confirmPassword}
+                  onChange={(event) => {
+                    setConfirmPassword(event.target.value);
+                    if (fieldErrors.confirmPassword) {
+                      setFieldErrors((current) => ({
+                        ...current,
+                        confirmPassword: undefined,
+                      }));
+                    }
+                  }}
+                  placeholder="Repetí la contraseña"
+                  className={cn(
+                    authPasswordInputClassName,
+                    fieldErrors.confirmPassword && authInputErrorClassName,
+                  )}
+                  disabled={loading}
+                  aria-invalid={Boolean(fieldErrors.confirmPassword)}
+                  aria-describedby={
+                    fieldErrors.confirmPassword
+                      ? `${confirmId}-error`
+                      : undefined
+                  }
+                />
                 <PasswordToggle
                   visible={showConfirmPassword}
                   onToggle={() => setShowConfirmPassword((value) => !value)}
                   disabled={loading}
                 />
               </div>
-              <input
-                id={confirmId}
-                name="confirmPassword"
-                type={showConfirmPassword ? "text" : "password"}
-                autoComplete="new-password"
-                required
-                value={confirmPassword}
-                onChange={(event) => {
-                  setConfirmPassword(event.target.value);
-                  if (fieldErrors.confirmPassword) {
-                    setFieldErrors((current) => ({
-                      ...current,
-                      confirmPassword: undefined,
-                    }));
-                  }
-                }}
-                placeholder="Repetí la contraseña"
-                className={cn(
-                  authInputClassName,
-                  fieldErrors.confirmPassword && authInputErrorClassName,
-                )}
-                disabled={loading}
-                aria-invalid={Boolean(fieldErrors.confirmPassword)}
-                aria-describedby={
-                  fieldErrors.confirmPassword ? `${confirmId}-error` : undefined
-                }
-              />
               {fieldErrors.confirmPassword ? (
                 <p
                   id={`${confirmId}-error`}
