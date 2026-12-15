@@ -1,0 +1,8 @@
+---
+import Layout from "../layouts/Layout.astro";
+import { NotFoundPage } from "../components/NotFoundPage";
+---
+
+<Layout title="Página no encontrada | Franja Morada · Económicas">
+  <NotFoundPage client:load currentPath={Astro.url.pathname} />
+</Layout>
