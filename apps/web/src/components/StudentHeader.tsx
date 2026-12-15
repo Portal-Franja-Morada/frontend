@@ -3,20 +3,29 @@ import { cn } from "@franja/ui/lib/utils";
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "../hooks/use-auth";
+import { isAdminPanelRole } from "../lib/auth-roles";
 import { canShowNotificacionesCampanita } from "../lib/notificaciones-logic";
 import { getLandingSiteUrl } from "../lib/constants";
+import { getAdminAppUrl } from "../lib/site-urls";
 import {
   isStudentNavActive,
   studentHeaderNavItems,
   studentNavItems,
 } from "../lib/student-nav";
+import { studentDisplayName } from "../lib/user-display";
 import { NotificacionesCampanita } from "./notificaciones/NotificacionesCampanita";
 
-export function StudentHeader() {
+type StudentHeaderProps = {
+  onLogout: () => void;
+};
+
+export function StudentHeader({ onLogout }: StudentHeaderProps) {
   const [open, setOpen] = useState(false);
   const location = useLocation();
   const { user } = useAuth();
   const landingUrl = getLandingSiteUrl();
+  const adminPanelUrl = getAdminAppUrl();
+  const showAdminPanelLink = Boolean(user && isAdminPanelRole(user.rol));
   const showCampanita = Boolean(
     user && canShowNotificacionesCampanita(user.rol),
   );
@@ -75,6 +84,7 @@ export function StudentHeader() {
             onClick={() => setOpen((v) => !v)}
             aria-expanded={open}
             aria-controls="student-mobile-nav"
+            aria-label={open ? "Cerrar menú" : "Abrir menú"}
           >
             {open ? "Cerrar" : "☰"}
           </button>
@@ -101,9 +111,44 @@ export function StudentHeader() {
               {item.label}
             </Link>
           ))}
-          <a href={landingUrl} className="text-sm font-bold text-franja-morada">
+          <a
+            href={landingUrl}
+            className="text-sm font-bold text-franja-morada"
+            onClick={() => setOpen(false)}
+          >
             Ver sitio
           </a>
+
+          <div className="flex flex-col gap-3 border-t border-franja-border pt-4">
+            {user ? (
+              <p className="text-[13px] font-normal leading-snug text-franja-muted">
+                {studentDisplayName(user)}
+                <br />
+                Estudiante
+              </p>
+            ) : null}
+
+            {showAdminPanelLink ? (
+              <a
+                href={adminPanelUrl}
+                className="text-sm font-bold text-franja-morada"
+                onClick={() => setOpen(false)}
+              >
+                Panel de administración
+              </a>
+            ) : null}
+
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                onLogout();
+              }}
+              className="text-left text-sm font-bold text-franja-morada"
+            >
+              Cerrar sesión
+            </button>
+          </div>
         </nav>
       ) : null}
     </header>

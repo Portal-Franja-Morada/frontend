@@ -284,7 +284,18 @@ function HistorialContent({
       </div>
 
       <section className="rounded-xl border border-franja-border bg-white p-6 lg:p-8">
-        <div className="overflow-x-auto">
+        <ul className="flex flex-col gap-3 md:hidden">
+          {data.registros.map((record) => (
+            <RecordCard
+              key={record.codigo}
+              record={record}
+              onEdit={onEdit}
+              saving={savingCodigo === record.codigo}
+            />
+          ))}
+        </ul>
+
+        <div className="hidden overflow-x-auto md:block">
           <table className="min-w-full text-sm">
             <thead>
               <tr className="border-b border-franja-border">
@@ -347,6 +358,16 @@ function ImportSummary({
   );
 }
 
+/** Textos de nota, aplazos, fecha y acta de un registro; `null` si no hay dato. */
+function recordFields(record: AcademicRecordItem) {
+  return {
+    nota: record.nota !== null ? String(record.nota) : null,
+    aplazos: record.aplazos.length > 0 ? record.aplazos.join(", ") : null,
+    fecha: record.fecha ? formatDateArgentina(record.fecha) : null,
+    acta: record.acta ? `Acta ${record.acta}` : null,
+  };
+}
+
 function RecordRow({
   record,
   onEdit,
@@ -356,11 +377,7 @@ function RecordRow({
   onEdit: (r: AcademicRecordItem) => void;
   saving: boolean;
 }) {
-  const aplazosText =
-    record.aplazos.length > 0 ? record.aplazos.join(", ") : "-";
-  const notaText = record.nota !== null ? String(record.nota) : "-";
-  const fechaText = record.fecha ? formatDateArgentina(record.fecha) : "-";
-  const actaText = record.acta ? `Acta ${record.acta}` : "-";
+  const { nota, aplazos, fecha, acta } = recordFields(record);
 
   return (
     <tr className="border-b border-franja-border last:border-0">
@@ -370,10 +387,10 @@ function RecordRow({
           {estadoLabel(record.estado)}
         </span>
       </td>
-      <td className="px-3 py-3 text-franja-muted">{notaText}</td>
-      <td className="px-3 py-3 text-franja-muted">{aplazosText}</td>
-      <td className="px-3 py-3 text-franja-muted">{fechaText}</td>
-      <td className="px-3 py-3 text-franja-muted">{actaText}</td>
+      <td className="px-3 py-3 text-franja-muted">{nota ?? "-"}</td>
+      <td className="px-3 py-3 text-franja-muted">{aplazos ?? "-"}</td>
+      <td className="px-3 py-3 text-franja-muted">{fecha ?? "-"}</td>
+      <td className="px-3 py-3 text-franja-muted">{acta ?? "-"}</td>
       <td className="px-3 py-3">
         <span className={cn(historyPillClass, origenPillClass(record.origen))}>
           {origenLabel(record.origen)}
@@ -390,6 +407,61 @@ function RecordRow({
         </button>
       </td>
     </tr>
+  );
+}
+
+/** Versión móvil de `RecordRow` (abajo de md): mismos datos, en una tarjeta. */
+function RecordCard({
+  record,
+  onEdit,
+  saving,
+}: {
+  record: AcademicRecordItem;
+  onEdit: (r: AcademicRecordItem) => void;
+  saving: boolean;
+}) {
+  const { nota, aplazos, fecha, acta } = recordFields(record);
+
+  return (
+    <li className="rounded-lg border border-franja-border p-4">
+      <div className="flex items-start justify-between gap-3">
+        <p className="min-w-0 text-sm font-bold text-franja-dark">
+          {record.nombre}
+        </p>
+        <span
+          className={cn(
+            historyPillClass,
+            "shrink-0",
+            estadoPillClass(record.estado),
+          )}
+        >
+          {estadoLabel(record.estado)}
+        </span>
+      </div>
+
+      <p className="mt-2 text-sm text-franja-muted">
+        Nota {nota ?? "-"} · Fecha {fecha ?? "-"}
+        {acta ? ` · ${acta}` : ""}
+      </p>
+
+      {aplazos ? (
+        <p className="mt-1 text-sm text-franja-muted">Aplazos: {aplazos}</p>
+      ) : null}
+
+      <div className="mt-3 flex items-center justify-between gap-3">
+        <span className={cn(historyPillClass, origenPillClass(record.origen))}>
+          {origenLabel(record.origen)}
+        </span>
+        <button
+          type="button"
+          disabled={saving}
+          onClick={() => onEdit(record)}
+          className="inline-flex h-11 items-center justify-center rounded-lg border border-franja-border bg-white px-5 text-sm font-bold text-franja-morada disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          Editar
+        </button>
+      </div>
+    </li>
   );
 }
 
