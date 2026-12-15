@@ -1,9 +1,18 @@
 import { Button } from "@franja/ui/components/button";
+import { PasswordToggle } from "@franja/ui/components/password-toggle";
 import { authBusyMessageIfApplicable } from "@franja/ui/lib/api-error-messages";
 import { cn } from "@franja/ui/lib/utils";
-import { type FormEvent, useId, useMemo, useState } from "react";
+import {
+  type FormEvent,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { Footer } from "./Footer";
 import { Header } from "./Header";
+import { PasswordRules, SavedLabel } from "./PasswordRules";
 import { PASSWORD_HINT, isPasswordValid } from "../lib/auth-constants";
 import { ApiError, isNetworkError, resetPassword } from "../lib/auth-api";
 import { authInputClassName, authInputErrorClassName } from "../lib/auth-form";
@@ -26,9 +35,24 @@ export function ResetPasswordPage() {
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [requestError, setRequestError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const submittedTimeoutRef = useRef<number | null>(null);
+
+  useEffect(
+    () => () => {
+      if (submittedTimeoutRef.current !== null) {
+        window.clearTimeout(submittedTimeoutRef.current);
+      }
+    },
+    [],
+  );
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (saved) {
+      return;
+    }
     setPasswordError(null);
     setRequestError(null);
 
@@ -45,8 +69,12 @@ export function ResetPasswordPage() {
     setLoading(true);
     try {
       await resetPassword(token, password);
-      setSubmitted(true);
+      setSaved(true);
+      submittedTimeoutRef.current = window.setTimeout(() => {
+        setSubmitted(true);
+      }, 900);
     } catch (error) {
+      setSaved(false);
       if (isNetworkError(error)) {
         setRequestError(
           "No pudimos guardar la contraseña. Probá de nuevo en unos segundos.",
@@ -84,10 +112,7 @@ export function ResetPasswordPage() {
 
       <section className="bg-franja-morada px-5 py-14 text-white lg:px-20 lg:py-16">
         <div className="mx-auto w-full max-w-[1280px]">
-          <p className="text-[13px] text-white/90">
-            Inicio / Restablecer contraseña
-          </p>
-          <h1 className="mt-3 text-[26px] font-bold leading-tight lg:text-[36px]">
+          <h1 className="text-[26px] font-bold leading-tight lg:text-[36px]">
             ELEGÍ UNA NUEVA CONTRASEÑA.
           </h1>
         </div>
@@ -134,16 +159,23 @@ export function ResetPasswordPage() {
                     noValidate
                   >
                     <div className="space-y-2">
-                      <label
-                        htmlFor={passwordId}
-                        className="text-sm font-bold text-franja-dark"
-                      >
-                        Contraseña nueva
-                      </label>
+                      <div className="flex items-center justify-between gap-3">
+                        <label
+                          htmlFor={passwordId}
+                          className="text-sm font-bold text-franja-dark"
+                        >
+                          Contraseña nueva
+                        </label>
+                        <PasswordToggle
+                          visible={showPassword}
+                          onToggle={() => setShowPassword((value) => !value)}
+                          disabled={loading}
+                        />
+                      </div>
                       <input
                         id={passwordId}
                         name="password"
-                        type="password"
+                        type={showPassword ? "text" : "password"}
                         autoComplete="new-password"
                         required
                         value={password}
@@ -165,6 +197,7 @@ export function ResetPasswordPage() {
                           {passwordError}
                         </p>
                       ) : null}
+                      <PasswordRules password={password} />
                     </div>
 
                     {requestError ? (
@@ -176,10 +209,23 @@ export function ResetPasswordPage() {
                     <Button
                       type="submit"
                       disabled={loading}
-                      className="h-12 w-full rounded-lg bg-franja-morada text-sm font-bold text-white hover:bg-franja-morada/90"
+                      aria-disabled={saved || undefined}
+                      className={cn(
+                        "h-12 w-full rounded-lg bg-franja-morada text-sm font-bold text-white hover:bg-franja-morada/90",
+                        saved && "pointer-events-none",
+                      )}
                     >
-                      {loading ? "Guardando…" : "Guardar contraseña"}
+                      {saved ? (
+                        <SavedLabel />
+                      ) : loading ? (
+                        "Guardando…"
+                      ) : (
+                        "Guardar contraseña"
+                      )}
                     </Button>
+                    <p className="sr-only" role="status" aria-live="polite">
+                      {saved ? "Contraseña guardada." : ""}
+                    </p>
                   </form>
                 )}
               </>

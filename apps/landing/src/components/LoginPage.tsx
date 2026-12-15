@@ -1,4 +1,5 @@
 import { Button } from "@franja/ui/components/button";
+import { PasswordToggle } from "@franja/ui/components/password-toggle";
 import { authBusyMessageIfApplicable } from "@franja/ui/lib/api-error-messages";
 import { cn } from "@franja/ui/lib/utils";
 import { type FormEvent, type MouseEvent, useId, useState } from "react";
@@ -6,27 +7,6 @@ import { ApiError, isNetworkError, login } from "../lib/auth-api";
 import { authInputClassName } from "../lib/auth-form";
 import { resolvePostLoginUrl } from "../lib/login-redirect";
 import { readLoginDevState } from "../lib/login-dev-state";
-
-function PasswordToggle({
-  visible,
-  onToggle,
-  disabled,
-}: {
-  visible: boolean;
-  onToggle: () => void;
-  disabled?: boolean;
-}) {
-  return (
-    <button
-      type="button"
-      className="text-[13px] text-franja-morada"
-      onClick={onToggle}
-      disabled={disabled}
-    >
-      {visible ? "Ocultar" : "Mostrar"}
-    </button>
-  );
-}
 
 function resolveErrorMessage(error: unknown): string {
   if (error instanceof ApiError) {

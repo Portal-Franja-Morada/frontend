@@ -1,11 +1,14 @@
 import { Button } from "@franja/ui/components/button";
+import { PasswordToggle } from "@franja/ui/components/password-toggle";
 import { authBusyMessageIfApplicable } from "@franja/ui/lib/api-error-messages";
 import { cn } from "@franja/ui/lib/utils";
 import {
   type FormEvent,
   type MouseEvent,
+  useEffect,
   useId,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import {
@@ -24,6 +27,7 @@ import {
   TURNSTILE_SITE_KEY,
   TURNSTILE_VERIFICATION_ERROR,
 } from "../lib/turnstile-constants";
+import { PasswordRules, SavedLabel } from "./PasswordRules";
 import { TurnstileField } from "./TurnstileField";
 
 type FieldErrors = {
@@ -31,27 +35,6 @@ type FieldErrors = {
   confirmPassword?: string;
   terms?: string;
 };
-
-function PasswordToggle({
-  visible,
-  onToggle,
-  disabled,
-}: {
-  visible: boolean;
-  onToggle: () => void;
-  disabled?: boolean;
-}) {
-  return (
-    <button
-      type="button"
-      className="text-[13px] text-franja-morada"
-      onClick={onToggle}
-      disabled={disabled}
-    >
-      {visible ? "Ocultar" : "Mostrar"}
-    </button>
-  );
-}
 
 type RegisterFormProps = {
   /** Solo la vista que abrió la página lee los estados `?estado=` de DEV. */
@@ -82,6 +65,8 @@ export function RegisterForm({ devActive, onSwitch }: RegisterFormProps) {
     devState === "terminos" ? false : devState !== null,
   );
   const [loading, setLoading] = useState(devState === "cargando");
+  const [saved, setSaved] = useState(false);
+  const redirectTimeoutRef = useRef<number | null>(null);
   const success = devState === "cuenta-creada";
   const [emailDuplicate, setEmailDuplicate] = useState(
     devState === "email-duplicado",
@@ -107,6 +92,15 @@ export function RegisterForm({ devActive, onSwitch }: RegisterFormProps) {
     return {};
   });
 
+  useEffect(
+    () => () => {
+      if (redirectTimeoutRef.current !== null) {
+        window.clearTimeout(redirectTimeoutRef.current);
+      }
+    },
+    [],
+  );
+
   const refreshTurnstileWidget = () => {
     setTurnstileToken(null);
     setTurnstileResetKey((value) => value + 1);
@@ -131,7 +125,7 @@ export function RegisterForm({ devActive, onSwitch }: RegisterFormProps) {
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (devState) {
+    if (devState || saved) {
       return;
     }
 
@@ -174,6 +168,7 @@ export function RegisterForm({ devActive, onSwitch }: RegisterFormProps) {
       });
     } catch (error) {
       setLoading(false);
+      setSaved(false);
 
       if (error instanceof ApiError && error.status === 409) {
         setEmailDuplicate(true);
@@ -222,7 +217,10 @@ export function RegisterForm({ devActive, onSwitch }: RegisterFormProps) {
       return;
     }
 
-    window.location.assign("/confirmar-email");
+    setSaved(true);
+    redirectTimeoutRef.current = window.setTimeout(() => {
+      window.location.assign("/confirmar-email");
+    }, 900);
   };
 
   return (
@@ -327,6 +325,7 @@ export function RegisterForm({ devActive, onSwitch }: RegisterFormProps) {
                   {PASSWORD_HINT}
                 </p>
               )}
+              <PasswordRules password={password} />
             </div>
 
             <div className="space-y-2">
@@ -474,13 +473,26 @@ export function RegisterForm({ devActive, onSwitch }: RegisterFormProps) {
 
             <Button
               type="submit"
-              disabled={loading || !turnstileToken || !TURNSTILE_SITE_KEY}
+              disabled={
+                (loading && !saved) || !turnstileToken || !TURNSTILE_SITE_KEY
+              }
+              aria-disabled={saved || undefined}
               className={cn(
                 "auth-card__submit h-12 w-full rounded-lg bg-franja-morada text-sm font-bold text-white hover:bg-franja-morada/90",
+                saved && "pointer-events-none",
               )}
             >
-              {loading ? "Creando cuenta…" : "Crear cuenta"}
+              {saved ? (
+                <SavedLabel />
+              ) : loading ? (
+                "Creando cuenta…"
+              ) : (
+                "Crear cuenta"
+              )}
             </Button>
+            <p className="sr-only" role="status" aria-live="polite">
+              {saved ? "Cuenta creada. Te llevamos a confirmar tu email." : ""}
+            </p>
           </form>
 
           <div className="mt-6 flex items-center gap-4">
