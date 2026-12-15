@@ -2,7 +2,6 @@ export type AuthView = "login" | "register";
 
 type AuthViewCopy = {
   path: string;
-  breadcrumb: string;
   heading: string;
   documentTitle: string;
   announcement: string;
@@ -11,14 +10,12 @@ type AuthViewCopy = {
 export const AUTH_VIEWS: Record<AuthView, AuthViewCopy> = {
   login: {
     path: "/ingresar",
-    breadcrumb: "Inicio / Ingresar",
     heading: "INGRESÁ A TU CUENTA.",
     documentTitle: "Ingresar | Franja Morada · Económicas",
     announcement: "Ingresar: formulario para entrar a tu cuenta.",
   },
   register: {
     path: "/registro",
-    breadcrumb: "Inicio / Crear cuenta",
     heading: "CREÁ TU CUENTA.",
     documentTitle: "Crear cuenta | Franja Morada · Económicas",
     announcement: "Crear cuenta: formulario de registro.",
