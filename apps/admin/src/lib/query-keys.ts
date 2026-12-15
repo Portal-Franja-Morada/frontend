@@ -20,6 +20,9 @@ export const adminQueryKeys = {
     stats: ["admin", "events", "stats"] as const,
   },
   pending: ["admin", "pending"] as const,
+  reportes: {
+    nuevos: ["admin", "reportes", "nuevos"] as const,
+  },
   apuntes: {
     careers: ["admin", "apuntes", "careers"] as const,
     plan: (carrera: string, plan: number) =>

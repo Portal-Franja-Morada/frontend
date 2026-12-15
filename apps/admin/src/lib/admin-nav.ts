@@ -7,7 +7,7 @@ export type AdminNavItem = {
 };
 
 export const adminNavItems: AdminNavItem[] = [
-  { label: "Resumen", to: "/" },
+  { label: "Panel de gestión", to: "/" },
   { label: "Novedades", to: "/novedades" },
   { label: "Eventos", to: "/eventos" },
   { label: "Pendientes", to: "/pendientes" },
