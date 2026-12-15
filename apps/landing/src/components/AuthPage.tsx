@@ -19,6 +19,9 @@ import "../styles/auth-card.css";
 
 const MOBILE_QUERY = "(max-width: 720px)";
 
+/** Ruta que no coincide con ningún ítem del menú: en acceso no se marca ninguno. */
+const NO_ACTIVE_NAV_PATH = "/acceso";
+
 type AuthPageProps = {
   initialView: AuthView;
 };
@@ -104,7 +107,7 @@ export function AuthPage({ initialView }: AuthPageProps) {
 
   return (
     <div className="flex min-h-screen flex-col bg-white">
-      <Header currentPath={copy.path} />
+      <Header currentPath={NO_ACTIVE_NAV_PATH} />
 
       <section className="bg-franja-morada px-5 py-14 text-white lg:px-20 lg:py-16">
         <div className="mx-auto w-full max-w-[1280px]">
