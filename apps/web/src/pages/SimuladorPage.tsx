@@ -9,6 +9,7 @@ import { RecomendacionCard } from "../components/simulador/RecomendacionCard";
 import { SimuladorSkeleton } from "../components/simulador/SimuladorSkeleton";
 import { StudentLayout } from "../components/StudentLayout";
 import { useAuth } from "../hooks/use-auth";
+import { useFundidoAlCambiar } from "../hooks/use-fundido-al-cambiar";
 import { useSimuladorPage } from "../hooks/use-simulador-page";
 import { careerLabel } from "../lib/careers";
 import { estadoDeError } from "../lib/simulador-estados";
@@ -56,6 +57,8 @@ export function SimuladorPage() {
   const { user } = useAuth();
   const vm = useSimuladorPage(user);
   const active = vm.careers.find((c) => c.slug === vm.carrera) ?? null;
+  // El contenedor de resultados se monta recién cuando hay datos.
+  const resultadosRef = useFundidoAlCambiar<HTMLDivElement>(vm.data);
 
   return (
     <StudentLayout>
@@ -134,6 +137,7 @@ export function SimuladorPage() {
             <EstadoAviso estado={estadoDeError(vm.error)} onRetry={vm.retry} />
           ) : vm.data ? (
             <div
+              ref={resultadosRef}
               aria-busy={vm.isUpdating}
               className={cn(
                 "flex flex-col gap-6 transition-opacity duration-(--motion-base) ease-(--ease-franja-out)",
