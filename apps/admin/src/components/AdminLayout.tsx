@@ -30,7 +30,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
       <AdminManagementHeader />
       <div className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col lg:flex-row">
         <AdminSidebar user={user} onLogout={handleLogout} />
-        <div className="flex min-w-0 flex-1 flex-col">{children}</div>
+        <div className="page-in flex min-w-0 flex-1 flex-col">{children}</div>
       </div>
       <AdminManagementFooter
         user={user}
