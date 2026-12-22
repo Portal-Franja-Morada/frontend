@@ -29,10 +29,10 @@ export function StudentLayout({ children }: StudentLayoutProps) {
 
   return (
     <div className="flex min-h-screen flex-col bg-franja-surface">
-      <StudentHeader />
+      <StudentHeader onLogout={handleLogout} />
       <div className="flex w-full flex-1 flex-col lg:flex-row">
         <StudentSidebar user={user} onLogout={handleLogout} />
-        <div className="flex min-w-0 flex-1 flex-col">{children}</div>
+        <div className="page-in flex min-w-0 flex-1 flex-col">{children}</div>
       </div>
       <StudentFooter
         reportProblem={showReportProblem ? <ReportProblemButton /> : null}
