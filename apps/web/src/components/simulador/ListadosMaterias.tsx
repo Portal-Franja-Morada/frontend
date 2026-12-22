@@ -71,6 +71,7 @@ function FilaDeMateria({
   badge,
   pendiente = false,
   nueva = false,
+  codigosDeOrigen,
 }: {
   nombre: string;
   origenesLabel?: string;
@@ -79,7 +80,14 @@ function FilaDeMateria({
   badge?: BadgeTipo;
   pendiente?: boolean;
   nueva?: boolean;
+  codigosDeOrigen?: string[];
 }) {
+  // Si no hay nombre, la etiqueta ya es el código: no se repite.
+  const codigos = codigosDeOrigen?.join(" · ");
+  const origen =
+    codigos && codigos !== origenesLabel
+      ? `Origen: ${origenesLabel} (${codigos})`
+      : `Origen: ${origenesLabel}`;
   return (
     <li
       className={cn(
@@ -91,9 +99,7 @@ function FilaDeMateria({
     >
       <p className="text-sm leading-5 font-bold text-franja-dark">{nombre}</p>
       {origenesLabel ? (
-        <p className="text-[13px] leading-5 text-franja-muted">
-          Origen: {origenesLabel}
-        </p>
+        <p className="text-xs leading-[18px] text-franja-muted">{origen}</p>
       ) : null}
       {aviso ? (
         <p className={cn("text-[13px] leading-5", avisoClase)}>{aviso}</p>
@@ -238,6 +244,7 @@ function filaReconocida(
         index,
       )}
       badge="completa"
+      codigosDeOrigen={m.origenes}
       nueva={nueva}
       pendiente={m.pendienteConfirmacion}
     />
