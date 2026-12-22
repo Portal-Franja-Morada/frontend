@@ -2,13 +2,14 @@ import { EmptyState } from "@franja/ui/components/empty-state";
 import { ErrorState } from "@franja/ui/components/error-state";
 import { LoadingState } from "@franja/ui/components/loading-state";
 import { cn } from "@franja/ui/lib/utils";
-import { useRef } from "react";
+import { useId, useRef } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { AdminLayout } from "../components/AdminLayout";
 import { CharacterCounter } from "../components/CharacterCounter";
 import { ContentActionToast } from "../components/ContentActionToast";
 import { DeleteContentDialog } from "../components/DeleteContentDialog";
 import { EditorGallerySection } from "../components/EditorGallerySection";
+import { HoldToPublishButton } from "../components/HoldToPublishButton";
 import {
   FieldError,
   fieldErrorClassName,
@@ -98,6 +99,7 @@ export function NovedadEditorPage() {
 
   const formBusy = busy || deleting;
   const actionsRef = useRef<HTMLDivElement>(null);
+  const publishHintId = useId();
   useScrollClearOfToast(actionsRef, savedToast);
   const isCreate = mode === "create";
   const heading = isCreate ? "CREAR NOVEDAD" : "EDITAR NOVEDAD";
@@ -354,16 +356,22 @@ export function NovedadEditorPage() {
 
                 <div
                   ref={actionsRef}
-                  className="mt-6 flex scroll-mb-44 flex-col gap-3 sm:flex-row sm:flex-wrap"
+                  className="mt-6 flex scroll-mb-44 flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start"
                 >
-                  <button
-                    type="button"
-                    disabled={formBusy}
-                    onClick={handlePublishClick}
-                    className="inline-flex h-12 items-center justify-center rounded-lg bg-franja-morada px-5 text-sm font-bold text-white transition-colors hover:bg-franja-morada/90 disabled:opacity-50"
-                  >
-                    {formBusy ? "Guardando…" : "Publicar novedad"}
-                  </button>
+                  <div className="flex flex-col gap-1.5">
+                    <HoldToPublishButton
+                      disabled={formBusy}
+                      busy={formBusy}
+                      onComplete={handlePublishClick}
+                      describedBy={publishHintId}
+                    />
+                    <p
+                      id={publishHintId}
+                      className="text-[13px] text-franja-muted"
+                    >
+                      Mantené apretado para publicar
+                    </p>
+                  </div>
                   <button
                     type="button"
                     disabled={formBusy}
