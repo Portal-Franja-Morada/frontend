@@ -1,6 +1,7 @@
 import { cn } from "@franja/ui/lib/utils";
 import { AvanceComparativa } from "../components/simulador/AvanceComparativa";
 import { ImportarPlanSiuEmptyState } from "../components/ImportarPlanSiuEmptyState";
+import { CompartirResumen } from "../components/simulador/CompartirResumen";
 import { AvancePlanCerrado } from "../components/simulador/AvancePlanCerrado";
 import { DisclaimerFijo } from "../components/simulador/DisclaimerFijo";
 import { EstadoAviso } from "../components/simulador/EstadoAviso";
@@ -14,6 +15,7 @@ import { useFundidoAlCambiar } from "../hooks/use-fundido-al-cambiar";
 import { useSimuladorPage } from "../hooks/use-simulador-page";
 import { careerLabel } from "../lib/careers";
 import { estadoDeError } from "../lib/simulador-estados";
+import { resumenDelSimulador } from "../lib/simulador-resumen";
 import { SIMULADOR_ANIOS, SIMULADOR_MESES } from "../lib/simulador-options";
 
 type SelectorProps = {
@@ -138,45 +140,55 @@ export function SimuladorPage() {
           ) : vm.isError ? (
             <EstadoAviso estado={estadoDeError(vm.error)} onRetry={vm.retry} />
           ) : vm.data ? (
-            <div className="relative">
-              {mostrarProgreso ? (
+            <>
+              <CompartirResumen
+                texto={resumenDelSimulador(
+                  vm.data,
+                  active ? careerLabel(active.slug) : "",
+                )}
+                deshabilitado={vm.isUpdating}
+              />
+              <div className="relative">
+                {mostrarProgreso ? (
+                  <div
+                    role="progressbar"
+                    aria-label="Cargando resultados"
+                    className="absolute inset-x-0 -top-3.5 h-1 overflow-hidden rounded-full"
+                  >
+                    <div className="simulador-progreso h-full rounded-full bg-franja-morada" />
+                  </div>
+                ) : null}
                 <div
-                  role="progressbar"
-                  aria-label="Cargando resultados"
-                  className="absolute inset-x-0 -top-3.5 h-1 overflow-hidden rounded-full"
+                  ref={resultadosRef}
+                  aria-busy={vm.isUpdating}
+                  className={cn(
+                    "flex flex-col gap-6 transition-opacity duration-(--motion-base) ease-(--ease-franja-out)",
+                    vm.isUpdating &&
+                      "opacity-60 delay-100 motion-reduce:delay-0",
+                  )}
                 >
-                  <div className="simulador-progreso h-full rounded-full bg-franja-morada" />
+                  <RecomendacionCard
+                    recomendacion={vm.data.recomendacion}
+                    planOrigen={vm.data.planOrigen}
+                    planDestino={vm.data.planDestino}
+                  />
+                  {vm.data.recomendacion.planViejoVigente ? (
+                    <AvanceComparativa
+                      planOrigen={vm.data.planOrigen}
+                      planDestino={vm.data.planDestino}
+                      avanceOrigen={vm.data.avanceOrigen}
+                      avanceDestino={vm.data.avanceDestino}
+                    />
+                  ) : (
+                    <AvancePlanCerrado
+                      planOrigen={vm.data.planOrigen}
+                      planDestino={vm.data.planDestino}
+                    />
+                  )}
+                  <ListadosMaterias data={vm.data} />
                 </div>
-              ) : null}
-              <div
-                ref={resultadosRef}
-                aria-busy={vm.isUpdating}
-                className={cn(
-                  "flex flex-col gap-6 transition-opacity duration-(--motion-base) ease-(--ease-franja-out)",
-                  vm.isUpdating && "opacity-60 delay-100 motion-reduce:delay-0",
-                )}
-              >
-                <RecomendacionCard
-                  recomendacion={vm.data.recomendacion}
-                  planOrigen={vm.data.planOrigen}
-                  planDestino={vm.data.planDestino}
-                />
-                {vm.data.recomendacion.planViejoVigente ? (
-                  <AvanceComparativa
-                    planOrigen={vm.data.planOrigen}
-                    planDestino={vm.data.planDestino}
-                    avanceOrigen={vm.data.avanceOrigen}
-                    avanceDestino={vm.data.avanceDestino}
-                  />
-                ) : (
-                  <AvancePlanCerrado
-                    planOrigen={vm.data.planOrigen}
-                    planDestino={vm.data.planDestino}
-                  />
-                )}
-                <ListadosMaterias data={vm.data} />
               </div>
-            </div>
+            </>
           ) : null}
         </div>
       </section>
