@@ -114,7 +114,6 @@ function Listado({
   descripcion,
   cambios,
   pie,
-  abiertoAlInicio = false,
   children,
 }: {
   titulo: string;
@@ -122,10 +121,9 @@ function Listado({
   descripcion: string;
   cambios: CambiosDeListado;
   pie?: React.ReactNode;
-  abiertoAlInicio?: boolean;
   children: React.ReactNode;
 }) {
-  const [abierto, setAbierto] = useState(abiertoAlInicio);
+  const [abierto, setAbierto] = useState(true);
   const panelId = useId();
   const resumen = textoDeCambios(cambios);
   const listaRef = useRef<HTMLUListElement>(null);
@@ -318,7 +316,6 @@ export function ListadosMaterias({ data }: { data: SimuladorResponse }) {
       <div className="flex flex-col items-stretch gap-4 lg:flex-row lg:items-start lg:gap-5">
         <Listado
           titulo="Reconocidas"
-          abiertoAlInicio
           cantidad={data.reconocidas.length}
           cambios={cambios.reconocidas}
           descripcion="Ya cubiertas con materias aprobadas de tu plan actual."

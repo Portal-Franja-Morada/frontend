@@ -37,14 +37,14 @@ describe("ListadosMaterias", () => {
 });
 
 describe("ListadosMaterias desplegables", () => {
-  it("arranca con reconocidas abierto y los otros dos cerrados", () => {
+  it("arranca con los tres listados abiertos", () => {
     const html = renderToStaticMarkup(
       <ListadosMaterias data={simuladorResponse()} />,
     );
     const estados = [...html.matchAll(/aria-expanded="(true|false)"/g)].map(
       (m) => m[1],
     );
-    expect(estados).toEqual(["true", "false", "false"]);
+    expect(estados).toEqual(["true", "true", "true"]);
   });
 
   it("cada listado vacío muestra su aviso en vez de una lista en blanco", () => {
