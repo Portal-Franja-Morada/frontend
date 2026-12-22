@@ -15,6 +15,7 @@ import { useFundidoAlCambiar } from "../hooks/use-fundido-al-cambiar";
 import { useSimuladorPage } from "../hooks/use-simulador-page";
 import { careerLabel } from "../lib/careers";
 import { estadoDeError } from "../lib/simulador-estados";
+import { prefiereMovimientoReducido } from "../lib/motion";
 import { resumenDelSimulador } from "../lib/simulador-resumen";
 import { SIMULADOR_ANIOS, SIMULADOR_MESES } from "../lib/simulador-options";
 
@@ -24,9 +25,18 @@ type SelectorProps = {
   value: string | number;
   onChange: (value: string) => void;
   options: { value: string | number; label: string }[];
+  /** Pulso corto sobre el control al elegir un valor. */
+  pulso?: boolean;
 };
 
-function Selector({ id, label, value, onChange, options }: SelectorProps) {
+function Selector({
+  id,
+  label,
+  value,
+  onChange,
+  options,
+  pulso = false,
+}: SelectorProps) {
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-1.5">
       <label htmlFor={id} className="text-xs font-bold text-franja-muted">
@@ -36,7 +46,19 @@ function Selector({ id, label, value, onChange, options }: SelectorProps) {
         <select
           id={id}
           value={value}
-          onChange={(event) => onChange(event.target.value)}
+          onChange={(event) => {
+            if (pulso && !prefiereMovimientoReducido()) {
+              event.target.animate(
+                [
+                  { transform: "scale(1)" },
+                  { transform: "scale(1.05)" },
+                  { transform: "scale(1)" },
+                ],
+                { duration: 240, easing: "ease-out" },
+              );
+            }
+            onChange(event.target.value);
+          }}
           className="min-h-12 w-full appearance-none rounded-lg border border-franja-border bg-white py-3 pr-9 pl-3.5 text-sm font-bold text-franja-dark focus-visible:outline-2 focus-visible:outline-franja-morada"
         >
           {options.map((option) => (
@@ -97,6 +119,7 @@ export function SimuladorPage() {
               <div className="flex gap-3">
                 <Selector
                   id="simulador-mes"
+                  pulso
                   label="MES"
                   value={vm.mes}
                   onChange={(value) =>
@@ -106,6 +129,7 @@ export function SimuladorPage() {
                 />
                 <Selector
                   id="simulador-anio"
+                  pulso
                   label="AÑO"
                   value={vm.anio}
                   onChange={(value) => vm.selectAnio(Number(value))}
