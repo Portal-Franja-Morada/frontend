@@ -4,7 +4,10 @@ import { authBusyMessageIfApplicable } from "@franja/ui/lib/api-error-messages";
 import { cn } from "@franja/ui/lib/utils";
 import { type FormEvent, type MouseEvent, useId, useState } from "react";
 import { ApiError, isNetworkError, login } from "../lib/auth-api";
-import { authInputClassName } from "../lib/auth-form";
+import {
+  authInputClassName,
+  authPasswordInputClassName,
+} from "../lib/auth-form";
 import { resolvePostLoginUrl } from "../lib/login-redirect";
 import { readLoginDevState } from "../lib/login-dev-state";
 
@@ -132,31 +135,31 @@ export function LoginForm({ devActive, onSwitch }: LoginFormProps) {
         </div>
 
         <div className="space-y-2">
-          <div className="flex items-center justify-between gap-3">
-            <label
-              htmlFor={passwordId}
-              className="text-sm font-bold text-franja-dark"
-            >
-              Contraseña
-            </label>
+          <label
+            htmlFor={passwordId}
+            className="block text-sm font-bold text-franja-dark"
+          >
+            Contraseña
+          </label>
+          <div className="relative">
+            <input
+              id={passwordId}
+              name="password"
+              type={showPassword ? "text" : "password"}
+              autoComplete="current-password"
+              required
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              placeholder="Tu contraseña"
+              className={authPasswordInputClassName}
+              disabled={loading}
+            />
             <PasswordToggle
               visible={showPassword}
               onToggle={() => setShowPassword((value) => !value)}
               disabled={loading}
             />
           </div>
-          <input
-            id={passwordId}
-            name="password"
-            type={showPassword ? "text" : "password"}
-            autoComplete="current-password"
-            required
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            placeholder="Tu contraseña"
-            className={authInputClassName}
-            disabled={loading}
-          />
         </div>
 
         <a

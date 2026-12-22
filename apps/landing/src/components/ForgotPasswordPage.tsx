@@ -1,11 +1,21 @@
 import { Button } from "@franja/ui/components/button";
+import {
+  FieldError,
+  fieldErrorClassName,
+} from "@franja/ui/components/field-error";
+import { ValidationSummary } from "@franja/ui/components/validation-summary";
 import { authBusyMessageIfApplicable } from "@franja/ui/lib/api-error-messages";
+import {
+  fieldErrorProps,
+  focusField,
+  type FieldError as FieldErrorData,
+} from "@franja/ui/lib/field-errors";
 import { cn } from "@franja/ui/lib/utils";
 import { type FormEvent, useId, useMemo, useState } from "react";
 import { Footer } from "./Footer";
 import { Header } from "./Header";
 import { ApiError, forgotPassword, isNetworkError } from "../lib/auth-api";
-import { authInputClassName, authInputErrorClassName } from "../lib/auth-form";
+import { authInputClassName } from "../lib/auth-form";
 import {
   EMAIL_INVALID_MESSAGE,
   isEmailComplete,
@@ -42,6 +52,10 @@ export function ForgotPasswordPage() {
   const [turnstileResetKey, setTurnstileResetKey] = useState(0);
   const [turnstileError, setTurnstileError] = useState<string | null>(null);
 
+  const emailErrors: FieldErrorData[] = emailError
+    ? [{ id: emailId, label: "email", message: emailError }]
+    : [];
+
   const refreshTurnstileWidget = () => {
     setTurnstileToken(null);
     setTurnstileResetKey((value) => value + 1);
@@ -70,6 +84,7 @@ export function ForgotPasswordPage() {
     const trimmed = value.trim();
     if (!isEmailComplete(trimmed)) {
       setEmailError(EMAIL_INVALID_MESSAGE);
+      focusField(emailId);
       return;
     }
 
@@ -194,6 +209,10 @@ export function ForgotPasswordPage() {
                   onSubmit={handleSubmit}
                   noValidate
                 >
+                  <ValidationSummary
+                    errors={emailErrors}
+                    title="Revisá el email"
+                  />
                   <div className="space-y-2">
                     <label
                       htmlFor={emailId}
@@ -217,28 +236,16 @@ export function ForgotPasswordPage() {
                       placeholder="nombre@email.com"
                       className={cn(
                         authInputClassName,
-                        emailError && authInputErrorClassName,
+                        emailError && fieldErrorClassName,
                       )}
                       disabled={loading}
-                      aria-invalid={Boolean(emailError)}
-                      aria-describedby={
-                        emailError ? `${emailId}-error` : undefined
-                      }
+                      {...fieldErrorProps(emailErrors, emailId)}
                     />
-                    {emailError ? (
-                      <>
-                        <p className="text-sm font-bold text-franja-dark">
-                          Revisá el email
-                        </p>
-                        <p
-                          id={`${emailId}-error`}
-                          className="text-sm text-franja-error"
-                          role="alert"
-                        >
-                          {emailError}
-                        </p>
-                      </>
-                    ) : null}
+                    <FieldError
+                      errors={emailErrors}
+                      id={emailId}
+                      className="mt-0"
+                    />
                   </div>
 
                   <TurnstileField
