@@ -1,4 +1,5 @@
 import { Button } from "@franja/ui/components/button";
+import { PasswordToggle } from "@franja/ui/components/password-toggle";
 import { authBusyMessageIfApplicable } from "@franja/ui/lib/api-error-messages";
 import { cn } from "@franja/ui/lib/utils";
 import { type FormEvent, useEffect, useId, useState } from "react";
@@ -11,7 +12,10 @@ import {
   StudentPortalRedirectError,
 } from "../lib/auth-redirect";
 import { ApiError, isNetworkError } from "../lib/api";
-import { authInputClassName } from "../lib/auth-form";
+import {
+  authInputClassName,
+  authPasswordInputClassName,
+} from "../lib/auth-form";
 import { getLandingSiteUrl } from "../lib/constants";
 import {
   ADMIN_LOGIN_ACCOUNT_LABEL,
@@ -181,34 +185,31 @@ export function LoginPage() {
               </div>
 
               <div className="space-y-2">
-                <div className="flex items-center justify-between gap-3">
-                  <label
-                    htmlFor={passwordId}
-                    className="text-sm font-bold text-franja-dark"
-                  >
-                    Contraseña
-                  </label>
-                  <button
-                    type="button"
-                    className="text-[13px] text-franja-morada"
-                    onClick={() => setShowPassword((value) => !value)}
+                <label
+                  htmlFor={passwordId}
+                  className="block text-sm font-bold text-franja-dark"
+                >
+                  Contraseña
+                </label>
+                <div className="relative">
+                  <input
+                    id={passwordId}
+                    name="password"
+                    type={showPassword ? "text" : "password"}
+                    autoComplete="current-password"
+                    required
+                    value={password}
+                    onChange={(event) => setPassword(event.target.value)}
+                    placeholder="Tu contraseña"
+                    className={authPasswordInputClassName}
                     disabled={loading}
-                  >
-                    {showPassword ? "Ocultar" : "Mostrar"}
-                  </button>
+                  />
+                  <PasswordToggle
+                    visible={showPassword}
+                    onToggle={() => setShowPassword((value) => !value)}
+                    disabled={loading}
+                  />
                 </div>
-                <input
-                  id={passwordId}
-                  name="password"
-                  type={showPassword ? "text" : "password"}
-                  autoComplete="current-password"
-                  required
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  placeholder="Tu contraseña"
-                  className={authInputClassName}
-                  disabled={loading}
-                />
               </div>
 
               <p className="text-[13px] text-franja-morada">

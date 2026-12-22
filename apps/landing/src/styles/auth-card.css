@@ -66,8 +66,14 @@
   cursor: pointer;
 }
 
-/* Foco visible por teclado. */
-.auth-card :is(a, button, input[type="checkbox"]):focus-visible {
+/* Foco visible por teclado. El ojo de contraseña (`PasswordToggle`) trae su propio
+   anillo bordó y queda afuera de esta regla. */
+.auth-card
+  :is(
+    a,
+    button:not([data-password-toggle]),
+    input[type="checkbox"]
+  ):focus-visible {
   outline: 2px solid var(--auth-gold);
   outline-offset: 2px;
 }
