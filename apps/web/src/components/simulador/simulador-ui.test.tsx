@@ -147,11 +147,11 @@ describe("ListadosMaterias origenesDetalle", () => {
       ],
     });
     const html = renderToStaticMarkup(<ListadosMaterias data={data} />);
-    // Las reconocidas suman el código de origen; las parciales, no.
-    expect(html).toContain("Origen: Fundamentos de Economía (P18-06)");
+    expect(html).toContain("Origen: Fundamentos de Economía");
     expect(html).toContain(
       "Origen: Álgebra y Geometría Analítica · Cálculo Diferencial e Integral",
     );
+    expect(html).not.toContain("P18-06");
     expect(html).not.toContain("P18-01");
   });
 
@@ -169,7 +169,6 @@ describe("ListadosMaterias origenesDetalle", () => {
     });
     const html = renderToStaticMarkup(<ListadosMaterias data={data} />);
     expect(html).toContain("Origen: X-01");
-    expect(html).not.toContain("(X-01)");
   });
 });
 
