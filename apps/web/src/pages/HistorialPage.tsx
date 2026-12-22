@@ -363,7 +363,7 @@ function recordFields(record: AcademicRecordItem) {
   return {
     nota: record.nota !== null ? String(record.nota) : null,
     aplazos: record.aplazos.length > 0 ? record.aplazos.join(", ") : null,
-    fecha: record.fecha ? formatDateArgentina(record.fecha) : null,
+    fecha: record.fecha ? formatDateOnly(record.fecha) : null,
     acta: record.acta ? `Acta ${record.acta}` : null,
   };
 }
@@ -377,7 +377,7 @@ function RecordRow({
   onEdit: (r: AcademicRecordItem) => void;
   saving: boolean;
 }) {
-
+  const { nota, aplazos, fecha, acta } = recordFields(record);
 
   return (
     <tr className="border-b border-franja-border last:border-0">
