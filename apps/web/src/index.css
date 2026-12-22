@@ -38,3 +38,26 @@
     animation: none;
   }
 }
+
+/* Barra de progreso indeterminada del simulador (pages/SimuladorPage.tsx). */
+@keyframes simulador-progreso {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}
+
+.simulador-progreso {
+  width: 33%;
+  animation: simulador-progreso 1.1s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Quieta y entera: avisa que está cargando sin moverse. */
+  .simulador-progreso {
+    width: 100%;
+    animation: none;
+  }
+}

@@ -9,6 +9,7 @@ import { RecomendacionCard } from "../components/simulador/RecomendacionCard";
 import { SimuladorSkeleton } from "../components/simulador/SimuladorSkeleton";
 import { StudentLayout } from "../components/StudentLayout";
 import { useAuth } from "../hooks/use-auth";
+import { useDemorado } from "../hooks/use-demorado";
 import { useFundidoAlCambiar } from "../hooks/use-fundido-al-cambiar";
 import { useSimuladorPage } from "../hooks/use-simulador-page";
 import { careerLabel } from "../lib/careers";
@@ -57,6 +58,7 @@ export function SimuladorPage() {
   const { user } = useAuth();
   const vm = useSimuladorPage(user);
   const active = vm.careers.find((c) => c.slug === vm.carrera) ?? null;
+  const mostrarProgreso = useDemorado(vm.isUpdating, 300);
   // El contenedor de resultados se monta recién cuando hay datos.
   const resultadosRef = useFundidoAlCambiar<HTMLDivElement>(vm.data);
 
@@ -136,33 +138,44 @@ export function SimuladorPage() {
           ) : vm.isError ? (
             <EstadoAviso estado={estadoDeError(vm.error)} onRetry={vm.retry} />
           ) : vm.data ? (
-            <div
-              ref={resultadosRef}
-              aria-busy={vm.isUpdating}
-              className={cn(
-                "flex flex-col gap-6 transition-opacity duration-(--motion-base) ease-(--ease-franja-out)",
-                vm.isUpdating && "opacity-60 delay-100 motion-reduce:delay-0",
-              )}
-            >
-              <RecomendacionCard
-                recomendacion={vm.data.recomendacion}
-                planOrigen={vm.data.planOrigen}
-                planDestino={vm.data.planDestino}
-              />
-              {vm.data.recomendacion.planViejoVigente ? (
-                <AvanceComparativa
-                  planOrigen={vm.data.planOrigen}
-                  planDestino={vm.data.planDestino}
-                  avanceOrigen={vm.data.avanceOrigen}
-                  avanceDestino={vm.data.avanceDestino}
-                />
-              ) : (
-                <AvancePlanCerrado
+            <div className="relative">
+              {mostrarProgreso ? (
+                <div
+                  role="progressbar"
+                  aria-label="Cargando resultados"
+                  className="absolute inset-x-0 -top-3.5 h-1 overflow-hidden rounded-full"
+                >
+                  <div className="simulador-progreso h-full rounded-full bg-franja-morada" />
+                </div>
+              ) : null}
+              <div
+                ref={resultadosRef}
+                aria-busy={vm.isUpdating}
+                className={cn(
+                  "flex flex-col gap-6 transition-opacity duration-(--motion-base) ease-(--ease-franja-out)",
+                  vm.isUpdating && "opacity-60 delay-100 motion-reduce:delay-0",
+                )}
+              >
+                <RecomendacionCard
+                  recomendacion={vm.data.recomendacion}
                   planOrigen={vm.data.planOrigen}
                   planDestino={vm.data.planDestino}
                 />
-              )}
-              <ListadosMaterias data={vm.data} />
+                {vm.data.recomendacion.planViejoVigente ? (
+                  <AvanceComparativa
+                    planOrigen={vm.data.planOrigen}
+                    planDestino={vm.data.planDestino}
+                    avanceOrigen={vm.data.avanceOrigen}
+                    avanceDestino={vm.data.avanceDestino}
+                  />
+                ) : (
+                  <AvancePlanCerrado
+                    planOrigen={vm.data.planOrigen}
+                    planDestino={vm.data.planDestino}
+                  />
+                )}
+                <ListadosMaterias data={vm.data} />
+              </div>
             </div>
           ) : null}
         </div>
