@@ -20,7 +20,7 @@ import {
 import { useAuth } from "../hooks/use-auth";
 import { useHistorialPage } from "../hooks/use-historial-page";
 import { careerLabel } from "../lib/careers";
-import { formatDateArgentina } from "../lib/dates";
+import { formatDateArgentina, formatDateOnly } from "../lib/dates";
 import {
   estadoLabel,
   estadoPillClass,
@@ -363,7 +363,7 @@ function recordFields(record: AcademicRecordItem) {
   return {
     nota: record.nota !== null ? String(record.nota) : null,
     aplazos: record.aplazos.length > 0 ? record.aplazos.join(", ") : null,
-    fecha: record.fecha ? formatDateArgentina(record.fecha) : null,
+    fecha: record.fecha ? formatDateOnly(record.fecha) : null,
     acta: record.acta ? `Acta ${record.acta}` : null,
   };
 }
