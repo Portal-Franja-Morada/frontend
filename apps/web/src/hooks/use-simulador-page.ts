@@ -50,6 +50,8 @@ export function useSimuladorPage(user: MeResponse | null) {
     sinCarrera,
     data: query.data ?? null,
     isLoading: !sinCarrera && query.isPending,
+    /** Se ve el resultado anterior mientras llega el de la nueva selección. */
+    isUpdating: query.isPlaceholderData,
     isError: query.isError && (!query.data || query.isPlaceholderData),
     error: query.error,
     retry: () => void query.refetch(),

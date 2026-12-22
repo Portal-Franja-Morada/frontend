@@ -1,3 +1,4 @@
+import { cn } from "@franja/ui/lib/utils";
 import { AvanceComparativa } from "../components/simulador/AvanceComparativa";
 import { ImportarPlanSiuEmptyState } from "../components/ImportarPlanSiuEmptyState";
 import { AvancePlanCerrado } from "../components/simulador/AvancePlanCerrado";
@@ -132,7 +133,13 @@ export function SimuladorPage() {
           ) : vm.isError ? (
             <EstadoAviso estado={estadoDeError(vm.error)} onRetry={vm.retry} />
           ) : vm.data ? (
-            <>
+            <div
+              aria-busy={vm.isUpdating}
+              className={cn(
+                "flex flex-col gap-6 transition-opacity duration-(--motion-base) ease-(--ease-franja-out)",
+                vm.isUpdating && "opacity-60 delay-100 motion-reduce:delay-0",
+              )}
+            >
               <RecomendacionCard
                 recomendacion={vm.data.recomendacion}
                 planOrigen={vm.data.planOrigen}
@@ -152,7 +159,7 @@ export function SimuladorPage() {
                 />
               )}
               <ListadosMaterias data={vm.data} />
-            </>
+            </div>
           ) : null}
         </div>
       </section>
