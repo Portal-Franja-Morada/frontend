@@ -23,6 +23,7 @@ import {
 } from "../components/PostEditorOverlays";
 import { PostEditorPreview } from "../components/PostEditorPreview";
 import { PostStatusBadge } from "../components/PostStatusBadge";
+import { UnsavedChangesDialog } from "../components/UnsavedChangesDialog";
 import { useDeleteContent } from "../hooks/use-delete-content";
 import { usePostEditor } from "../hooks/use-post-editor";
 import { useScrollClearOfToast } from "../hooks/use-scroll-clear-of-toast";
@@ -64,6 +65,9 @@ export function NovedadEditorPage() {
     handleImageChange,
     handleClearImage,
     handleCancelNavigate,
+    leaveDialogOpen,
+    closeLeaveDialog,
+    discardAndLeave,
     galleryError,
     galleryItems,
     galleryPreviewUrls,
@@ -416,6 +420,13 @@ export function NovedadEditorPage() {
           busy={formBusy}
           onCancel={() => setUiState(null)}
           onConfirm={() => void handlePublishConfirm()}
+        />
+      ) : null}
+
+      {leaveDialogOpen ? (
+        <UnsavedChangesDialog
+          onKeepEditing={closeLeaveDialog}
+          onDiscard={discardAndLeave}
         />
       ) : null}
 
