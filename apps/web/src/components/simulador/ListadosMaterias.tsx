@@ -1,12 +1,13 @@
 import type { MateriaNombreIndex } from "@franja/ui/lib/materia-label";
 import { cn } from "@franja/ui/lib/utils";
-import { useId, useState } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import { useVistaAnterior } from "../../hooks/use-vista-anterior";
 import {
   cambiosDeListado,
   textoDeCambios,
   type CambiosDeListado,
 } from "../../lib/simulador-cambios";
+import { prefiereMovimientoReducido } from "../../lib/motion";
 import { buildSimuladorMateriaNombreIndex } from "../../lib/simulador-materia-index";
 import {
   formatOrigenesLineLabel,
@@ -18,6 +19,10 @@ import type {
   SimuladorMateriaSinReconocer,
   SimuladorResponse,
 } from "../../types/simulador";
+const ENTRE_FILAS_MS = 40;
+// En listas largas, desde acá las filas entran juntas.
+const MAXIMO_ESCALONES = 10;
+
 type BadgeTipo = "completa" | "parcial" | "taller";
 
 const BADGE: Record<BadgeTipo, { texto: string; clase: string }> = {
@@ -123,6 +128,30 @@ function Listado({
   const [abierto, setAbierto] = useState(abiertoAlInicio);
   const panelId = useId();
   const resumen = textoDeCambios(cambios);
+  const listaRef = useRef<HTMLUListElement>(null);
+  // Solo al desplegar a mano: lo que ya arranca abierto no se anima.
+  const desplegado = useRef(false);
+
+  useLayoutEffect(() => {
+    if (!abierto || !desplegado.current || prefiereMovimientoReducido()) return;
+    const animaciones = Array.from(
+      listaRef.current?.children ?? [],
+      (fila, i) =>
+        fila.animate(
+          [
+            { opacity: 0, transform: "translateY(8px)" },
+            { opacity: 1, transform: "translateY(0)" },
+          ],
+          {
+            duration: 200,
+            delay: Math.min(i, MAXIMO_ESCALONES) * ENTRE_FILAS_MS,
+            easing: "ease-out",
+            fill: "backwards",
+          },
+        ),
+    );
+    return () => animaciones.forEach((animacion) => animacion.cancel());
+  }, [abierto]);
   return (
     <section className="flex min-w-0 flex-1 flex-col gap-3 rounded-xl border border-franja-border bg-white p-4 lg:p-5">
       <h3 className="text-sm leading-5 font-bold text-franja-dark">
@@ -130,7 +159,10 @@ function Listado({
           type="button"
           aria-expanded={abierto}
           aria-controls={panelId}
-          onClick={() => setAbierto((valor) => !valor)}
+          onClick={() => {
+            desplegado.current = true;
+            setAbierto((valor) => !valor);
+          }}
           className="flex min-h-11 w-full items-center gap-2 rounded-lg text-left focus-visible:outline-2 focus-visible:outline-franja-morada"
         >
           <span>{titulo}</span>
@@ -176,7 +208,9 @@ function Listado({
       >
         <div className="min-h-0 overflow-hidden">
           {cantidad > 0 ? (
-            <ul className="flex flex-col gap-3">{children}</ul>
+            <ul ref={listaRef} className="flex flex-col gap-3">
+              {children}
+            </ul>
           ) : (
             <p className="rounded-[10px] bg-franja-surface p-3.5 text-[13px] leading-5 text-franja-muted">
               No hay materias en esta categoría.
