@@ -1,4 +1,5 @@
 import { cn } from "@franja/ui/lib/utils";
+import { useNumeroAnimado } from "../../hooks/use-numero-animado";
 import type { SimuladorAvance, SimuladorPlanRef } from "../../types/simulador";
 
 // El backend manda `porcentaje` de 0 a 100 (2 decimales); el diseño lo muestra
@@ -8,6 +9,21 @@ function formatPorcentaje(porcentaje: number): string {
     minimumFractionDigits: 1,
     maximumFractionDigits: 1,
   })} %`;
+}
+
+function Creditos({
+  creditos,
+}: {
+  creditos: NonNullable<SimuladorAvance["creditos"]>;
+}) {
+  const aprobadas = Math.round(useNumeroAnimado(creditos.aprobadas));
+  const total = Math.round(useNumeroAnimado(creditos.total));
+  const porcentaje = useNumeroAnimado(creditos.porcentaje);
+  return (
+    <p className="text-[13px] leading-5 text-franja-dark">
+      {aprobadas} de {total} créditos ({formatPorcentaje(porcentaje)})
+    </p>
+  );
 }
 
 function TarjetaDeAvance({
@@ -21,10 +37,14 @@ function TarjetaDeAvance({
 }) {
   const { aprobadas, total, porcentaje } = avance.materias;
   const ancho = Math.min(100, Math.max(0, porcentaje));
+  const aprobadasVisibles = Math.round(useNumeroAnimado(aprobadas));
+  const totalVisible = Math.round(useNumeroAnimado(total));
+  const porcentajeVisible = useNumeroAnimado(porcentaje);
+  const escala = Math.min(1, Math.max(0, porcentajeVisible / 100));
   return (
     <div
       className={cn(
-        "flex min-w-0 flex-1 flex-col gap-2 rounded-[10px] p-4",
+        "flex min-w-0 flex-1 flex-col gap-2 rounded-[10px] p-4 tabular-nums",
         destacada
           ? "border border-franja-morada bg-franja-rose"
           : "bg-franja-surface",
@@ -44,7 +64,7 @@ function TarjetaDeAvance({
           destacada ? "text-franja-morada" : "text-franja-dark",
         )}
       >
-        {formatPorcentaje(porcentaje)}
+        {formatPorcentaje(porcentajeVisible)}
       </p>
       <div
         role="progressbar"
@@ -56,21 +76,16 @@ function TarjetaDeAvance({
       >
         <div
           className={cn(
-            "h-full rounded-[3px]",
+            "h-full w-full origin-left",
             destacada ? "bg-franja-morada" : "bg-franja-muted",
           )}
-          style={{ width: `${ancho}%` }}
+          style={{ transform: `scaleX(${escala})` }}
         />
       </div>
       <p className="text-[13px] leading-5 text-franja-dark">
-        {aprobadas} de {total} materias aprobadas
+        {aprobadasVisibles} de {totalVisible} materias aprobadas
       </p>
-      {avance.creditos ? (
-        <p className="text-[13px] leading-5 text-franja-dark">
-          {avance.creditos.aprobadas} de {avance.creditos.total} créditos (
-          {formatPorcentaje(avance.creditos.porcentaje)})
-        </p>
-      ) : null}
+      {avance.creditos ? <Creditos creditos={avance.creditos} /> : null}
     </div>
   );
 }

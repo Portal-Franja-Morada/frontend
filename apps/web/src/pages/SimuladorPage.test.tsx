@@ -17,6 +17,7 @@ vi.mock("../hooks/use-simulador-page", () => ({
     sinCarrera: true,
     data: null,
     isLoading: false,
+    isUpdating: false,
     isError: false,
     error: null,
     retry: () => undefined,

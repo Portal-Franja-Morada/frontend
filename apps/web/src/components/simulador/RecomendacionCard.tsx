@@ -9,6 +9,9 @@ import type {
 
 type Tipo = SimuladorRecomendacion["tipo"];
 
+const TRANSICION_COLOR =
+  "transition-colors duration-(--motion-slow) ease-(--ease-franja-in-out)";
+
 // Texto de interfaz por tipo (lo define el diseño, no el backend). `titulo` y
 // `motivo` sí vienen del backend y se muestran tal cual llegan.
 const TIPO_STYLE: Record<
@@ -59,33 +62,61 @@ function RecomendacionEncabezado({
     <div
       className={cn(
         "flex flex-col gap-3 border-l-[6px] py-6 pr-6 pl-5 lg:flex-row lg:gap-4",
+        TRANSICION_COLOR,
         style.contenedor,
       )}
     >
       <div
         className={cn(
-          "flex size-12 shrink-0 items-center justify-center rounded-full",
+          "relative flex size-12 shrink-0 items-center justify-center rounded-full",
+          TRANSICION_COLOR,
           style.chapa,
         )}
       >
-        <img src={style.icono} alt="" width={22} height={22} />
+        {/* Los tres íconos apilados, para fundir uno en otro. */}
+        {(Object.keys(TIPO_STYLE) as Tipo[]).map((tipo) => (
+          <img
+            key={tipo}
+            src={TIPO_STYLE[tipo].icono}
+            alt=""
+            width={22}
+            height={22}
+            className={cn(
+              "absolute transition-opacity duration-(--motion-slow)",
+              tipo !== recomendacion.tipo && "opacity-0",
+            )}
+          />
+        ))}
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-2">
-        <p className={cn("text-xs leading-[18px] font-bold", style.texto)}>
+        <p
+          className={cn(
+            "text-xs leading-[18px] font-bold",
+            TRANSICION_COLOR,
+            style.texto,
+          )}
+        >
           RECOMENDACIÓN ·{" "}
           {simuladorMesLabel(recomendacion.mesEvaluado).toUpperCase()}{" "}
           {recomendacion.anioEvaluado}
         </p>
-        <p className={cn("text-xs leading-[18px] font-bold", style.texto)}>
+        <p
+          className={cn(
+            "text-xs leading-[18px] font-bold",
+            TRANSICION_COLOR,
+            style.texto,
+          )}
+        >
           {style.etiqueta}
         </p>
-        <h2 className={cn("leading-7", style.titulo)}>
+        <h2 className={cn("leading-7", TRANSICION_COLOR, style.titulo)}>
           {recomendacion.titulo}
         </h2>
         <p
           className={cn(
             "text-base leading-[26px]",
-            claro ? "text-franja-dark" : "",
+            TRANSICION_COLOR,
+            claro ? "text-franja-dark" : "text-white",
           )}
         >
           {recomendacion.motivo}

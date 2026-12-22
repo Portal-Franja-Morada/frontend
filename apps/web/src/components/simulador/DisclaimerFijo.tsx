@@ -1,9 +1,12 @@
 import { useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 
 /**
  * Barra fija abajo, siempre visible mientras hay un texto para mostrar.
  * Reserva su alto como padding del body para no tapar el pie de la página.
  * `texto` es el `disclaimer` del backend, tal cual llega.
+ * Va en el body: dentro de la página, el `transform` de `.page-in` la
+ * descolocaría mientras dura la entrada.
  */
 export function DisclaimerFijo({ texto }: { texto: string | null }) {
   const ref = useRef<HTMLElement>(null);
@@ -28,7 +31,7 @@ export function DisclaimerFijo({ texto }: { texto: string | null }) {
   if (!texto) {
     return null;
   }
-  return (
+  return createPortal(
     <aside
       ref={ref}
       aria-label="Aviso legal"
@@ -43,6 +46,7 @@ export function DisclaimerFijo({ texto }: { texto: string | null }) {
       <p className="min-w-0 flex-1 text-[13px] leading-5 font-semibold text-franja-dark">
         {texto}
       </p>
-    </aside>
+    </aside>,
+    document.body,
   );
 }

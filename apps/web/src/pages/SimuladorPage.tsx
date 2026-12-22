@@ -1,5 +1,7 @@
+import { cn } from "@franja/ui/lib/utils";
 import { AvanceComparativa } from "../components/simulador/AvanceComparativa";
 import { ImportarPlanSiuEmptyState } from "../components/ImportarPlanSiuEmptyState";
+import { CompartirResumen } from "../components/simulador/CompartirResumen";
 import { AvancePlanCerrado } from "../components/simulador/AvancePlanCerrado";
 import { DisclaimerFijo } from "../components/simulador/DisclaimerFijo";
 import { EstadoAviso } from "../components/simulador/EstadoAviso";
@@ -8,9 +10,13 @@ import { RecomendacionCard } from "../components/simulador/RecomendacionCard";
 import { SimuladorSkeleton } from "../components/simulador/SimuladorSkeleton";
 import { StudentLayout } from "../components/StudentLayout";
 import { useAuth } from "../hooks/use-auth";
+import { useDemorado } from "../hooks/use-demorado";
+import { useFundidoAlCambiar } from "../hooks/use-fundido-al-cambiar";
 import { useSimuladorPage } from "../hooks/use-simulador-page";
 import { careerLabel } from "../lib/careers";
 import { estadoDeError } from "../lib/simulador-estados";
+import { prefiereMovimientoReducido } from "../lib/motion";
+import { resumenDelSimulador } from "../lib/simulador-resumen";
 import { SIMULADOR_ANIOS, SIMULADOR_MESES } from "../lib/simulador-options";
 
 type SelectorProps = {
@@ -19,9 +25,18 @@ type SelectorProps = {
   value: string | number;
   onChange: (value: string) => void;
   options: { value: string | number; label: string }[];
+  /** Pulso corto sobre el control al elegir un valor. */
+  pulso?: boolean;
 };
 
-function Selector({ id, label, value, onChange, options }: SelectorProps) {
+function Selector({
+  id,
+  label,
+  value,
+  onChange,
+  options,
+  pulso = false,
+}: SelectorProps) {
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-1.5">
       <label htmlFor={id} className="text-xs font-bold text-franja-muted">
@@ -31,7 +46,19 @@ function Selector({ id, label, value, onChange, options }: SelectorProps) {
         <select
           id={id}
           value={value}
-          onChange={(event) => onChange(event.target.value)}
+          onChange={(event) => {
+            if (pulso && !prefiereMovimientoReducido()) {
+              event.target.animate(
+                [
+                  { transform: "scale(1)" },
+                  { transform: "scale(1.05)" },
+                  { transform: "scale(1)" },
+                ],
+                { duration: 240, easing: "ease-out" },
+              );
+            }
+            onChange(event.target.value);
+          }}
           className="min-h-12 w-full appearance-none rounded-lg border border-franja-border bg-white py-3 pr-9 pl-3.5 text-sm font-bold text-franja-dark focus-visible:outline-2 focus-visible:outline-franja-morada"
         >
           {options.map((option) => (
@@ -55,6 +82,9 @@ export function SimuladorPage() {
   const { user } = useAuth();
   const vm = useSimuladorPage(user);
   const active = vm.careers.find((c) => c.slug === vm.carrera) ?? null;
+  const mostrarProgreso = useDemorado(vm.isUpdating, 300);
+  // El contenedor de resultados se monta recién cuando hay datos.
+  const resultadosRef = useFundidoAlCambiar<HTMLDivElement>(vm.data);
 
   return (
     <StudentLayout>
@@ -89,6 +119,7 @@ export function SimuladorPage() {
               <div className="flex gap-3">
                 <Selector
                   id="simulador-mes"
+                  pulso
                   label="MES"
                   value={vm.mes}
                   onChange={(value) =>
@@ -98,6 +129,7 @@ export function SimuladorPage() {
                 />
                 <Selector
                   id="simulador-anio"
+                  pulso
                   label="AÑO"
                   value={vm.anio}
                   onChange={(value) => vm.selectAnio(Number(value))}
@@ -133,25 +165,53 @@ export function SimuladorPage() {
             <EstadoAviso estado={estadoDeError(vm.error)} onRetry={vm.retry} />
           ) : vm.data ? (
             <>
-              <RecomendacionCard
-                recomendacion={vm.data.recomendacion}
-                planOrigen={vm.data.planOrigen}
-                planDestino={vm.data.planDestino}
+              <CompartirResumen
+                texto={resumenDelSimulador(
+                  vm.data,
+                  active ? careerLabel(active.slug) : "",
+                )}
+                deshabilitado={vm.isUpdating}
               />
-              {vm.data.recomendacion.planViejoVigente ? (
-                <AvanceComparativa
-                  planOrigen={vm.data.planOrigen}
-                  planDestino={vm.data.planDestino}
-                  avanceOrigen={vm.data.avanceOrigen}
-                  avanceDestino={vm.data.avanceDestino}
-                />
-              ) : (
-                <AvancePlanCerrado
-                  planOrigen={vm.data.planOrigen}
-                  planDestino={vm.data.planDestino}
-                />
-              )}
-              <ListadosMaterias data={vm.data} />
+              <div className="relative">
+                {mostrarProgreso ? (
+                  <div
+                    role="progressbar"
+                    aria-label="Cargando resultados"
+                    className="absolute inset-x-0 -top-3.5 h-1 overflow-hidden rounded-full"
+                  >
+                    <div className="simulador-progreso h-full rounded-full bg-franja-morada" />
+                  </div>
+                ) : null}
+                <div
+                  ref={resultadosRef}
+                  aria-busy={vm.isUpdating}
+                  className={cn(
+                    "flex flex-col gap-6 transition-opacity duration-(--motion-base) ease-(--ease-franja-out)",
+                    vm.isUpdating &&
+                      "opacity-60 delay-100 motion-reduce:delay-0",
+                  )}
+                >
+                  <RecomendacionCard
+                    recomendacion={vm.data.recomendacion}
+                    planOrigen={vm.data.planOrigen}
+                    planDestino={vm.data.planDestino}
+                  />
+                  {vm.data.recomendacion.planViejoVigente ? (
+                    <AvanceComparativa
+                      planOrigen={vm.data.planOrigen}
+                      planDestino={vm.data.planDestino}
+                      avanceOrigen={vm.data.avanceOrigen}
+                      avanceDestino={vm.data.avanceDestino}
+                    />
+                  ) : (
+                    <AvancePlanCerrado
+                      planOrigen={vm.data.planOrigen}
+                      planDestino={vm.data.planDestino}
+                    />
+                  )}
+                  <ListadosMaterias data={vm.data} />
+                </div>
+              </div>
             </>
           ) : null}
         </div>

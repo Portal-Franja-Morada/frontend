@@ -36,6 +36,26 @@ describe("ListadosMaterias", () => {
   });
 });
 
+describe("ListadosMaterias desplegables", () => {
+  it("arranca con los tres listados abiertos", () => {
+    const html = renderToStaticMarkup(
+      <ListadosMaterias data={simuladorResponse()} />,
+    );
+    const estados = [...html.matchAll(/aria-expanded="(true|false)"/g)].map(
+      (m) => m[1],
+    );
+    expect(estados).toEqual(["true", "true", "true"]);
+  });
+
+  it("cada listado vacío muestra su aviso en vez de una lista en blanco", () => {
+    const html = renderToStaticMarkup(
+      <ListadosMaterias data={simuladorResponse()} />,
+    );
+    expect(html.match(/No hay materias en esta categoría\./g)).toHaveLength(3);
+    expect(html).not.toContain("<ul");
+  });
+});
+
 describe("AvancePlanCerrado", () => {
   it("avisa que el plan anterior ya no se dicta", () => {
     const html = renderToStaticMarkup(

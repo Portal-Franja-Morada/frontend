@@ -4,6 +4,10 @@ import type {
   SimuladorRecomendacion,
 } from "../../types/simulador";
 
+// El resaltado pasa de una fila a otra fundiendo los colores.
+const TRANSICION_FILA =
+  "transition-colors duration-(--motion-slow) ease-(--ease-franja-in-out)";
+
 function formatAnios(anios: number[]): string {
   return anios.length > 0 ? anios.map((a) => `${a}º`).join(", ") : "—";
 }
@@ -53,15 +57,19 @@ export function CalendarioPlanes({
               return (
                 <tr
                   key={fila.anio}
-                  className={cn(resaltada ? "bg-franja-morada" : "bg-white")}
+                  className={cn(
+                    TRANSICION_FILA,
+                    resaltada ? "bg-franja-morada" : "bg-white",
+                  )}
                 >
                   <th
                     scope="row"
                     className={cn(
-                      "border-t border-franja-border p-3 text-sm leading-5 font-bold",
+                      "h-[62px] border-t border-franja-border p-3 text-sm leading-5 font-bold",
+                      TRANSICION_FILA,
                       resaltada
                         ? "bg-franja-morada text-white"
-                        : "text-franja-dark",
+                        : "bg-white text-franja-dark",
                     )}
                   >
                     {fila.anio}
@@ -74,9 +82,10 @@ export function CalendarioPlanes({
                   <td
                     className={cn(
                       "border-t border-franja-border p-3 text-[13px] leading-5",
+                      TRANSICION_FILA,
                       resaltada
                         ? "bg-franja-morada font-semibold text-white"
-                        : "text-franja-dark",
+                        : "bg-white text-franja-dark",
                     )}
                   >
                     {formatAnios(fila.aniosPlanNuevo)}
@@ -84,9 +93,10 @@ export function CalendarioPlanes({
                   <td
                     className={cn(
                       "border-t border-franja-border p-3 text-[13px] leading-5",
+                      TRANSICION_FILA,
                       resaltada
                         ? "bg-franja-morada font-semibold text-white"
-                        : "text-franja-dark",
+                        : "bg-white text-franja-dark",
                     )}
                   >
                     {formatAnios(fila.aniosPlanViejo)}
