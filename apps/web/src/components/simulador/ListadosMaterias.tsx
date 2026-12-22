@@ -1,6 +1,12 @@
 import type { MateriaNombreIndex } from "@franja/ui/lib/materia-label";
 import { cn } from "@franja/ui/lib/utils";
 import { useId, useState } from "react";
+import { useVistaAnterior } from "../../hooks/use-vista-anterior";
+import {
+  cambiosDeListado,
+  textoDeCambios,
+  type CambiosDeListado,
+} from "../../lib/simulador-cambios";
 import { buildSimuladorMateriaNombreIndex } from "../../lib/simulador-materia-index";
 import {
   formatOrigenesLineLabel,
@@ -59,6 +65,7 @@ function FilaDeMateria({
   avisoClase,
   badge,
   pendiente = false,
+  nueva = false,
 }: {
   nombre: string;
   origenesLabel?: string;
@@ -66,9 +73,17 @@ function FilaDeMateria({
   avisoClase?: string;
   badge?: BadgeTipo;
   pendiente?: boolean;
+  nueva?: boolean;
 }) {
   return (
-    <li className="flex flex-col gap-2 rounded-[10px] border border-franja-border bg-white p-3.5">
+    <li
+      className={cn(
+        "flex flex-col gap-2 rounded-[10px] border p-3.5 transition-colors duration-(--motion-slow)",
+        nueva
+          ? "border-franja-gold bg-franja-gold/15"
+          : "border-franja-border bg-white",
+      )}
+    >
       <p className="text-sm leading-5 font-bold text-franja-dark">{nombre}</p>
       {origenesLabel ? (
         <p className="text-[13px] leading-5 text-franja-muted">
@@ -92,6 +107,7 @@ function Listado({
   titulo,
   cantidad,
   descripcion,
+  cambios,
   pie,
   abiertoAlInicio = false,
   children,
@@ -99,12 +115,14 @@ function Listado({
   titulo: string;
   cantidad: number;
   descripcion: string;
+  cambios: CambiosDeListado;
   pie?: React.ReactNode;
   abiertoAlInicio?: boolean;
   children: React.ReactNode;
 }) {
   const [abierto, setAbierto] = useState(abiertoAlInicio);
   const panelId = useId();
+  const resumen = textoDeCambios(cambios);
   return (
     <section className="flex min-w-0 flex-1 flex-col gap-3 rounded-xl border border-franja-border bg-white p-4 lg:p-5">
       <h3 className="text-sm leading-5 font-bold text-franja-dark">
@@ -130,7 +148,23 @@ function Listado({
           </span>
         </button>
       </h3>
-      <p className="text-[13px] leading-5 text-franja-muted">{descripcion}</p>
+      {/* El resumen se superpone a la descripción para no correr nada. */}
+      <div className="relative">
+        <p
+          className={cn(
+            "text-[13px] leading-5 text-franja-muted",
+            resumen && "invisible",
+          )}
+        >
+          {descripcion}
+        </p>
+        <p
+          role="status"
+          className="absolute inset-x-0 top-0 text-[13px] leading-5 font-bold text-franja-morada"
+        >
+          {resumen}
+        </p>
+      </div>
       <div
         id={panelId}
         inert={!abierto}
@@ -158,6 +192,7 @@ function Listado({
 function filaReconocida(
   m: SimuladorMateriaReconocida,
   index: MateriaNombreIndex | undefined,
+  nueva: boolean,
 ) {
   return (
     <FilaDeMateria
@@ -169,6 +204,7 @@ function filaReconocida(
         index,
       )}
       badge="completa"
+      nueva={nueva}
       pendiente={m.pendienteConfirmacion}
     />
   );
@@ -189,6 +225,7 @@ function avisoTaller(m: SimuladorMateriaParcial): string | undefined {
 function filaParcial(
   m: SimuladorMateriaParcial,
   index: MateriaNombreIndex | undefined,
+  nueva: boolean,
 ) {
   const taller = m.motivo === "taller";
   return (
@@ -207,13 +244,14 @@ function filaParcial(
       }
       avisoClase={taller ? "text-franja-morada" : "text-franja-dark"}
       badge={taller ? "taller" : "parcial"}
+      nueva={nueva}
       pendiente={m.pendienteConfirmacion}
     />
   );
 }
 
-function filaSinReconocer(m: SimuladorMateriaSinReconocer) {
-  return <FilaDeMateria key={m.codigo} nombre={m.nombre} />;
+function filaSinReconocer(m: SimuladorMateriaSinReconocer, nueva: boolean) {
+  return <FilaDeMateria key={m.codigo} nombre={m.nombre} nueva={nueva} />;
 }
 
 export function ListadosMaterias({ data }: { data: SimuladorResponse }) {
@@ -221,6 +259,12 @@ export function ListadosMaterias({ data }: { data: SimuladorResponse }) {
   const materiaIndex = simuladorNecesitaIndiceOrigenes(data)
     ? buildSimuladorMateriaNombreIndex(data)
     : undefined;
+  const anterior = useVistaAnterior(data, 2000);
+  const cambios = {
+    reconocidas: cambiosDeListado(data.reconocidas, anterior?.reconocidas),
+    parciales: cambiosDeListado(data.parciales, anterior?.parciales),
+    sinReconocer: cambiosDeListado(data.sinReconocer, anterior?.sinReconocer),
+  };
   return (
     <section
       aria-labelledby="simulador-listados-titulo"
@@ -242,23 +286,40 @@ export function ListadosMaterias({ data }: { data: SimuladorResponse }) {
           titulo="Reconocidas"
           abiertoAlInicio
           cantidad={data.reconocidas.length}
+          cambios={cambios.reconocidas}
           descripcion="Ya cubiertas con materias aprobadas de tu plan actual."
         >
-          {data.reconocidas.map((m) => filaReconocida(m, materiaIndex))}
+          {data.reconocidas.map((m) =>
+            filaReconocida(
+              m,
+              materiaIndex,
+              cambios.reconocidas.nuevas.has(m.codigo),
+            ),
+          )}
         </Listado>
         <Listado
           titulo="Parciales y con taller"
           cantidad={data.parciales.length}
+          cambios={cambios.parciales}
           descripcion="Necesitan un taller o un complemento que define la facultad."
         >
-          {data.parciales.map((m) => filaParcial(m, materiaIndex))}
+          {data.parciales.map((m) =>
+            filaParcial(
+              m,
+              materiaIndex,
+              cambios.parciales.nuevas.has(m.codigo),
+            ),
+          )}
         </Listado>
         <Listado
           titulo="Sin reconocer"
           cantidad={data.sinReconocer.length}
+          cambios={cambios.sinReconocer}
           descripcion={`Te quedarían por cursar en el Plan ${planDestino}.`}
         >
-          {data.sinReconocer.map(filaSinReconocer)}
+          {data.sinReconocer.map((m) =>
+            filaSinReconocer(m, cambios.sinReconocer.nuevas.has(m.codigo)),
+          )}
         </Listado>
       </div>
     </section>
