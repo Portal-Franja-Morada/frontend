@@ -141,7 +141,13 @@ function Listado({
         )}
       >
         <div className="min-h-0 overflow-hidden">
-          <ul className="flex flex-col gap-3">{children}</ul>
+          {cantidad > 0 ? (
+            <ul className="flex flex-col gap-3">{children}</ul>
+          ) : (
+            <p className="rounded-[10px] bg-franja-surface p-3.5 text-[13px] leading-5 text-franja-muted">
+              No hay materias en esta categoría.
+            </p>
+          )}
         </div>
       </div>
       {pie}

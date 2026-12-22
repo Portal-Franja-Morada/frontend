@@ -46,6 +46,14 @@ describe("ListadosMaterias desplegables", () => {
     );
     expect(estados).toEqual(["true", "false", "false"]);
   });
+
+  it("cada listado vacío muestra su aviso en vez de una lista en blanco", () => {
+    const html = renderToStaticMarkup(
+      <ListadosMaterias data={simuladorResponse()} />,
+    );
+    expect(html.match(/No hay materias en esta categoría\./g)).toHaveLength(3);
+    expect(html).not.toContain("<ul");
+  });
 });
 
 describe("AvancePlanCerrado", () => {
