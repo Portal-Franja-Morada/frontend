@@ -44,7 +44,7 @@ function TarjetaDeAvance({
   return (
     <div
       className={cn(
-        "flex min-w-0 flex-1 flex-col gap-2 rounded-[10px] p-4",
+        "flex min-w-0 flex-1 flex-col gap-2 rounded-[10px] p-4 tabular-nums",
         destacada
           ? "border border-franja-morada bg-franja-rose"
           : "bg-franja-surface",
