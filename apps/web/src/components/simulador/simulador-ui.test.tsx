@@ -36,6 +36,18 @@ describe("ListadosMaterias", () => {
   });
 });
 
+describe("ListadosMaterias desplegables", () => {
+  it("arranca con reconocidas abierto y los otros dos cerrados", () => {
+    const html = renderToStaticMarkup(
+      <ListadosMaterias data={simuladorResponse()} />,
+    );
+    const estados = [...html.matchAll(/aria-expanded="(true|false)"/g)].map(
+      (m) => m[1],
+    );
+    expect(estados).toEqual(["true", "false", "false"]);
+  });
+});
+
 describe("AvancePlanCerrado", () => {
   it("avisa que el plan anterior ya no se dicta", () => {
     const html = renderToStaticMarkup(

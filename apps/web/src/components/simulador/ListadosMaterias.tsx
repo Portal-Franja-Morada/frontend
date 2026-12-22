@@ -1,5 +1,6 @@
 import type { MateriaNombreIndex } from "@franja/ui/lib/materia-label";
 import { cn } from "@franja/ui/lib/utils";
+import { useId, useState } from "react";
 import { buildSimuladorMateriaNombreIndex } from "../../lib/simulador-materia-index";
 import {
   formatOrigenesLineLabel,
@@ -92,26 +93,57 @@ function Listado({
   cantidad,
   descripcion,
   pie,
+  abiertoAlInicio = false,
   children,
 }: {
   titulo: string;
   cantidad: number;
   descripcion: string;
   pie?: React.ReactNode;
+  abiertoAlInicio?: boolean;
   children: React.ReactNode;
 }) {
+  const [abierto, setAbierto] = useState(abiertoAlInicio);
+  const panelId = useId();
   return (
     <section className="flex min-w-0 flex-1 flex-col gap-3 rounded-xl border border-franja-border bg-white p-4 lg:p-5">
-      <header className="flex items-center gap-2">
-        <h3 className="text-sm leading-5 font-bold whitespace-nowrap text-franja-dark">
-          {titulo}
-        </h3>
-        <span className="rounded-xl bg-franja-morada px-[9px] py-[3px] text-xs leading-[18px] font-bold text-white">
-          {cantidad}
-        </span>
-      </header>
+      <h3 className="text-sm leading-5 font-bold text-franja-dark">
+        <button
+          type="button"
+          aria-expanded={abierto}
+          aria-controls={panelId}
+          onClick={() => setAbierto((valor) => !valor)}
+          className="flex min-h-11 w-full items-center gap-2 rounded-lg text-left focus-visible:outline-2 focus-visible:outline-franja-morada"
+        >
+          <span>{titulo}</span>
+          <span className="rounded-xl bg-franja-morada px-[9px] py-[3px] text-xs leading-[18px] font-bold text-white">
+            {cantidad}
+          </span>
+          <span
+            aria-hidden="true"
+            className={cn(
+              "ml-auto text-franja-morada transition-transform duration-(--motion-base) ease-(--ease-franja-out)",
+              abierto && "rotate-180",
+            )}
+          >
+            ▾
+          </span>
+        </button>
+      </h3>
       <p className="text-[13px] leading-5 text-franja-muted">{descripcion}</p>
-      <ul className="flex flex-col gap-3">{children}</ul>
+      <div
+        id={panelId}
+        inert={!abierto}
+        className={cn(
+          "grid transition-[grid-template-rows,margin] duration-(--motion-slow) ease-(--ease-franja-out)",
+          // Cerrado, se compensa el gap de la sección.
+          abierto ? "grid-rows-[1fr]" : "-mt-3 grid-rows-[0fr]",
+        )}
+      >
+        <div className="min-h-0 overflow-hidden">
+          <ul className="flex flex-col gap-3">{children}</ul>
+        </div>
+      </div>
       {pie}
     </section>
   );
@@ -202,6 +234,7 @@ export function ListadosMaterias({ data }: { data: SimuladorResponse }) {
       <div className="flex flex-col items-stretch gap-4 lg:flex-row lg:items-start lg:gap-5">
         <Listado
           titulo="Reconocidas"
+          abiertoAlInicio
           cantidad={data.reconocidas.length}
           descripcion="Ya cubiertas con materias aprobadas de tu plan actual."
         >
