@@ -1,3 +1,4 @@
+import { isValidDateKey } from "@franja/ui/lib/calendar";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
@@ -72,6 +73,14 @@ function eventToForm(event: AdminEvent): FormState {
   };
 }
 
+/** Alta de evento: si la vista de calendario mandó `?fecha=YYYY-MM-DD`, se precarga. */
+function newEventForm(fechaParam: string | null): FormState {
+  if (fechaParam && isValidDateKey(fechaParam)) {
+    return { ...emptyForm, fecha: fechaParam };
+  }
+  return emptyForm;
+}
+
 function resolveDataState(
   preview: DataState | null,
   fetchState: "loading" | "error" | "ok",
@@ -120,6 +129,7 @@ export function useEventEditor() {
   }, [queryClient]);
   const location = useLocation();
   const mode: EventEditorMode = id ? "edit" : "create";
+  const fechaParam = new URLSearchParams(location.search).get("fecha");
 
   const previewDataState = readPreviewDataState();
   const previewUi = readEditorUiPreview();
@@ -133,7 +143,7 @@ export function useEventEditor() {
   const [eventId, setEventId] = useState<string | null>(id ?? null);
   const [estado, setEstado] = useState<ContentEstado>("borrador");
   const [form, setForm] = useState<FormState>(() =>
-    seeded && seeded.id === id ? eventToForm(seeded) : emptyForm,
+    seeded && seeded.id === id ? eventToForm(seeded) : newEventForm(fechaParam),
   );
   const [lastSavedAt, setLastSavedAt] = useState<Date | null>(
     seeded?.updatedAt ? new Date(seeded.updatedAt) : null,

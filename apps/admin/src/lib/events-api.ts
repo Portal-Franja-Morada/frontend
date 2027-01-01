@@ -37,6 +37,8 @@ type ListAdminEventsParams = {
   page: number;
   estado?: ContentEstado;
   q?: string;
+  desde?: string;
+  hasta?: string;
   signal?: AbortSignal;
 };
 
@@ -51,6 +53,12 @@ function buildAdminEventsPath(
   }
   if (params.q) {
     search.set("q", params.q);
+  }
+  if (params.desde) {
+    search.set("desde", params.desde);
+  }
+  if (params.hasta) {
+    search.set("hasta", params.hasta);
   }
   return `/admin/events?${search.toString()}`;
 }
@@ -74,6 +82,37 @@ export async function listAdminEvents(
   params: ListAdminEventsParams,
 ): Promise<AdminEventsPage> {
   return fetchAdminEventsPage(params);
+}
+
+const CALENDAR_MAX_PAGES = 10;
+
+/** Todos los eventos del admin con `inicio` en `[desde, hasta)`, borradores incluidos. */
+export async function listAdminEventsInRange(
+  desde: string,
+  hasta: string,
+  signal?: AbortSignal,
+): Promise<AdminEvent[]> {
+  const first = await fetchAdminEventsPage({
+    page: 1,
+    desde,
+    hasta,
+    signal,
+  });
+  const events: AdminEvent[] = [...first.items];
+  let page = 2;
+
+  while (events.length < first.total && page <= CALENDAR_MAX_PAGES) {
+    const data = await fetchAdminEventsPage({
+      page,
+      desde,
+      hasta,
+      signal,
+    });
+    events.push(...data.items);
+    page += 1;
+  }
+
+  return events;
 }
 
 export async function fetchAdminEventsStats(
