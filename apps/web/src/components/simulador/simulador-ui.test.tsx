@@ -4,6 +4,11 @@ import { AvancePlanCerrado } from "./AvancePlanCerrado";
 import { AvanceComparativa } from "./AvanceComparativa";
 import { CalendarioPlanes } from "./CalendarioPlanes";
 import { ListadosMaterias } from "./ListadosMaterias";
+import {
+  AYUDA_RECOMENDACIONES,
+  AYUDA_RECOMENDACION_TRIGGER,
+  AyudaRecomendacionesContenido,
+} from "./RecomendacionAyuda";
 import { RecomendacionCard } from "./RecomendacionCard";
 import { simuladorResponse } from "./simulador-fixtures";
 
@@ -263,5 +268,33 @@ describe("AvanceComparativa", () => {
     );
     expect(html).toContain("materias aprobadas");
     expect(html).not.toContain("créditos");
+  });
+});
+
+describe("ayuda de la recomendación", () => {
+  it("la tarjeta ofrece la ayuda de las recomendaciones", () => {
+    const data = simuladorResponse();
+    const html = renderToStaticMarkup(
+      <RecomendacionCard
+        recomendacion={data.recomendacion}
+        planOrigen={data.planOrigen}
+        planDestino={data.planDestino}
+      />,
+    );
+    expect(html).toContain(AYUDA_RECOMENDACION_TRIGGER);
+  });
+
+  it("explica los tres tipos de recomendación y qué los dispara", () => {
+    expect(Object.keys(AYUDA_RECOMENDACIONES).sort()).toEqual([
+      "cambiar",
+      "esperar",
+      "terminar",
+    ]);
+    const html = renderToStaticMarkup(<AyudaRecomendacionesContenido />);
+    for (const item of Object.values(AYUDA_RECOMENDACIONES)) {
+      expect(html).toContain(item.etiqueta);
+      expect(html).toContain(item.significado);
+      for (const motivo of item.motivos) expect(html).toContain(motivo);
+    }
   });
 });
