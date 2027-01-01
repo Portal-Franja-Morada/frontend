@@ -1,3 +1,5 @@
+import type { EventCalendarItem } from "@franja/ui/components/event-calendar";
+import { monthRangeIso, todayKeyInArgentina } from "@franja/ui/lib/calendar";
 import type { DataState } from "./data-state";
 import { DEFAULT_NEWS_IMAGE } from "./constants";
 import {
@@ -8,10 +10,15 @@ import {
 } from "./dates";
 import { formatEventsPeriodLabel } from "./events-period";
 import { EventNotFoundError, fetchPublicEvent } from "./fetch-event";
-import { fetchPublicEvents, getApiBaseUrl } from "./fetch-events";
+import {
+  fetchPublicEvents,
+  fetchPublicEventsInRange,
+  getApiBaseUrl,
+} from "./fetch-events";
 import { fetchPublicHome } from "./fetch-home";
 import { PostNotFoundError, fetchPublicPost } from "./fetch-post";
 import { fetchPublicPosts } from "./fetch-posts";
+import { mapPublicEventToCalendarItem } from "./map-calendar-event";
 import { mapPublicEventToListItem } from "./map-event";
 import { mapHomeResponse } from "./map-home";
 import { mapPublicPostToNewsItem } from "./map-post";
@@ -59,6 +66,14 @@ export type EventsListInitial = {
   pageNumbers: number[];
   periodLabel: string | null;
   redirectTo?: string;
+};
+
+export type CalendarInitial = {
+  year: number;
+  /** 0-11, como en `Date`. */
+  month: number;
+  events: EventCalendarItem[];
+  dataState: DataState;
 };
 
 export type PostDetailView = {
@@ -258,6 +273,50 @@ export async function loadEventsList(
       ...emptyRange(requestedPage),
     };
   }
+}
+
+export function currentArgentinaMonth(now: Date = new Date()): {
+  year: number;
+  month: number;
+} {
+  const [year, month] = todayKeyInArgentina(now).split("-").map(Number);
+  return { year: year ?? 1970, month: (month ?? 1) - 1 };
+}
+
+/** Eventos del mes visible del calendario (rango `[desde, hasta)` en hora de Argentina). */
+export async function fetchCalendarMonth(
+  year: number,
+  month: number,
+): Promise<{ events: EventCalendarItem[]; dataState: DataState }> {
+  const baseUrl = getApiBaseUrl();
+  if (!baseUrl) {
+    console.warn(MISSING_API_URL_MESSAGE);
+    return { events: [], dataState: "error" };
+  }
+
+  try {
+    const { desde, hasta } = monthRangeIso(year, month);
+    const events = await fetchPublicEventsInRange(baseUrl, desde, hasta);
+    return {
+      events: events.map(mapPublicEventToCalendarItem),
+      dataState: "ok",
+    };
+  } catch {
+    return { events: [], dataState: "error" };
+  }
+}
+
+export async function loadCalendarMonth(
+  search: string,
+): Promise<CalendarInitial> {
+  const { year, month } = currentArgentinaMonth();
+  const preview = readPreview(search);
+  if (preview) {
+    return { year, month, events: [], dataState: preview };
+  }
+
+  const loaded = await fetchCalendarMonth(year, month);
+  return { year, month, ...loaded };
 }
 
 export async function loadPostDetail(

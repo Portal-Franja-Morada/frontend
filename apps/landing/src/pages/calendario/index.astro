@@ -1,0 +1,15 @@
+---
+export const prerender = false;
+
+import Layout from "../../layouts/Layout.astro";
+import { CalendarPage } from "../../components/CalendarPage";
+import { applyContentCache } from "../../lib/content-cache";
+import { loadCalendarMonth } from "../../lib/load-public-content";
+
+const initial = await loadCalendarMonth(Astro.url.search);
+applyContentCache(Astro.response.headers, initial.dataState === "error");
+---
+
+<Layout title="Calendario | Franja Morada · Económicas">
+  <CalendarPage initial={initial} client:load />
+</Layout>
