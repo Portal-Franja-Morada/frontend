@@ -39,10 +39,11 @@ type ListAdminEventsParams = {
   q?: string;
   desde?: string;
   hasta?: string;
+  solapa?: boolean;
   signal?: AbortSignal;
 };
 
-function buildAdminEventsPath(
+export function buildAdminEventsPath(
   params: Omit<ListAdminEventsParams, "signal">,
 ): string {
   const search = new URLSearchParams();
@@ -59,6 +60,9 @@ function buildAdminEventsPath(
   }
   if (params.hasta) {
     search.set("hasta", params.hasta);
+  }
+  if (params.solapa) {
+    search.set("solapa", "true");
   }
   return `/admin/events?${search.toString()}`;
 }
@@ -96,6 +100,7 @@ export async function listAdminEventsInRange(
     page: 1,
     desde,
     hasta,
+    solapa: true,
     signal,
   });
   const events: AdminEvent[] = [...first.items];
@@ -106,6 +111,7 @@ export async function listAdminEventsInRange(
       page,
       desde,
       hasta,
+      solapa: true,
       signal,
     });
     events.push(...data.items);
