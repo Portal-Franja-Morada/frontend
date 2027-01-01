@@ -1,6 +1,12 @@
+import { useState } from "react";
 import { formatMateriaLabel } from "@franja/ui/lib/materia-label";
 import { cn } from "@franja/ui/lib/utils";
 import { CalendarioPlanes } from "./CalendarioPlanes";
+import {
+  AYUDA_RECOMENDACIONES,
+  AYUDA_RECOMENDACION_TRIGGER,
+  RecomendacionAyudaDialog,
+} from "./RecomendacionAyuda";
 import { simuladorMesLabel } from "../../lib/simulador-options";
 import type {
   SimuladorPlanRef,
@@ -26,7 +32,7 @@ const TIPO_STYLE: Record<
   }
 > = {
   cambiar: {
-    etiqueta: "EVALUÁ EL CAMBIO",
+    etiqueta: AYUDA_RECOMENDACIONES.cambiar.etiqueta,
     icono: "/simulador/icono-cambiar.svg",
     contenedor: "border-franja-gold bg-franja-morada text-white",
     chapa: "bg-franja-gold",
@@ -34,7 +40,7 @@ const TIPO_STYLE: Record<
     titulo: "text-2xl font-bold",
   },
   esperar: {
-    etiqueta: "AVANZÁ Y VOLVÉ A COMPARAR",
+    etiqueta: AYUDA_RECOMENDACIONES.esperar.etiqueta,
     icono: "/simulador/icono-esperar.svg",
     contenedor: "border-franja-gold bg-franja-surface",
     chapa: "bg-franja-gold",
@@ -42,7 +48,7 @@ const TIPO_STYLE: Record<
     titulo: "text-xl font-semibold text-franja-dark",
   },
   terminar: {
-    etiqueta: "TERMINÁ EN TU PLAN",
+    etiqueta: AYUDA_RECOMENDACIONES.terminar.etiqueta,
     icono: "/simulador/icono-terminar.svg",
     contenedor: "border-[#246448] bg-[#edf6f0]",
     chapa: "bg-[#246448]",
@@ -53,8 +59,10 @@ const TIPO_STYLE: Record<
 
 function RecomendacionEncabezado({
   recomendacion,
+  onAbrirAyuda,
 }: {
   recomendacion: SimuladorRecomendacion;
+  onAbrirAyuda: () => void;
 }) {
   const style = TIPO_STYLE[recomendacion.tipo];
   const claro = recomendacion.tipo !== "cambiar";
@@ -121,6 +129,17 @@ function RecomendacionEncabezado({
         >
           {recomendacion.motivo}
         </p>
+        <button
+          type="button"
+          onClick={onAbrirAyuda}
+          className={cn(
+            "self-start text-[13px] leading-5 font-bold underline underline-offset-2",
+            TRANSICION_COLOR,
+            claro ? "text-franja-morada" : "text-franja-gold",
+          )}
+        >
+          {AYUDA_RECOMENDACION_TRIGGER}
+        </button>
       </div>
     </div>
   );
@@ -205,6 +224,7 @@ export function RecomendacionCard({
   planDestino: SimuladorPlanRef;
 }) {
   const { anioDecision } = recomendacion;
+  const [ayudaAbierta, setAyudaAbierta] = useState(false);
   const hayIzquierda =
     recomendacion.oportunidadesAntesDeCambiar.length > 0 ||
     recomendacion.sinCursadoOrigen.length > 0 ||
@@ -212,7 +232,14 @@ export function RecomendacionCard({
   const hayBloques = hayIzquierda || recomendacion.calendario.length > 0;
   return (
     <article className="overflow-hidden rounded-xl border border-franja-border bg-white">
-      <RecomendacionEncabezado recomendacion={recomendacion} />
+      <RecomendacionEncabezado
+        recomendacion={recomendacion}
+        onAbrirAyuda={() => setAyudaAbierta(true)}
+      />
+      <RecomendacionAyudaDialog
+        open={ayudaAbierta}
+        onClose={() => setAyudaAbierta(false)}
+      />
       {hayBloques ? (
         <div className="flex flex-col gap-6 py-5 pr-5 pl-[26px] lg:flex-row lg:gap-10 lg:py-7 lg:pr-7 lg:pl-[34px]">
           {hayIzquierda ? (
