@@ -10,6 +10,7 @@ import {
   isValidDateKey,
   monthLabel,
   monthRangeIso,
+  monthRefFromKey,
   parseDateKey,
   shiftMonth,
   todayKeyInArgentina,
@@ -143,5 +144,12 @@ describe("defaultSelectedKeyForMonth", () => {
     expect(defaultSelectedKeyForMonth(2026, 3, "2026-03-15")).toBe(
       "2026-04-01",
     );
+  });
+});
+
+describe("monthRefFromKey", () => {
+  it("convierte una clave YYYY-MM-DD en año y mes 0-11", () => {
+    expect(monthRefFromKey("2026-03-15")).toEqual({ year: 2026, month: 2 });
+    expect(monthRefFromKey("2026-12-31")).toEqual({ year: 2026, month: 11 });
   });
 });

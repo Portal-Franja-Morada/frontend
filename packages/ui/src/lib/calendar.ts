@@ -146,6 +146,12 @@ export function todayKeyInArgentina(now: Date = new Date()): string {
   return argentinaDayKey(now.toISOString());
 }
 
+/** Año y mes (0-11) de una clave `YYYY-MM-DD`. */
+export function monthRefFromKey(key: string): MonthRef {
+  const [year, month] = key.split("-").map(Number);
+  return { year: year ?? 1970, month: (month ?? 1) - 1 };
+}
+
 /**
  * Día que se muestra seleccionado al abrir un mes: hoy si cae en el mes visible,
  * si no el día 1.
@@ -155,8 +161,8 @@ export function defaultSelectedKeyForMonth(
   month: number,
   todayKey: string = todayKeyInArgentina(),
 ): string {
-  const [todayYear, todayMonth] = todayKey.split("-").map(Number);
-  if (todayYear === year && todayMonth === month + 1) {
+  const today = monthRefFromKey(todayKey);
+  if (today.year === year && today.month === month) {
     return todayKey;
   }
   return formatDateKey(firstDayOfMonth({ year, month }));

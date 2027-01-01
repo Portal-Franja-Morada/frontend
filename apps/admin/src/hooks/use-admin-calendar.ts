@@ -2,6 +2,7 @@ import type { EventCalendarItem } from "@franja/ui/components/event-calendar";
 import {
   defaultSelectedKeyForMonth,
   monthRangeIso,
+  monthRefFromKey,
   todayKeyInArgentina,
 } from "@franja/ui/lib/calendar";
 import { useQuery } from "@tanstack/react-query";
@@ -14,8 +15,7 @@ import { listAdminEventsInRange } from "../lib/events-api";
 import { adminQueryKeys } from "../lib/query-keys";
 
 function currentArgentinaMonth(): { year: number; month: number } {
-  const [year, month] = todayKeyInArgentina().split("-").map(Number);
-  return { year: year ?? 1970, month: (month ?? 1) - 1 };
+  return monthRefFromKey(todayKeyInArgentina());
 }
 
 export function useAdminCalendar() {

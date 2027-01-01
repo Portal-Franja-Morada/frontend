@@ -1,5 +1,9 @@
 import type { EventCalendarItem } from "@franja/ui/components/event-calendar";
-import { monthRangeIso, todayKeyInArgentina } from "@franja/ui/lib/calendar";
+import {
+  monthRangeIso,
+  monthRefFromKey,
+  todayKeyInArgentina,
+} from "@franja/ui/lib/calendar";
 import type { DataState } from "./data-state";
 import { DEFAULT_NEWS_IMAGE } from "./constants";
 import {
@@ -279,8 +283,7 @@ export function currentArgentinaMonth(now: Date = new Date()): {
   year: number;
   month: number;
 } {
-  const [year, month] = todayKeyInArgentina(now).split("-").map(Number);
-  return { year: year ?? 1970, month: (month ?? 1) - 1 };
+  return monthRefFromKey(todayKeyInArgentina(now));
 }
 
 /** Eventos del mes visible del calendario (rango `[desde, hasta)` en hora de Argentina). */

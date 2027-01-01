@@ -5,6 +5,7 @@ import {
   formatTimeRange,
   groupEventsByDay,
   monthLabel,
+  monthRefFromKey,
   shiftMonth,
   todayKeyInArgentina,
   WEEKDAYS_ES,
@@ -66,7 +67,7 @@ export function EventCalendar({
   const selectedEvents = eventsByDay.get(selectedKey) ?? [];
   const previous = shiftMonth(year, month, -1);
   const next = shiftMonth(year, month, 1);
-  const [todayYear, todayMonth] = today.split("-").map(Number);
+  const todayRef = monthRefFromKey(today);
 
   return (
     <section className="flex flex-col gap-6 lg:flex-row lg:items-start">
@@ -87,9 +88,7 @@ export function EventCalendar({
             <button
               type="button"
               className={NAV_BUTTON_CLASS}
-              onClick={() =>
-                onChangeMonth((todayYear ?? year) - 1, (todayMonth ?? 1) - 1)
-              }
+              onClick={() => onChangeMonth(todayRef.year, todayRef.month)}
             >
               Hoy
             </button>
