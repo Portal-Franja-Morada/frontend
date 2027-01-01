@@ -5,6 +5,16 @@ export function argentinaLocalToIso(date: string, time: string): string {
   return `${date}T${time}:00${ARGENTINA_OFFSET}`;
 }
 
+/** Arranque del día completo: 00:00 en hora argentina. */
+export function argentinaDayStartIso(dateKey: string): string {
+  return `${dateKey}T00:00:00${ARGENTINA_OFFSET}`;
+}
+
+/** Fin del día completo: 23:59:59.999 en hora argentina (el día es inclusivo). */
+export function argentinaDayEndIso(dateKey: string): string {
+  return `${dateKey}T23:59:59.999${ARGENTINA_OFFSET}`;
+}
+
 export function isoToArgentinaDate(iso: string): string {
   return new Intl.DateTimeFormat("en-CA", {
     year: "numeric",

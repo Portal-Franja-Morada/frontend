@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AdminEvent } from "../types/content";
-import { mapAdminEventToCalendarItem, newEventHref } from "./admin-calendar";
+import { mapAdminEventToCalendarItem } from "./admin-calendar";
 
 const baseEvent: AdminEvent = {
   id: "11111111-1111-1111-1111-111111111111",
@@ -10,6 +10,8 @@ const baseEvent: AdminEvent = {
   lugar: "Aula magna",
   inicio: "2026-03-08T23:00:00.000Z",
   fin: null,
+  categoria: "evento",
+  todoElDia: false,
   imagenUrl: null,
   imagenPublicId: null,
   galeria: [],
@@ -30,6 +32,8 @@ describe("mapAdminEventToCalendarItem", () => {
       lugar: "Aula magna",
       href: `/eventos/${baseEvent.id}/editar`,
       badge: "Publicado",
+      categoria: "evento",
+      todoElDia: false,
     });
   });
 
@@ -38,10 +42,16 @@ describe("mapAdminEventToCalendarItem", () => {
       mapAdminEventToCalendarItem({ ...baseEvent, estado: "borrador" }).badge,
     ).toBe("Borrador");
   });
-});
 
-describe("newEventHref", () => {
-  it("abre el editor de alta con la fecha del día elegido", () => {
-    expect(newEventHref("2026-03-08")).toBe("/eventos/nuevo?fecha=2026-03-08");
+  it("pasa la categoría y el día completo tal como vienen de la API", () => {
+    const item = mapAdminEventToCalendarItem({
+      ...baseEvent,
+      categoria: "feriado-nacional",
+      todoElDia: true,
+      inicio: "2026-03-09T03:00:00.000Z",
+      fin: "2026-03-11T02:59:59.999Z",
+    });
+    expect(item.categoria).toBe("feriado-nacional");
+    expect(item.todoElDia).toBe(true);
   });
 });

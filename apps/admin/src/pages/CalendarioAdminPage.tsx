@@ -1,10 +1,12 @@
 import { EventCalendar } from "@franja/ui/components/event-calendar";
 import { ErrorState } from "@franja/ui/components/error-state";
 import { LoadingState } from "@franja/ui/components/loading-state";
-import { Link } from "react-router-dom";
+import { useState } from "react";
 import { AdminLayout } from "../components/AdminLayout";
+import { ContentActionToast } from "../components/ContentActionToast";
+import { NuevoEventoDialog } from "../components/NuevoEventoDialog";
 import { useAdminCalendar } from "../hooks/use-admin-calendar";
-import { newEventHref } from "../lib/admin-calendar";
+import { useNuevoEventoDialog } from "../hooks/use-nuevo-evento-dialog";
 
 export function CalendarioAdminPage() {
   const {
@@ -17,6 +19,15 @@ export function CalendarioAdminPage() {
     changeMonth,
     retry,
   } = useAdminCalendar();
+  const [toast, setToast] = useState<string | null>(null);
+  const dialog = useNuevoEventoDialog({
+    year,
+    month,
+    onSaved: ({ titulo, fecha }) => {
+      selectDay(fecha);
+      setToast(`Guardamos «${titulo}» como borrador.`);
+    },
+  });
 
   return (
     <AdminLayout>
@@ -38,24 +49,41 @@ export function CalendarioAdminPage() {
         {dataState === "error" ? <ErrorState onRetry={retry} /> : null}
 
         {dataState === "ok" ? (
-          <EventCalendar
-            year={year}
-            month={month}
-            events={events}
-            selectedKey={selectedKey}
-            onSelectDay={selectDay}
-            onChangeMonth={changeMonth}
-            dayAction={(key) => (
-              <Link
-                to={newEventHref(key)}
-                className="inline-flex h-12 w-full items-center justify-center rounded-lg bg-franja-morada px-5 text-sm font-bold text-white transition-opacity hover:opacity-90"
-              >
-                Nuevo evento en este día
-              </Link>
-            )}
-          />
+          <>
+            <EventCalendar
+              year={year}
+              month={month}
+              events={events}
+              selectedKey={selectedKey}
+              onSelectDay={selectDay}
+              onChangeMonth={changeMonth}
+              dayAction={(key) => (
+                <button
+                  type="button"
+                  onClick={() => dialog.openDialog(key)}
+                  className="inline-flex h-12 w-full items-center justify-center rounded-lg bg-franja-morada px-5 text-sm font-bold text-white transition-opacity hover:opacity-90"
+                >
+                  Nuevo evento en este día
+                </button>
+              )}
+            />
+            <NuevoEventoDialog
+              open={dialog.open}
+              form={dialog.form}
+              busy={dialog.busy}
+              error={dialog.saveError}
+              fieldErrors={dialog.fieldErrors}
+              onFormChange={dialog.applyForm}
+              onSubmit={() => void dialog.submit()}
+              onCancel={dialog.closeDialog}
+            />
+          </>
         ) : null}
       </main>
+
+      {toast ? (
+        <ContentActionToast message={toast} onDismiss={() => setToast(null)} />
+      ) : null}
     </AdminLayout>
   );
 }

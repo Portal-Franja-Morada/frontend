@@ -13,10 +13,7 @@ export function mapAdminEventToCalendarItem(
     lugar: event.lugar,
     href: `/eventos/${event.id}/editar`,
     badge: event.estado === "publicado" ? "Publicado" : "Borrador",
+    categoria: event.categoria,
+    todoElDia: event.todoElDia,
   };
-}
-
-/** Alta de evento con el día ya cargado en el formulario. */
-export function newEventHref(dayKey: string): string {
-  return `/eventos/nuevo?fecha=${dayKey}`;
 }

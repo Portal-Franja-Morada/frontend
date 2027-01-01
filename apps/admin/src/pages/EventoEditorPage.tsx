@@ -1,6 +1,7 @@
 import { EmptyState } from "@franja/ui/components/empty-state";
 import { ErrorState } from "@franja/ui/components/error-state";
 import { LoadingState } from "@franja/ui/components/loading-state";
+import { CATEGORIAS_EVENTO, categoriaEvento } from "@franja/ui/lib/categorias";
 import { cn } from "@franja/ui/lib/utils";
 import { useRef } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -226,53 +227,148 @@ export function EventoEditorPage() {
                       />
                       <FieldError errors={fieldErrors} id="event-date" />
                     </div>
-                    <div data-field>
-                      <span className="text-sm font-bold text-franja-dark">
-                        Horario *
-                      </span>
-                      <div className="mt-2 flex items-center gap-2">
+                    {form.todoElDia ? (
+                      <div data-field>
+                        <label
+                          htmlFor="event-until"
+                          className="text-sm font-bold text-franja-dark"
+                        >
+                          Hasta{" "}
+                          <span className="font-normal text-franja-muted">
+                            (opcional)
+                          </span>
+                        </label>
                         <input
-                          id="event-time-start"
-                          {...fieldErrorProps(fieldErrors, "event-time-start")}
-                          type="time"
-                          value={form.horaInicio}
+                          id="event-until"
+                          type="date"
+                          min={form.fecha || undefined}
+                          value={form.hasta}
                           onChange={(event) =>
-                            applyForm({ horaInicio: event.target.value })
+                            applyForm({ hasta: event.target.value })
                           }
                           className={cn(
                             fieldClassName,
-                            "min-w-0 flex-1",
-                            hasFieldError(fieldErrors, "event-time-start") &&
+                            "mt-2",
+                            hasFieldError(fieldErrors, "event-until") &&
                               fieldErrorClassName,
                           )}
+                          {...fieldErrorProps(fieldErrors, "event-until")}
                           disabled={formBusy}
-                          aria-label="Hora de inicio"
                         />
-                        <span className="text-sm text-franja-muted">a</span>
-                        <input
-                          id="event-time-end"
-                          {...fieldErrorProps(fieldErrors, "event-time-end")}
-                          type="time"
-                          value={form.horaFin}
-                          onChange={(event) =>
-                            applyForm({ horaFin: event.target.value })
-                          }
-                          className={cn(
-                            fieldClassName,
-                            "min-w-0 flex-1",
-                            hasFieldError(fieldErrors, "event-time-end") &&
-                              fieldErrorClassName,
-                          )}
-                          disabled={formBusy}
-                          aria-label="Hora de fin"
+                        <FieldError errors={fieldErrors} id="event-until" />
+                        <p className="mt-2 text-[13px] text-franja-muted">
+                          Para un rango de días. Vacío = un solo día.
+                        </p>
+                      </div>
+                    ) : (
+                      <div data-field>
+                        <span className="text-sm font-bold text-franja-dark">
+                          Horario *
+                        </span>
+                        <div className="mt-2 flex items-center gap-2">
+                          <input
+                            id="event-time-start"
+                            {...fieldErrorProps(
+                              fieldErrors,
+                              "event-time-start",
+                            )}
+                            type="time"
+                            value={form.horaInicio}
+                            onChange={(event) =>
+                              applyForm({ horaInicio: event.target.value })
+                            }
+                            className={cn(
+                              fieldClassName,
+                              "min-w-0 flex-1",
+                              hasFieldError(fieldErrors, "event-time-start") &&
+                                fieldErrorClassName,
+                            )}
+                            disabled={formBusy}
+                            aria-label="Hora de inicio"
+                          />
+                          <span className="text-sm text-franja-muted">a</span>
+                          <input
+                            id="event-time-end"
+                            {...fieldErrorProps(fieldErrors, "event-time-end")}
+                            type="time"
+                            value={form.horaFin}
+                            onChange={(event) =>
+                              applyForm({ horaFin: event.target.value })
+                            }
+                            className={cn(
+                              fieldClassName,
+                              "min-w-0 flex-1",
+                              hasFieldError(fieldErrors, "event-time-end") &&
+                                fieldErrorClassName,
+                            )}
+                            disabled={formBusy}
+                            aria-label="Hora de fin"
+                          />
+                        </div>
+                        <FieldError
+                          errors={fieldErrors}
+                          id="event-time-start"
+                        />
+                        <FieldError errors={fieldErrors} id="event-time-end" />
+                        <EventDurationHint
+                          horaInicio={form.horaInicio}
+                          horaFin={form.horaFin}
                         />
                       </div>
-                      <FieldError errors={fieldErrors} id="event-time-start" />
-                      <FieldError errors={fieldErrors} id="event-time-end" />
-                      <EventDurationHint
-                        horaInicio={form.horaInicio}
-                        horaFin={form.horaFin}
-                      />
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-4 @min-[33rem]:grid-cols-2">
+                    <div data-field>
+                      <label
+                        htmlFor="event-categoria"
+                        className="text-sm font-bold text-franja-dark"
+                      >
+                        Categoría
+                      </label>
+                      <div className="mt-2 flex items-center gap-3">
+                        <span
+                          aria-hidden="true"
+                          className="h-3.5 w-3.5 shrink-0 rounded-full border border-franja-border"
+                          style={{
+                            backgroundColor: categoriaEvento(form.categoria)
+                              .color,
+                          }}
+                        />
+                        <select
+                          id="event-categoria"
+                          value={form.categoria}
+                          onChange={(event) =>
+                            applyForm({ categoria: event.target.value })
+                          }
+                          className={fieldClassName}
+                          disabled={formBusy}
+                        >
+                          {CATEGORIAS_EVENTO.map((categoria) => (
+                            <option key={categoria.id} value={categoria.id}>
+                              {categoria.label}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+                    <div className="flex items-end pb-1">
+                      <label
+                        htmlFor="event-all-day"
+                        className="flex items-center gap-2 text-sm font-bold text-franja-dark"
+                      >
+                        <input
+                          id="event-all-day"
+                          type="checkbox"
+                          checked={form.todoElDia}
+                          onChange={(event) =>
+                            applyForm({ todoElDia: event.target.checked })
+                          }
+                          className="h-5 w-5 accent-franja-morada"
+                          disabled={formBusy}
+                        />
+                        Todo el día
+                      </label>
                     </div>
                   </div>
 
@@ -281,7 +377,7 @@ export function EventoEditorPage() {
                       htmlFor="event-place"
                       className="text-sm font-bold text-franja-dark"
                     >
-                      Lugar *
+                      Lugar{form.todoElDia ? "" : " *"}
                     </label>
                     <input
                       id="event-place"
@@ -397,7 +493,7 @@ export function EventoEditorPage() {
                       htmlFor="event-description"
                       className="text-sm font-bold text-franja-dark"
                     >
-                      Descripción *
+                      Descripción{form.todoElDia ? "" : " *"}
                     </label>
                     <div
                       className={cn(
@@ -520,8 +616,8 @@ export function EventoEditorPage() {
                 titulo={form.titulo}
                 lugar={form.lugar}
                 fecha={form.fecha}
-                horaInicio={form.horaInicio}
-                horaFin={form.horaFin}
+                horaInicio={form.todoElDia ? "" : form.horaInicio}
+                horaFin={form.todoElDia ? "" : form.horaFin}
                 descripcion={form.descripcion}
                 imagenUrl={imagePreviewUrl}
               />

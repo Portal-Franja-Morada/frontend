@@ -5,15 +5,21 @@ import {
   LUGAR_MAX,
   TITULO_MAX,
 } from "./content-limits";
-import { getEventErrors, getPostErrors } from "./form-validation";
+import {
+  getEventErrors,
+  getPostErrors,
+  getQuickEventErrors,
+} from "./form-validation";
 
 const event = {
   titulo: "Charla",
   descripcion: "Texto",
   lugar: "Aula 1",
   fecha: "2026-12-10",
+  hasta: "",
   horaInicio: "18:00",
   horaFin: "",
+  todoElDia: false,
 };
 
 const ids = (errors: { id: string }[]) => errors.map((error) => error.id);
@@ -31,8 +37,10 @@ describe("getEventErrors", () => {
       descripcion: "",
       lugar: "",
       fecha: "",
+      hasta: "",
       horaInicio: "",
       horaFin: "",
+      todoElDia: false,
     };
     expect(
       ids(getEventErrors(empty, { intent: "publish", hasImage: false })),
@@ -104,6 +112,102 @@ describe("getEventErrors", () => {
         options,
       ),
     ).toEqual([]);
+  });
+});
+
+describe("getEventErrors con todo el día", () => {
+  const allDay = {
+    ...event,
+    todoElDia: true,
+    horaInicio: "",
+    horaFin: "",
+    lugar: "",
+    descripcion: "",
+  };
+  const options = { intent: "draft", hasImage: false } as const;
+
+  it("no pide horas, lugar ni descripción", () => {
+    expect(getEventErrors(allDay, options)).toEqual([]);
+  });
+
+  it("pide la imagen solo para publicar, igual que con horas", () => {
+    expect(
+      ids(getEventErrors(allDay, { intent: "publish", hasImage: false })),
+    ).toEqual(["event-image"]);
+  });
+
+  it("acepta un Hasta vacío, igual a la fecha o posterior", () => {
+    expect(getEventErrors({ ...allDay, hasta: "2026-12-10" }, options)).toEqual(
+      [],
+    );
+    expect(getEventErrors({ ...allDay, hasta: "2026-12-24" }, options)).toEqual(
+      [],
+    );
+  });
+
+  it("marca un Hasta anterior a la fecha de inicio", () => {
+    expect(
+      ids(getEventErrors({ ...allDay, hasta: "2026-12-09" }, options)),
+    ).toEqual(["event-until"]);
+  });
+
+  it("sigue marcando los textos que pasan el máximo", () => {
+    const long = (max: number) => "a".repeat(max + 1);
+    expect(
+      ids(
+        getEventErrors(
+          {
+            ...allDay,
+            lugar: long(LUGAR_MAX),
+            descripcion: long(DESCRIPCION_MAX),
+          },
+          options,
+        ),
+      ),
+    ).toEqual(["event-place", "event-description"]);
+  });
+});
+
+describe("getQuickEventErrors", () => {
+  const quick = {
+    titulo: "Feriado",
+    fecha: "2026-12-10",
+    hasta: "",
+    horaInicio: "",
+    horaFin: "",
+    todoElDia: true,
+  };
+
+  it("con todo el día no pide horas, lugar ni descripción", () => {
+    expect(getQuickEventErrors(quick)).toEqual([]);
+  });
+
+  it("pide título y fecha", () => {
+    expect(
+      ids(getQuickEventErrors({ ...quick, titulo: " ", fecha: "" })),
+    ).toEqual(["event-title", "event-date"]);
+  });
+
+  it("con horas pide hora de inicio y rechaza fin igual a inicio", () => {
+    const conHoras = {
+      ...quick,
+      todoElDia: false,
+      horaInicio: "18:00",
+      horaFin: "",
+    };
+    expect(getQuickEventErrors(conHoras)).toEqual([]);
+    expect(ids(getQuickEventErrors({ ...conHoras, horaInicio: "" }))).toEqual([
+      "event-time-start",
+    ]);
+    expect(ids(getQuickEventErrors({ ...conHoras, horaFin: "18:00" }))).toEqual(
+      ["event-time-end"],
+    );
+  });
+
+  it("marca un Hasta anterior a la fecha", () => {
+    expect(ids(getQuickEventErrors({ ...quick, hasta: "2026-12-09" }))).toEqual(
+      ["event-until"],
+    );
   });
 });
 

@@ -7,12 +7,8 @@ import type { DataState, EditorUiState } from "../lib/data-state";
 import { readEditorUiPreview, readPreviewDataState } from "../lib/data-state";
 import { getApiBaseUrl } from "../lib/api";
 import { formatLastSavedTime } from "../lib/dates";
-import {
-  argentinaEndIso,
-  argentinaLocalToIso,
-  isoToArgentinaDate,
-  isoToArgentinaTime,
-} from "../lib/event-datetime";
+import { isoToArgentinaDate, isoToArgentinaTime } from "../lib/event-datetime";
+import { buildEventPayload } from "../lib/event-payload";
 import {
   createEvent,
   fetchAdminEventById,
@@ -42,9 +38,12 @@ type FormState = {
   titulo: string;
   descripcion: string;
   lugar: string;
+  categoria: string;
   fecha: string;
+  hasta: string;
   horaInicio: string;
   horaFin: string;
+  todoElDia: boolean;
   imagenUrl: string | null;
   imagenPublicId: string | null;
 };
@@ -53,9 +52,12 @@ const emptyForm: FormState = {
   titulo: "",
   descripcion: "",
   lugar: "",
+  categoria: "evento",
   fecha: "",
+  hasta: "",
   horaInicio: "",
   horaFin: "",
+  todoElDia: false,
   imagenUrl: null,
   imagenPublicId: null,
 };
@@ -65,9 +67,12 @@ function eventToForm(event: AdminEvent): FormState {
     titulo: event.titulo,
     descripcion: event.descripcion,
     lugar: event.lugar,
+    categoria: event.categoria,
     fecha: isoToArgentinaDate(event.inicio),
+    hasta: event.todoElDia && event.fin ? isoToArgentinaDate(event.fin) : "",
     horaInicio: isoToArgentinaTime(event.inicio),
     horaFin: event.fin ? isoToArgentinaTime(event.fin) : "",
+    todoElDia: event.todoElDia,
     imagenUrl: event.imagenUrl,
     imagenPublicId: event.imagenPublicId,
   };
@@ -102,16 +107,8 @@ function resolveDataState(
 }
 
 function buildPayload(form: FormState, galeria: GaleriaImagen[]) {
-  const inicio = argentinaLocalToIso(form.fecha, form.horaInicio);
-  const fin = form.horaFin
-    ? argentinaEndIso(form.fecha, form.horaInicio, form.horaFin)
-    : null;
   return {
-    titulo: form.titulo.trim(),
-    descripcion: form.descripcion.trim(),
-    lugar: form.lugar.trim(),
-    inicio,
-    fin,
+    ...buildEventPayload(form),
     imagenUrl: form.imagenUrl,
     imagenPublicId: form.imagenPublicId,
     galeria,
