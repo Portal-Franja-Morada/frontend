@@ -11,5 +11,7 @@ export function mapPublicEventToCalendarItem(
     fin: event.fin,
     lugar: event.lugar,
     href: `/eventos/${event.slug}`,
+    categoria: event.categoria,
+    todoElDia: event.todoElDia,
   };
 }

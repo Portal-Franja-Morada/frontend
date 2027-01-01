@@ -20,6 +20,10 @@ export type PublicEvent = {
   lugar: string;
   inicio: string;
   fin: string | null;
+  /** Id de categoría del catálogo compartido con el backend. */
+  categoria: string;
+  /** Día completo: ocupa todos los días del rango `inicio` a `fin`. */
+  todoElDia: boolean;
   imagenUrl: string | null;
   galeria: PublicGaleriaImagen[];
   publicadoAt: string;

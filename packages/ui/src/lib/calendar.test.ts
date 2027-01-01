@@ -2,11 +2,14 @@ import { describe, expect, it } from "vitest";
 import {
   argentinaDayKey,
   buildMonthGrid,
+  coveredDayKeys,
   defaultSelectedKeyForMonth,
   formatDateKey,
   formatDayLabel,
+  formatDayRangeLabel,
   formatTimeRange,
   groupEventsByDay,
+  groupItemsByDay,
   isValidDateKey,
   monthLabel,
   monthRangeIso,
@@ -130,6 +133,121 @@ describe("formatTimeRange", () => {
     expect(
       formatTimeRange("2026-03-08T23:00:00.000Z", "2026-03-09T01:30:00.000Z"),
     ).toBe("20:00 a 22:30 h");
+  });
+});
+
+describe("coveredDayKeys", () => {
+  it("un evento con hora cubre solo el día argentino de inicio", () => {
+    expect(
+      coveredDayKeys({
+        inicio: "2026-03-08T02:30:00.000Z",
+        fin: "2026-03-08T05:00:00.000Z",
+        todoElDia: false,
+      }),
+    ).toEqual(["2026-03-07"]);
+  });
+
+  it("día completo sin fin cubre un solo día", () => {
+    expect(
+      coveredDayKeys({
+        inicio: "2026-03-08T03:00:00.000Z",
+        fin: null,
+        todoElDia: true,
+      }),
+    ).toEqual(["2026-03-08"]);
+  });
+
+  it("día completo cubre todos los días del rango, inclusive, aunque cruce de mes", () => {
+    expect(
+      coveredDayKeys({
+        inicio: "2026-02-27T12:00:00.000Z",
+        fin: "2026-03-02T12:00:00.000Z",
+        todoElDia: true,
+      }),
+    ).toEqual(["2026-02-27", "2026-02-28", "2026-03-01", "2026-03-02"]);
+  });
+
+  it("si fin es anterior a inicio, cubre un solo día", () => {
+    expect(
+      coveredDayKeys({
+        inicio: "2026-03-05T12:00:00.000Z",
+        fin: "2026-03-03T12:00:00.000Z",
+        todoElDia: true,
+      }),
+    ).toEqual(["2026-03-05"]);
+  });
+});
+
+describe("groupItemsByDay", () => {
+  it("pinta el día completo en cada día del rango y con hora solo en el inicio", () => {
+    const grouped = groupItemsByDay([
+      {
+        id: "seminario",
+        inicio: "2026-02-27T12:00:00.000Z",
+        fin: "2026-03-02T12:00:00.000Z",
+        todoElDia: true,
+      },
+      {
+        id: "charla",
+        inicio: "2026-03-08T23:00:00.000Z",
+        fin: null,
+        todoElDia: false,
+      },
+    ]);
+
+    expect(grouped.get("2026-02-27")?.map((item) => item.id)).toEqual([
+      "seminario",
+    ]);
+    expect(grouped.get("2026-02-28")?.map((item) => item.id)).toEqual([
+      "seminario",
+    ]);
+    expect(grouped.get("2026-03-02")?.map((item) => item.id)).toEqual([
+      "seminario",
+    ]);
+    expect(grouped.has("2026-03-03")).toBe(false);
+    expect(grouped.get("2026-03-08")?.map((item) => item.id)).toEqual([
+      "charla",
+    ]);
+  });
+
+  it("los items de día completo van primero dentro del día", () => {
+    const grouped = groupItemsByDay([
+      {
+        id: "tarde",
+        inicio: "2026-03-01T21:00:00.000Z",
+        fin: null,
+        todoElDia: false,
+      },
+      {
+        id: "rango",
+        inicio: "2026-03-01T12:00:00.000Z",
+        fin: "2026-03-01T15:00:00.000Z",
+        todoElDia: true,
+      },
+    ]);
+
+    expect(grouped.get("2026-03-01")?.map((item) => item.id)).toEqual([
+      "rango",
+      "tarde",
+    ]);
+  });
+});
+
+describe("formatDayRangeLabel", () => {
+  it("rango dentro del mismo mes", () => {
+    expect(formatDayRangeLabel("2026-02-15", "2026-02-24")).toBe("15 al 24/02");
+  });
+
+  it("rango que cruza de mes", () => {
+    expect(formatDayRangeLabel("2026-02-27", "2026-03-03")).toBe(
+      "27/02 al 03/03",
+    );
+  });
+
+  it("rango que cruza de año incluye el año", () => {
+    expect(formatDayRangeLabel("2026-12-28", "2027-01-05")).toBe(
+      "28/12/26 al 05/01/27",
+    );
   });
 });
 

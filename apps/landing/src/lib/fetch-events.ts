@@ -60,6 +60,8 @@ export function buildEventsRangeUrl(
   const url = new URL(`${baseUrl}/public/events`);
   url.searchParams.set("desde", desde);
   url.searchParams.set("hasta", hasta);
+  // Trae también las marcas de día completo que empiezan antes del mes.
+  url.searchParams.set("solapa", "true");
   url.searchParams.set("page", String(page));
   url.searchParams.set("limit", String(limit));
   return url;

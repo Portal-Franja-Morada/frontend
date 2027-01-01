@@ -228,3 +228,79 @@ export function groupEventsByDay<T extends CalendarEventLike>(
 
   return byDay;
 }
+
+/** Ítem del calendario que puede ocupar un rango de días (día completo). */
+export type CalendarItemLike = {
+  inicio: string;
+  fin: string | null;
+  todoElDia: boolean;
+};
+
+/**
+ * Claves `YYYY-MM-DD` (día argentino) que el ítem ocupa: con hora, solo el día
+ * de `inicio`; día completo, todos los días de `inicio` a `fin` (inclusive; si
+ * `fin` es null o anterior, un solo día).
+ */
+export function coveredDayKeys(item: CalendarItemLike): string[] {
+  const start = argentinaDayKey(item.inicio);
+  if (!item.todoElDia) {
+    return [start];
+  }
+  const end = argentinaDayKey(item.fin ?? item.inicio);
+  if (end <= start) {
+    return [start];
+  }
+  const keys: string[] = [];
+  const cursor = parseDateKey(start);
+  while (formatDateKey(cursor) <= end) {
+    keys.push(formatDateKey(cursor));
+    cursor.setDate(cursor.getDate() + 1);
+  }
+  return keys;
+}
+
+/**
+ * Agrupa ítems por cada día que ocupan (ver `coveredDayKeys`). Dentro de cada
+ * día van primero los de día completo y después los que tienen hora, por hora
+ * de inicio.
+ */
+export function groupItemsByDay<T extends CalendarItemLike>(
+  items: readonly T[],
+): Map<string, T[]> {
+  const byDay = new Map<string, T[]>();
+  const sorted = [...items].sort(
+    (a, b) =>
+      Number(b.todoElDia) - Number(a.todoElDia) ||
+      Date.parse(a.inicio) - Date.parse(b.inicio),
+  );
+
+  for (const item of sorted) {
+    for (const key of coveredDayKeys(item)) {
+      const bucket = byDay.get(key);
+      if (bucket) {
+        bucket.push(item);
+      } else {
+        byDay.set(key, [item]);
+      }
+    }
+  }
+
+  return byDay;
+}
+
+/**
+ * Rango de fechas para el panel del día: “15 al 24/02” dentro del mismo mes,
+ * “27/02 al 03/03” si cambia el mes y con año si cambia el año.
+ */
+export function formatDayRangeLabel(startKey: string, endKey: string): string {
+  const [startYear, startMonth, startDay] = startKey.split("-").map(Number);
+  const [endYear, endMonth, endDay] = endKey.split("-").map(Number);
+  const sameMonth = startYear === endYear && startMonth === endMonth;
+  if (sameMonth) {
+    return `${pad2(startDay)} al ${pad2(endDay)}/${pad2(startMonth)}`;
+  }
+  if (startYear === endYear) {
+    return `${pad2(startDay)}/${pad2(startMonth)} al ${pad2(endDay)}/${pad2(endMonth)}`;
+  }
+  return `${pad2(startDay)}/${pad2(startMonth)}/${String(startYear).slice(2)} al ${pad2(endDay)}/${pad2(endMonth)}/${String(endYear).slice(2)}`;
+}
