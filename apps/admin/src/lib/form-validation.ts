@@ -22,9 +22,18 @@ type EventFields = {
   descripcion: string;
   lugar: string;
   fecha: string;
+  /** Fin del rango para día completo; vacío = un solo día. */
+  hasta: string;
   horaInicio: string;
   horaFin: string;
+  todoElDia: boolean;
 };
+
+/** Campos del alta rápida desde el calendario: sin imagen ni galería. */
+type QuickEventFields = Pick<
+  EventFields,
+  "titulo" | "fecha" | "hasta" | "horaInicio" | "horaFin" | "todoElDia"
+>;
 
 type PostFields = {
   titulo: string;
@@ -79,22 +88,31 @@ export function getEventErrors(
       message: "Elegí una fecha.",
     });
   }
-  if (!form.horaInicio) {
+  if (!form.todoElDia) {
+    if (!form.horaInicio) {
+      errors.push({
+        id: "event-time-start",
+        label: "hora de inicio",
+        message: "Completá la hora de inicio.",
+      });
+    }
+    // Un fin menor que el inicio es válido: el evento termina al día siguiente.
+    if (isFinEqualInicio(form.horaInicio, form.horaFin)) {
+      errors.push({
+        id: "event-time-end",
+        label: "hora de fin",
+        message: "La hora de fin tiene que ser distinta a la de inicio.",
+      });
+    }
+  } else if (form.hasta && form.hasta < form.fecha) {
     errors.push({
-      id: "event-time-start",
-      label: "hora de inicio",
-      message: "Completá la hora de inicio.",
+      id: "event-until",
+      label: "fecha de fin",
+      message:
+        "La fecha de fin tiene que ser igual o posterior a la de inicio.",
     });
   }
-  // Un fin menor que el inicio es válido: el evento termina al día siguiente.
-  if (isFinEqualInicio(form.horaInicio, form.horaFin)) {
-    errors.push({
-      id: "event-time-end",
-      label: "hora de fin",
-      message: "La hora de fin tiene que ser distinta a la de inicio.",
-    });
-  }
-  if (!form.lugar.trim()) {
+  if (!form.todoElDia && !form.lugar.trim()) {
     errors.push({
       id: "event-place",
       label: "lugar",
@@ -106,7 +124,7 @@ export function getEventErrors(
   if (intent === "publish" && !hasImage) {
     errors.push(missingImage("event-image"));
   }
-  if (!form.descripcion.trim()) {
+  if (!form.todoElDia && !form.descripcion.trim()) {
     errors.push({
       id: "event-description",
       label: "descripción",
@@ -121,6 +139,52 @@ export function getEventErrors(
         DESCRIPCION_MAX,
       ),
     );
+  }
+  return errors;
+}
+
+/** Alta rápida del calendario: pide título, fecha y horas, y nada más. */
+export function getQuickEventErrors(form: QuickEventFields): FieldError[] {
+  const errors: FieldError[] = [];
+  if (!form.titulo.trim()) {
+    errors.push({
+      id: "event-title",
+      label: "título",
+      message: "Escribí un título.",
+    });
+  } else if (form.titulo.trim().length > TITULO_MAX) {
+    errors.push(tooLong("event-title", "título", "El título", TITULO_MAX));
+  }
+  if (!form.fecha) {
+    errors.push({
+      id: "event-date",
+      label: "fecha",
+      message: "Elegí una fecha.",
+    });
+  }
+  if (!form.todoElDia) {
+    if (!form.horaInicio) {
+      errors.push({
+        id: "event-time-start",
+        label: "hora de inicio",
+        message: "Completá la hora de inicio.",
+      });
+    }
+    // Un fin menor que el inicio es válido: el evento termina al día siguiente.
+    if (isFinEqualInicio(form.horaInicio, form.horaFin)) {
+      errors.push({
+        id: "event-time-end",
+        label: "hora de fin",
+        message: "La hora de fin tiene que ser distinta a la de inicio.",
+      });
+    }
+  } else if (form.hasta && form.hasta < form.fecha) {
+    errors.push({
+      id: "event-until",
+      label: "fecha de fin",
+      message:
+        "La fecha de fin tiene que ser igual o posterior a la de inicio.",
+    });
   }
   return errors;
 }

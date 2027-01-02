@@ -18,6 +18,8 @@ export const adminQueryKeys = {
     list: (filters: AdminListFilters) =>
       ["admin", "events", "list", filters] as const,
     stats: ["admin", "events", "stats"] as const,
+    calendar: (year: number, month: number) =>
+      ["admin", "events", "calendar", year, month] as const,
   },
   pending: ["admin", "pending"] as const,
   reportes: {

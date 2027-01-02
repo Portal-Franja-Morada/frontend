@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   addOneDay,
+  argentinaDayEndIso,
+  argentinaDayStartIso,
   argentinaEndIso,
   endsNextDay,
   eventDurationMinutes,
@@ -47,6 +49,29 @@ describe("argentinaEndIso", () => {
     );
     expect(argentinaEndIso("2026-12-31", "23:00", "01:30")).toBe(
       "2027-01-01T01:30:00-03:00",
+    );
+  });
+});
+
+describe("argentinaDayStartIso y argentinaDayEndIso", () => {
+  it("delimitan el día completo en hora argentina", () => {
+    expect(argentinaDayStartIso("2026-03-08")).toBe(
+      "2026-03-08T00:00:00-03:00",
+    );
+    expect(argentinaDayEndIso("2026-03-08")).toBe(
+      "2026-03-08T23:59:59.999-03:00",
+    );
+  });
+
+  it("no mueven la fecha, aunque sea fin de mes o de año", () => {
+    expect(argentinaDayStartIso("2026-12-31")).toBe(
+      "2026-12-31T00:00:00-03:00",
+    );
+    expect(argentinaDayEndIso("2027-01-01")).toBe(
+      "2027-01-01T23:59:59.999-03:00",
+    );
+    expect(argentinaDayEndIso("2028-02-29")).toBe(
+      "2028-02-29T23:59:59.999-03:00",
     );
   });
 });

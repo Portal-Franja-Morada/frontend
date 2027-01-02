@@ -2,6 +2,7 @@ export const navLinks = [
   { label: "Inicio", href: "/" },
   { label: "Novedades", href: "/novedades" },
   { label: "Eventos", href: "/eventos" },
+  { label: "Calendario", href: "/calendario" },
   { label: "Beneficios", href: "/registro" },
 ] as const;
 
@@ -14,7 +15,7 @@ export const quickTools = [
   {
     title: "Tu calendario",
     description: "Organizá la cursada →",
-    href: "/eventos",
+    href: "/calendario",
   },
   {
     title: "Planes de estudio",

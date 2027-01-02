@@ -3,6 +3,7 @@ import { GuestRoute } from "./components/GuestRoute";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { LoginPage } from "./pages/LoginPage";
 import { EventoEditorPage } from "./pages/EventoEditorPage";
+import { CalendarioAdminPage } from "./pages/CalendarioAdminPage";
 import { EventosPage } from "./pages/EventosPage";
 import { NovedadEditorPage } from "./pages/NovedadEditorPage";
 import { NovedadesPage } from "./pages/NovedadesPage";
@@ -78,6 +79,14 @@ export function App() {
         element={
           <ProtectedRoute>
             <EventoEditorPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/calendario"
+        element={
+          <ProtectedRoute>
+            <CalendarioAdminPage />
           </ProtectedRoute>
         }
       />

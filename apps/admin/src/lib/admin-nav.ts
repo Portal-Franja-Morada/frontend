@@ -10,6 +10,7 @@ export const adminNavItems: AdminNavItem[] = [
   { label: "Panel de gestión", to: "/" },
   { label: "Novedades", to: "/novedades" },
   { label: "Eventos", to: "/eventos" },
+  { label: "Calendario", to: "/calendario" },
   { label: "Pendientes", to: "/pendientes" },
   { label: "Reportes", to: "/reportes", superAdminOnly: true },
   { label: "Importar padrón", to: "/importar-padron" },

@@ -65,6 +65,8 @@ export type AdminEvent = {
   lugar: string;
   inicio: string;
   fin: string | null;
+  categoria: string;
+  todoElDia: boolean;
   imagenUrl: string | null;
   imagenPublicId: string | null;
   galeria: GaleriaImagen[];
@@ -79,6 +81,8 @@ export type CreateEventPayload = {
   titulo: string;
   descripcion: string;
   lugar: string;
+  categoria: string;
+  todoElDia: boolean;
   inicio: string;
   fin?: string | null;
   imagenUrl?: string | null;
